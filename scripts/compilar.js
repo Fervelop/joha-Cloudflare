@@ -50,7 +50,10 @@ for (const { slug, datos: p } of leerCarpeta("content/productos")) {
     .map(g => (g && typeof g === "object" ? g.foto : g))
     .filter(okImg);
   productos.push({
+    id: slug,
     nombre, tipo,
+    premium: p.premium === true,
+    material: p.premium === true && ["oro", "plata"].includes(p.material) ? p.material : "",
     para: ["mujer", "hombre", "unisex"].includes(p.para) ? p.para : "mujer",
     foto: p.image,
     fotos: [p.image, ...extra].slice(0, 6),

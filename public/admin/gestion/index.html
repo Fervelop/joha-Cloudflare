@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Gestión · JOHA</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&display=swap">
+  <link rel="stylesheet" href="/admin/gestion/gestion.css">
+</head>
+<body>
+  <header class="top">
+    <a class="marca" href="/admin/gestion/" aria-label="Gestión JOHA"><img src="/admin/logo-joha.svg" alt="JOHA" width="84" height="44"></a>
+    <nav class="tabs" id="tabs" aria-label="Secciones">
+      <button type="button" data-v="resumen" aria-current="page">Resumen</button>
+      <button type="button" data-v="pedidos">Pedidos <span class="cuenta" id="n-pedidos" hidden></span></button>
+      <button type="button" data-v="inventario">Inventario</button>
+      <button type="button" data-v="sugerencias">Por comprar <span class="cuenta" id="n-sug" hidden></span></button>
+      <button type="button" data-v="movimientos">Movimientos</button>
+    </nav>
+    <div class="top-der">
+      <button type="button" class="btn-sec" id="recargar">Actualizar</button>
+      <a class="btn-sec" href="/admin/">Contenido</a>
+    </div>
+  </header>
+
+  <main id="vista" aria-live="polite"><p class="cargando">Cargando…</p></main>
+
+  <dialog id="dlg" aria-labelledby="dlg-t">
+    <form id="dlg-form" method="dialog" novalidate>
+      <h2 id="dlg-t"></h2>
+      <p class="dlg-sub" id="dlg-sub"></p>
+      <div id="dlg-campos"></div>
+      <p class="dlg-error" id="dlg-error" role="alert" hidden></p>
+      <div class="dlg-pie">
+        <button type="button" class="btn-sec" id="dlg-cancelar">Cancelar</button>
+        <button type="submit" class="btn-pri" id="dlg-ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="/admin/gestion/gestion.js"></script>
+</body>
+</html>

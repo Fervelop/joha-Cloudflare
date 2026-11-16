@@ -83,3 +83,9 @@ html body [class*="BackStatus"]{font-size:.85rem!important}
 html body [class*="PublishButton"]{background-color:var(--j-vino)!important;color:#FFF9F7!important;padding-left:22px!important;padding-right:44px!important;font-size:1rem!important}
 html body [class*="PublishButton"]:hover{background-color:var(--j-vino-2)!important}
 html body [class*="DropdownItem"]{font-size:1rem!important}
+
+/* acceso a Gestión (pedidos e inventario) */
+.joha-gestion{position:fixed;z-index:400;left:20px;bottom:20px;padding:12px 20px;border-radius:999px;background:var(--j-vino);color:#FFF9F7!important;
+  font-family:var(--j-letra);font-weight:700;font-size:1rem;text-decoration:none;box-shadow:0 14px 30px -14px rgba(91,41,55,.7)}
+.joha-gestion:hover{background:var(--j-vino-2)}
+.joha-gestion:focus-visible{outline:2px solid var(--j-dorado);outline-offset:3px}

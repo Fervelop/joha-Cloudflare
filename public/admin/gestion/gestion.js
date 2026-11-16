@@ -1,0 +1,282 @@
+/* Gestión JOHA: pedidos, inventario, sugerencias de compra y movimientos.
+   Usa la misma sesión del panel (GitHub). Los datos viven en Cloudflare D1. */
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pesos = n => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n || 0);
+  const fecha = iso => { try { return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)); } catch (e) { return iso || ""; } };
+  const DIAS30 = 30 * 86400000;
+
+  const E = { vista: "resumen", filtro: "nueva", buscar: "", productos: new Map(), tipos: {}, datos: null, inv: new Map(), tot: new Map() };
+
+  /* ---------- sesión ---------- */
+  function token() {
+    try { const u = JSON.parse(localStorage.getItem("decap-cms-user") || "null"); return u && u.token ? u.token : null; } catch (e) { return null; }
+  }
+  async function api(ruta, cuerpo) {
+    const t = token();
+    if (!t) throw Object.assign(new Error("Inicia sesión en el panel."), { status: 401 });
+    const r = await fetch("/api/admin/" + ruta, {
+      method: cuerpo ? "POST" : "GET",
+      headers: Object.assign({ Authorization: "Bearer " + t }, cuerpo ? { "Content-Type": "application/json" } : {}),
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined
+    });
+    let d = {};
+    try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw Object.assign(new Error(d.error || "No se pudo completar la operación."), { status: r.status });
+    return d;
+  }
+  function toast(texto, error) {
+    const t = $("toast");
+    t.textContent = texto; t.className = "toast" + (error ? " error" : ""); t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, error ? 6000 : 3000);
+  }
+
+  /* ---------- carga ---------- */
+  async function cargar() {
+    try {
+      const [cat, tipos, datos] = await Promise.all([
+        fetch("/data/productos.json", { cache: "no-cache" }).then(r => r.json()),
+        fetch("/data/tipos.json", { cache: "no-cache" }).then(r => r.json()).catch(() => ({ tipos: [] })),
+        api("datos")
+      ]);
+      E.productos = new Map((cat.productos || []).map(p => [p.id, p]));
+      E.tipos = Object.fromEntries((tipos.tipos || []).map(t => [t.slug, t.nombre]));
+      E.datos = datos;
+      E.inv = new Map(datos.inventario.map(i => [i.slug, i]));
+      E.tot = new Map(datos.totales.map(t => [t.slug, t]));
+      pintar();
+    } catch (e) {
+      if (e.status === 401) return acceso("Inicia sesión", "Para ver pedidos e inventario, entra primero al panel con tu cuenta de GitHub y vuelve aquí.");
+      if (e.status === 503) return acceso("Falta la base de datos", "Conecta la base de datos D1 en Cloudflare con el nombre «DB» y vuelve a publicar. Los pasos están en el README.", true);
+      acceso("No se pudo cargar", e.message, true);
+    }
+  }
+  function acceso(titulo, texto, sinBoton) {
+    $("vista").innerHTML = `<div class="acceso"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p>${sinBoton ? "" : '<a class="btn-pri" href="/admin/">Ir al panel</a>'}</div>`;
+  }
+
+  /* ---------- cálculos ---------- */
+  const nombreDe = slug => (E.productos.get(slug) || {}).nombre || slug;
+  const fotoDe = slug => (E.productos.get(slug) || {}).foto || "";
+  function pendientes() {            // piezas pedidas en cotizaciones nuevas
+    const m = new Map();
+    E.datos.pedidos.filter(p => p.estado === "nueva").forEach(p => p.items.forEach(i => m.set(i.slug, (m.get(i.slug) || 0) + i.cant)));
+    return m;
+  }
+  function sugerencias() {
+    const pend = pendientes(), out = [];
+    E.inv.forEach((i, slug) => {
+      const v30 = Math.max(0, (E.tot.get(slug) || {}).vendidas30 || 0);
+      const ritmo = v30 / 30;
+      const dias = ritmo > 0 ? Math.floor(i.stock / ritmo) : Infinity;
+      const pedidas = pend.get(slug) || 0;
+      const razones = [];
+      if (i.stock <= 0) razones.push("<b>Sin existencias</b>");
+      else if (i.minimo > 0 && i.stock <= i.minimo) razones.push(`<b>Bajo el mínimo</b> (${i.stock} de ${i.minimo})`);
+      if (i.stock > 0 && dias <= 14) razones.push(`Al ritmo actual <b>se acaba en ${dias} ${dias === 1 ? "día" : "días"}</b> (${v30} vendidas en 30 días)`);
+      if (pedidas > i.stock) razones.push(`Hay <b>${pedidas} pedidas</b> en cotizaciones nuevas y ${i.stock} en stock`);
+      if (!razones.length) return;
+      const cant = Math.max(i.minimo * 2 - i.stock, Math.ceil(ritmo * 30) - i.stock, pedidas - i.stock, 1);
+      out.push({ slug, razones, cant, stock: i.stock, costo: i.costo, urgencia: (i.stock <= 0 ? 0 : 1) * 1000 + (Number.isFinite(dias) ? dias : 500) });
+    });
+    return out.sort((a, b) => a.urgencia - b.urgencia);
+  }
+
+  /* ---------- vistas ---------- */
+  function pintar() {
+    const nuevas = E.datos.pedidos.filter(p => p.estado === "nueva").length;
+    const sug = sugerencias();
+    $("n-pedidos").textContent = nuevas; $("n-pedidos").hidden = !nuevas;
+    $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
+    document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos }[E.vista] || vResumen)(sug);
+  }
+
+  function vResumen(sug) {
+    const hace = Date.now() - DIAS30;
+    const vendidas = E.datos.pedidos.filter(p => p.estado === "vendida" && new Date(p.actualizado || p.creado).getTime() > hace);
+    let ingresos = 0, ganancia = 0, unidades = 0;
+    vendidas.forEach(p => p.items.forEach(i => { ingresos += i.cant * i.precio; ganancia += i.cant * (i.precio - i.costo); unidades += i.cant; }));
+    let valor = 0, enStock = 0;
+    E.inv.forEach(i => { valor += i.stock * i.costo; enStock += i.stock; });
+    const nuevas = E.datos.pedidos.filter(p => p.estado === "nueva");
+    const top = new Map();
+    E.datos.pedidos.filter(p => new Date(p.creado).getTime() > hace).forEach(p => p.items.forEach(i => top.set(i.slug, (top.get(i.slug) || 0) + i.cant)));
+    const masPedidas = [...top.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+    $("vista").innerHTML = `
+      <div class="cab"><div><h1>Resumen</h1><p>Hola, ${esc(E.datos.usuario)}. Así va JOHA en los últimos 30 días.</p></div></div>
+      <div class="kpis">
+        <div class="kpi"><div class="et">Cotizaciones por atender</div><div class="val">${nuevas.length}</div><div class="nota">${nuevas.length ? "Revísalas en Pedidos" : "Todo al día"}</div></div>
+        <div class="kpi"><div class="et">Ventas (30 días)</div><div class="val">${pesos(ingresos)}</div><div class="nota">${unidades} ${unidades === 1 ? "pieza" : "piezas"} en ${vendidas.length} ${vendidas.length === 1 ? "pedido" : "pedidos"}</div></div>
+        <div class="kpi"><div class="et">Ganancia estimada (30 días)</div><div class="val">${pesos(ganancia)}</div><div class="nota">Precio de venta menos costo</div></div>
+        <div class="kpi"><div class="et">Valor del inventario</div><div class="val">${pesos(valor)}</div><div class="nota">${enStock} piezas en stock, a costo</div></div>
+      </div>
+      <div class="dos-col">
+        <div class="bloque"><h2>Últimas cotizaciones</h2>
+          ${nuevas.length ? `<ul class="lista-simple">${nuevas.slice(0, 6).map(p => `<li><span><b>${esc(p.nombre)}</b> · ${esc(p.ciudad)}<br><span class="razon">${fecha(p.creado)} · ${p.items.reduce((s, i) => s + i.cant, 0)} piezas</span></span><span class="n">${esc(p.ref)}</span></li>`).join("")}</ul>` : '<p class="vacio">No hay cotizaciones nuevas.</p>'}
+        </div>
+        <div class="bloque"><h2>Lo más pedido</h2>
+          ${masPedidas.length ? `<ul class="lista-simple">${masPedidas.map(([s, n]) => `<li><span>${esc(nombreDe(s))}</span><span class="n">${n}</span></li>`).join("")}</ul>` : '<p class="vacio">Aún no hay pedidos.</p>'}
+          <h2 style="margin-top:26px">Por comprar</h2>
+          ${sug.length ? `<ul class="lista-simple">${sug.slice(0, 5).map(s => `<li><span>${esc(nombreDe(s.slug))}</span><span class="n">+${s.cant}</span></li>`).join("")}</ul>` : '<p class="vacio">No hay nada urgente por reponer.</p>'}
+        </div>
+      </div>`;
+  }
+
+  function vPedidos() {
+    const q = E.buscar.toLowerCase();
+    const lista = E.datos.pedidos.filter(p => (E.filtro === "todas" || p.estado === E.filtro) &&
+      (!q || [p.nombre, p.ciudad, p.celular, p.ref].concat(p.items.map(i => i.nombre)).join(" ").toLowerCase().includes(q)));
+    const cuenta = e => E.datos.pedidos.filter(p => p.estado === e).length;
+    const chips = [["nueva", `Nuevas (${cuenta("nueva")})`], ["vendida", `Vendidas (${cuenta("vendida")})`], ["cancelada", `Canceladas (${cuenta("cancelada")})`], ["todas", "Todas"]];
+    $("vista").innerHTML = `
+      <div class="cab"><div><h1>Pedidos</h1><p>Cada cotización enviada desde la página queda aquí. Márcala como vendida cuando se concrete: ahí se descuenta del inventario.</p></div></div>
+      <div class="barra">${chips.map(([v, t]) => `<button type="button" class="chip" data-filtro="${v}" aria-pressed="${E.filtro === v}">${t}</button>`).join("")}
+        <input class="buscar" id="buscar" type="search" placeholder="Buscar por nombre, ciudad, pieza o código" value="${esc(E.buscar)}" aria-label="Buscar pedidos"></div>
+      <div class="pedidos">${lista.length ? lista.map(tarjetaPedido).join("") : '<p class="vacio">No hay pedidos en esta lista.</p>'}</div>`;
+    const b = $("buscar");
+    b.addEventListener("input", () => { E.buscar = b.value; clearTimeout(vPedidos.t); vPedidos.t = setTimeout(() => { vPedidos(); const n = $("buscar"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
+  }
+  function tarjetaPedido(p) {
+    const dig = p.celular.replace(/\D/g, ""), wa = dig.length === 10 ? "57" + dig : dig;
+    let total = 0, conPrecio = true;
+    const items = p.items.map(i => {
+      const inv = E.inv.get(i.slug);
+      const precio = p.estado === "vendida" ? i.precio : (inv ? inv.precio : 0);
+      if (precio) total += precio * i.cant; else conPrecio = false;
+      const stk = !inv || p.estado !== "nueva" ? "" : `<span class="stk${inv.stock < i.cant ? " falta" : ""}">${inv.stock < i.cant ? "solo " + inv.stock + " en stock" : inv.stock + " en stock"}</span>`;
+      return `<li><span><b>${i.cant} ×</b> ${esc(i.nombre)}</span>${stk}</li>`;
+    }).join("");
+    const acc = p.estado === "nueva"
+      ? `<button type="button" class="btn-min pri" data-ped="${p.id}" data-est="vendida">Marcar vendida</button><button type="button" class="btn-min" data-ped="${p.id}" data-est="cancelada">Cancelar</button>`
+      : p.estado === "vendida"
+        ? `<button type="button" class="btn-min" data-ped="${p.id}" data-est="nueva">Deshacer venta</button>`
+        : `<button type="button" class="btn-min" data-ped="${p.id}" data-est="nueva">Reabrir</button><button type="button" class="btn-min peligro" data-borrar="${p.id}">Eliminar</button>`;
+    return `<article class="pedido">
+      <div><span class="ref">${esc(p.ref)}</span><span class="estado ${p.estado}">${{ nueva: "Nueva", vendida: "Vendida", cancelada: "Cancelada" }[p.estado]}</span>
+        <div class="fecha">${fecha(p.creado)}</div>
+        <div class="cli">${esc(p.nombre)}</div>
+        <div class="dato">${esc(p.ciudad)} · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${esc(p.celular)}</a></div>
+        ${p.nota ? `<div class="nota">${esc(p.nota)}</div>` : ""}</div>
+      <div><ul>${items}</ul>${total ? `<div class="total">${conPrecio ? "Total" : "Total parcial"}: ${pesos(total)}</div>` : ""}</div>
+      <div class="acc">${acc}</div></article>`;
+  }
+
+  function filaInv(p, i) {
+    const t = E.tot.get(p.id) || {};
+    const cls = i.stock <= 0 ? "cero" : (i.minimo > 0 && i.stock <= i.minimo ? "bajo" : "");
+    return `<tr><td>${celdaPieza(p)}</td>
+      <td class="num"><span class="stock ${cls}">${i.stock}</span></td>
+      <td class="num">${i.minimo}</td><td class="num">${t.compradas || 0}</td><td class="num">${Math.max(0, t.vendidas || 0)}</td>
+      <td class="num">${i.costo ? pesos(i.costo) : "—"}</td><td class="num">${i.precio ? pesos(i.precio) : "—"}</td>
+      <td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="compra" data-slug="${esc(p.id)}">Compra</button>
+        <button type="button" class="btn-min" data-dlg="ajuste" data-slug="${esc(p.id)}">Contar</button>
+        <button type="button" class="btn-min" data-dlg="editar" data-slug="${esc(p.id)}">Editar</button></div></td></tr>`;
+  }
+  const celdaPieza = p => `<div class="pieza">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ""}<div><div class="nom">${esc(p.nombre)}</div><div class="tipo">${esc(E.tipos[p.tipo] || "")}${p.premium ? " · Premium" : ""}</div></div></div>`;
+
+  function vInventario() {
+    const prods = [...E.productos.values()];
+    const con = prods.filter(p => E.inv.has(p.id)), sin = prods.filter(p => !E.inv.has(p.id));
+    $("vista").innerHTML = `
+      <div class="cab"><div><h1>Inventario</h1><p>Registra cada compra para sumar existencias. Las ventas se descuentan al marcar un pedido como vendido. Al llegar a 0, la página muestra la pieza como «Agotado».</p></div></div>
+      ${con.length ? `<div class="tabla-caja"><table><thead><tr><th>Pieza</th><th class="num">En stock</th><th class="num">Mínimo</th><th class="num">Compradas</th><th class="num">Vendidas</th><th class="num">Costo</th><th class="num">Precio</th><th></th></tr></thead>
+        <tbody>${con.map(p => filaInv(p, E.inv.get(p.id))).join("")}</tbody></table></div>` : '<p class="vacio">Aún no hay piezas en el inventario. Agrégalas desde la lista de abajo.</p>'}
+      ${sin.length ? `<div class="seccion"><h2>Piezas sin controlar</h2><p>Estas piezas están en el catálogo pero no llevan inventario: nunca se marcan agotadas solas.</p>
+        <div class="tabla-caja"><table><tbody>${sin.map(p => `<tr><td>${celdaPieza(p)}</td><td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="agregar" data-slug="${esc(p.id)}">Agregar al inventario</button></div></td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
+  }
+
+  function vSugerencias(sug) {
+    const totalInv = sug.reduce((s, x) => s + x.cant * x.costo, 0);
+    $("vista").innerHTML = `
+      <div class="cab"><div><h1>Por comprar</h1><p>Piezas que conviene reponer: están bajo su mínimo, se acabarían en menos de 14 días al ritmo de ventas, o hay más pedidas que en stock.</p></div>
+        ${totalInv ? `<div class="kpi"><div class="et">Inversión sugerida</div><div class="val">${pesos(totalInv)}</div></div>` : ""}</div>
+      ${sug.length ? `<div class="tabla-caja"><table><thead><tr><th>Pieza</th><th>Por qué</th><th class="num">En stock</th><th class="num">Comprar</th><th></th></tr></thead><tbody>
+        ${sug.map(s => { const p = E.productos.get(s.slug) || { id: s.slug, nombre: s.slug }; return `<tr><td>${celdaPieza(p)}</td><td class="razon">${s.razones.join("<br>")}</td><td class="num">${s.stock}</td><td class="num"><b>${s.cant}</b></td>
+          <td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="compra" data-slug="${esc(s.slug)}" data-cant="${s.cant}">Registrar compra</button></div></td></tr>`; }).join("")}
+        </tbody></table></div>` : '<p class="vacio">No hay nada por reponer. Las sugerencias aparecen cuando una pieza del inventario baja de su mínimo o se vende rápido.</p>'}`;
+  }
+
+  function vMovimientos() {
+    const T = { compra: "Compra", venta: "Venta", ajuste: "Conteo", devolucion: "Venta deshecha" };
+    $("vista").innerHTML = `
+      <div class="cab"><div><h1>Movimientos</h1><p>Historial de entradas y salidas del inventario (los 150 más recientes).</p></div></div>
+      ${E.datos.movimientos.length ? `<div class="tabla-caja"><table><thead><tr><th>Fecha</th><th>Pieza</th><th>Movimiento</th><th class="num">Cantidad</th><th class="num">Valor unitario</th><th>Nota</th><th>Quién</th></tr></thead><tbody>
+        ${E.datos.movimientos.map(m => { const s = m.tipo === "venta" ? -m.cant : m.cant; return `<tr><td>${fecha(m.fecha)}</td><td>${esc(nombreDe(m.slug))}</td><td>${T[m.tipo] || esc(m.tipo)}</td><td class="num">${s > 0 ? "+" : ""}${s}</td><td class="num">${m.valor ? pesos(m.valor) : "—"}</td><td>${esc(m.nota)}</td><td>${esc(m.autor)}</td></tr>`; }).join("")}
+        </tbody></table></div>` : '<p class="vacio">Todavía no hay movimientos.</p>'}`;
+  }
+
+  /* ---------- diálogos ---------- */
+  const campo = (id, label, tipo, valor, ayuda, extra) => `<div class="campo"><label for="${id}">${label}</label><input id="${id}" type="${tipo}" value="${esc(valor == null ? "" : valor)}" ${extra || ""}>${ayuda ? `<div class="ayuda">${ayuda}</div>` : ""}</div>`;
+  const num = 'inputmode="numeric" min="0" step="1"';
+  let enviar = null;
+  function abrir(tipo, slug, cantSug) {
+    const p = E.productos.get(slug) || { nombre: slug }, i = E.inv.get(slug) || { stock: 0, minimo: 0, costo: 0, precio: 0 };
+    $("dlg-error").hidden = true; $("dlg-sub").textContent = p.nombre; $("dlg-ok").textContent = "Guardar";
+    const val = id => $(id).value.trim();
+    if (tipo === "compra") {
+      $("dlg-t").textContent = "Registrar compra";
+      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-cant", "Cantidad comprada", "number", cantSug || "", "", num + ' min="1" required')}${campo("f-costo", "Costo por unidad", "number", i.costo || "", "En pesos. Opcional.", num)}</div>${campo("f-nota", "Nota", "text", "", "Opcional: proveedor, factura…", 'maxlength="140"')}`;
+      enviar = () => api("movimiento", { slug, tipo: "compra", cant: val("f-cant"), costo: val("f-costo"), nota: val("f-nota") });
+    } else if (tipo === "ajuste") {
+      $("dlg-t").textContent = "Contar existencias";
+      $("dlg-campos").innerHTML = campo("f-cant", "Unidades que hay realmente", "number", i.stock, `El sistema dice ${i.stock}. Escribe lo que contaste y se corrige.`, num + " required") + campo("f-nota", "Nota", "text", "", "Opcional: por qué cambió.", 'maxlength="140"');
+      enviar = () => api("movimiento", { slug, tipo: "ajuste", cant: val("f-cant"), nota: val("f-nota") });
+    } else if (tipo === "agregar") {
+      $("dlg-t").textContent = "Agregar al inventario";
+      $("dlg-campos").innerHTML = campo("f-cant", "Unidades en stock ahora", "number", "", "Si pones 0, la página la mostrará como «Agotado».", num + " required") +
+        `<div class="campo-2">${campo("f-costo", "Costo por unidad", "number", "", "", num)}${campo("f-precio", "Precio de venta", "number", "", "", num)}</div>` +
+        campo("f-min", "Stock mínimo", "number", "", "Cuando baje de aquí, se sugiere comprar.", num);
+      enviar = () => api("movimiento", { slug, tipo: Number(val("f-cant")) > 0 ? "compra" : "ajuste", cant: val("f-cant"), costo: val("f-costo"), precio: val("f-precio"), minimo: val("f-min"), nota: "Inventario inicial" });
+    } else {
+      $("dlg-t").textContent = "Editar pieza";
+      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-costo", "Costo por unidad", "number", i.costo, "", num)}${campo("f-precio", "Precio de venta", "number", i.precio, "", num)}</div>` +
+        campo("f-min", "Stock mínimo", "number", i.minimo, "Cuando baje de aquí, se sugiere comprar.", num) +
+        `<div class="dlg-extra"><button type="button" class="btn-min peligro" id="f-quitar">Dejar de controlar esta pieza</button><div class="ayuda" style="margin-top:6px;color:var(--suave);font-size:.88rem">Sale del inventario y ya no se marca agotada sola. El historial se conserva.</div></div>`;
+      enviar = () => api("pieza", { slug, costo: val("f-costo") || 0, precio: val("f-precio") || 0, minimo: val("f-min") || 0 });
+      $("f-quitar").addEventListener("click", () => ejecutar(() => api("pieza", { slug, quitar: true })));
+    }
+    $("dlg").showModal();
+    const primero = $("dlg-campos").querySelector("input"); if (primero) primero.select();
+  }
+  async function ejecutar(fn) {
+    const ok = $("dlg-ok"); ok.disabled = true;
+    try { await fn(); $("dlg").close(); toast("Guardado"); await cargar(); }
+    catch (e) { $("dlg-error").textContent = e.message; $("dlg-error").hidden = false; }
+    finally { ok.disabled = false; }
+  }
+  $("dlg-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const req = $("dlg-campos").querySelector("input[required]");
+    if (req && req.value.trim() === "") { $("dlg-error").textContent = "Escribe la cantidad."; $("dlg-error").hidden = false; req.focus(); return; }
+    if (enviar) ejecutar(enviar);
+  });
+  $("dlg-cancelar").addEventListener("click", () => $("dlg").close());
+
+  /* ---------- eventos ---------- */
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b || !E.datos) return; E.vista = b.dataset.v; pintar(); window.scrollTo(0, 0); });
+  $("recargar").addEventListener("click", () => cargar().then(() => E.datos && toast("Actualizado")));
+  $("vista").addEventListener("click", async e => {
+    const f = e.target.closest("[data-filtro]"); if (f) { E.filtro = f.dataset.filtro; return vPedidos(); }
+    const d = e.target.closest("[data-dlg]"); if (d) return abrir(d.dataset.dlg, d.dataset.slug, d.dataset.cant);
+    const p = e.target.closest("[data-ped]"), b = e.target.closest("[data-borrar]");
+    if (!p && !b) return;
+    const btn = p || b; btn.disabled = true;
+    try {
+      if (p) {
+        await api("pedido", { id: +p.dataset.ped, estado: p.dataset.est });
+        toast({ vendida: "Venta registrada. Inventario actualizado.", cancelada: "Pedido cancelado.", nueva: "Pedido reabierto." }[p.dataset.est]);
+      } else {
+        if (!confirm("¿Eliminar este pedido y los datos de la clienta? No se puede deshacer.")) { btn.disabled = false; return; }
+        await api("pedido-borrar", { id: +b.dataset.borrar });
+        toast("Pedido eliminado.");
+      }
+      await cargar();
+    } catch (err) { toast(err.message, true); btn.disabled = false; }
+  });
+
+  cargar();
+})();

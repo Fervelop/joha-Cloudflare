@@ -99,6 +99,7 @@ collections:
       - { label: "Mujer", field: para, pattern: "mujer" }
       - { label: "Hombre", field: para, pattern: "hombre" }
       - { label: "Unisex", field: para, pattern: "unisex" }
+      - { label: "Premium", field: premium, pattern: true }
     view_groups:
       - { label: "Tipo", field: tipo }
       - { label: "Para quién", field: para }
@@ -127,6 +128,19 @@ collections:
           - { label: "Hombre", value: "hombre" }
           - { label: "Unisex (sale en los dos catálogos)", value: "unisex" }
         hint: "Define en qué catálogo aparece: Mujer, Hombre o ambos."
+      - name: premium
+        label: "¿Es de la línea Premium (oro o plata)?"
+        widget: boolean
+        default: false
+        hint: "Sale en el catálogo «Premium» y, además, en Mujer u Hombre con una insignia dorada o plateada."
+      - name: material
+        label: "Material (solo Premium)"
+        widget: select
+        required: false
+        options:
+          - { label: "Oro", value: "oro" }
+          - { label: "Plata", value: "plata" }
+        hint: "Se muestra en la insignia: «Premium · Oro» o «Premium · Plata»."
       - name: image
         label: Foto principal
         widget: image
@@ -185,6 +199,8 @@ collections:
         fields:
           - { name: texto, label: "Frase debajo del logo (catálogo Mujer)", widget: text }
           - { name: texto_hombre, label: "Frase debajo del logo (catálogo Hombre)", widget: text, required: false }
+          - { name: texto_premium, label: "Frase debajo del logo (catálogo Premium)", widget: text, required: false }
+          - { name: rodio_premium, label: "Línea del diamante (catálogo Premium)", widget: string, required: false }
           - { name: rodio, label: "Línea del rodio (con el ícono de diamante)", widget: string }
           - name: ruleta
             label: "Tarjetas que giran"

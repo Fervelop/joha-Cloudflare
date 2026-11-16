@@ -271,7 +271,18 @@ a{color:inherit}
 .cant output{min-width:22px;text-align:center;font-weight:500}
 .drawer label{display:block;font-size:.95rem;margin:18px 0 6px}
 .drawer textarea{width:100%;min-height:76px;resize:vertical;font:inherit;font-size:1rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.drawer textarea:focus{outline:2px solid var(--dorado);outline-offset:1px}
+.drawer textarea:focus,.datos input:focus{outline:2px solid var(--dorado);outline-offset:1px}
+.datos{margin-top:26px;padding-top:6px;border-top:1px solid var(--line)}
+.datos h3{font-family:var(--serif);font-weight:400;font-size:1.25rem;margin:18px 0 2px}
+.datos-ayuda{margin:0;font-size:.9rem;color:var(--ink-soft)}
+.datos input[type="text"],.datos input[type="tel"]{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.datos input[aria-invalid="true"]{border-color:#c0392b}
+.datos .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.datos .acepta{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:.88rem;line-height:1.4;color:var(--ink-soft);margin-top:16px;cursor:pointer}
+.datos .acepta input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--dorado)}
+.datos-error{margin:12px 0 0;font-size:.92rem;color:#c0392b}
+:root[data-theme="dark"] .datos-error{color:#ff9d8f}
+.datos[hidden]{display:none}
 .drawer footer{padding:18px 22px 22px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .drawer footer .btn{justify-content:center}
 .drawer footer .resumen{font-size:.95rem;color:var(--ink-soft);margin:0 0 4px}
@@ -316,14 +327,13 @@ a{color:inherit}
 @media (prefers-reduced-motion:reduce){.aviso{transition:opacity .2s ease;transform:translate(-50%,0)}}
 
 /* ---------- Catálogo: líneas, filtros y páginas ---------- */
-.lineas{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:5px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);isolation:isolate}
+.lineas{--n:2;--i:0;position:relative;display:inline-grid;grid-template-columns:repeat(var(--n),1fr);padding:5px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);isolation:isolate}
 .lineas[hidden]{display:none}
 .lineas button{all:unset;cursor:pointer;position:relative;z-index:1;min-width:112px;padding:12px 24px;text-align:center;border-radius:999px;font-weight:500;font-size:1rem;color:var(--ink-soft);transition:color .25s ease}
 .lineas button[aria-selected="true"]{color:var(--on-vino,#FFF9F7)}
 .lineas button:focus-visible{outline:2px solid var(--dorado);outline-offset:2px}
-.lineas-ind{position:absolute;z-index:0;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:999px;background:var(--vino);
+.lineas-ind{position:absolute;z-index:0;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / var(--n));transform:translateX(calc(var(--i) * 100%));border-radius:999px;background:var(--vino);
   transition:transform .32s var(--ease-out),background-color .32s ease}
-.lineas[data-activa="hombre"] .lineas-ind{transform:translateX(100%)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lineas-ind{background:var(--rosa)}:root:not([data-theme="light"]) .lineas button[aria-selected="true"]{color:var(--on-rosa,#5B2937)}}
 :root[data-theme="dark"] .lineas-ind{background:var(--rosa)}
 :root[data-theme="dark"] .lineas button[aria-selected="true"]{color:var(--on-rosa,#2a141b)}
@@ -387,6 +397,34 @@ body,.nav,.hero,.band,.cuidado,footer,.tarjeta,.btn,.filters button,.lineas,.pag
 @media (prefers-reduced-motion:reduce){
   body,.nav,.hero,.band,.cuidado,footer,.tarjeta,.btn,.filters button,.lineas,.paginas button,.cot-add,.cot-step,.cart-btn,.theme{transition:none}
 }
+
+/* ---------- Línea Premium (oro y plata): azul medianoche, oro y plata ---------- */
+:root[data-linea="premium"][data-theme="dark"]{
+  --bg:#0b0f17; --surface:#141a26; --ink:#F2EFE8; --ink-soft:#aeb4c0;
+  --line:rgba(212,175,106,.34); --band-bg:#070a10; --band-ink:#F2EFE8;
+  --rosa-suave:#151b27; --rosa:#D4AF6A; --rosa-acento:#C9CED6; --dorado:#D4AF6A; --vino:#D4AF6A;
+  --on-rosa:#10131a; --on-vino:#10131a; --logo-slogan:#C9CED6;
+}
+:root[data-linea="premium"][data-theme="light"]{
+  --bg:#F6F4EE; --surface:#ffffff; --ink:#171b24; --ink-soft:#5a606c;
+  --line:rgba(160,125,55,.4); --band-bg:#0b0f17; --band-ink:#F2EFE8;
+  --rosa-suave:#ECEAE3; --rosa:#171b24; --rosa-acento:#8a6a2c; --dorado:#A8843F; --vino:#171b24;
+  --on-rosa:#F6F0E2; --on-vino:#F6F0E2; --logo-slogan:#4b3d25;
+}
+:root[data-linea="premium"] .hero{background:
+  radial-gradient(50% 60% at 88% 22%,color-mix(in srgb,#D4AF6A 26%,transparent),transparent 70%),
+  radial-gradient(40% 50% at 62% 88%,color-mix(in srgb,#C9CED6 14%,transparent),transparent 70%),var(--bg)}
+:root[data-linea="premium"] .band .script{color:#E3C98F}
+:root[data-linea="premium"] .promo{background-image:radial-gradient(80% 60% at 50% 0%,color-mix(in srgb,#D4AF6A 22%,transparent),transparent 75%)}
+:root[data-linea="premium"] .badge{background:#10131a;color:#F2EFE8;border:1px solid rgba(212,175,106,.5)}
+:root[data-linea="premium"] .ph .fill{filter:blur(18px) saturate(.5) brightness(.85)}
+:root[data-linea="premium"] .cart-count{color:#10131a}
+/* insignia Premium en las tarjetas (en cualquier línea) */
+.badge-prem{position:absolute;z-index:4;top:14px;right:14px;font-family:var(--sans);font-weight:500;font-size:.8rem;line-height:1;padding:8px 13px;border-radius:999px;color:#1a1408;
+  background:linear-gradient(135deg,#F0DCA8,#C9A14E 55%,#E7CC8A);box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.badge-prem.plata{color:#14171c;background:linear-gradient(135deg,#F4F5F7,#B4BAC3 55%,#E3E6EA)}
+.item .tarjeta:has(.badge-prem)::before{display:none}
+@media (max-width:620px){.badge-prem{top:10px;right:10px;font-size:.72rem;padding:6px 10px}.item .badge{top:10px;left:10px;font-size:.75rem;padding:6px 10px}}
 /* ---------- Band ---------- */
 .band{background:var(--band-bg);color:var(--band-ink);padding:110px 0;text-align:center;position:relative;overflow:hidden}
 .band .script{font-family:var(--script);font-size:clamp(2.6rem,7vw,5.4rem);line-height:1.1;margin:0;color:var(--rosa)}
@@ -645,7 +683,7 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
       <span class="badge">Agotado</span>
       <h3 id="lb-t"></h3>
       <p class="cat" id="lb-c"></p>
-      <p class="material"><svg aria-hidden="true"><use href="#i-shine"/></svg>Baño de rodio con acabado en espejo</p>
+      <p class="material"><svg aria-hidden="true"><use href="#i-shine"/></svg><span id="lb-mat">Baño de rodio con acabado en espejo</span></p>
       <p class="note" id="lb-n">Escríbenos y te confirmamos precio y disponibilidad de esta pieza.</p>
       <div class="acciones">
         <div class="cot cart-ui" id="lb-cot"></div>
@@ -690,10 +728,23 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
         <ul id="sug-lista"></ul>
       </section>
       <div class="vacia" id="cart-vacia"><span class="script">Aún no hay piezas</span>Toca «Añadir a mi cotización» en las piezas que te gusten y aparecerán aquí.</div>
-      <div id="cart-nota-box">
+      <form id="cart-nota-box" class="datos" novalidate>
+        <h3>Tus datos</h3>
+        <p class="datos-ayuda">Para identificar tu pedido y responderte por WhatsApp.</p>
+        <label for="cli-nombre">Nombre</label>
+        <input id="cli-nombre" name="nombre" type="text" autocomplete="name" maxlength="80" required>
+        <div class="dos">
+          <div><label for="cli-celular">Celular</label>
+            <input id="cli-celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="300 123 4567"></div>
+          <div><label for="cli-ciudad">Ciudad</label>
+            <input id="cli-ciudad" name="ciudad" type="text" autocomplete="address-level2" maxlength="60" required></div>
+        </div>
         <label for="cart-nota">¿Algo que debamos saber? (opcional)</label>
-        <textarea id="cart-nota" maxlength="300" placeholder="Ej.: es para regalo, ciudad de entrega…"></textarea>
-      </div>
+        <textarea id="cart-nota" maxlength="300" placeholder="Ej.: es para regalo"></textarea>
+        <label class="acepta"><input type="checkbox" id="cli-acepta" required>
+          <span>Autorizo a JOHA a usar estos datos para gestionar mi pedido y contactarme por WhatsApp.</span></label>
+        <p class="datos-error" id="cli-error" role="alert" hidden></p>
+      </form>
     </div>
     <footer id="cart-pie">
       <p class="resumen" id="cart-resumen" aria-live="polite"></p>

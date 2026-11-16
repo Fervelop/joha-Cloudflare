@@ -40,7 +40,45 @@ en los pasos 3 y 4.
 
 ---
 
+## 0.1 Base de datos para pedidos e inventario (una sola vez)
+
+Los pedidos y el inventario se guardan en **Cloudflare D1** (gratis). Sin este paso la página
+funciona igual, pero no registra pedidos y «Gestión» avisa que falta la base de datos.
+
+1. Cloudflare → **Storage & Databases → D1 SQL Database → Create** → nombre `joha` → Create.
+2. Cloudflare → **Workers & Pages → joha-jw → Settings → Bindings → Add → D1 database**
+   - Variable name: `DB` (exacto, en mayúsculas)
+   - D1 database: `joha`
+3. **Deployments → Retry deployment** para que la publicación tome el enlace.
+4. Entrar a `/admin`, iniciar sesión y abrir **Pedidos e inventario** (botón abajo a la izquierda)
+   o directamente `/admin/gestion/`.
+
+Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por defecto
+`Fervelop/joha-Cloudflare`) si el repositorio cambia de nombre.
+
 ## 1. Lo que ya está hecho
+
+### Línea Premium, pedidos e inventario
+- **Línea Premium (oro y plata):** tercera opción del selector (Mujer | Hombre | Premium) con su propia
+  paleta azul medianoche, oro y plata; filtros Oro / Plata. Las piezas Premium también salen en Mujer u
+  Hombre con insignia «Premium · Oro» o «Premium · Plata». Enlace directo: `?para=premium`.
+- **Pedidos:** al enviar «Mi cotización» se piden nombre, celular y ciudad (con autorización de datos) y
+  la cotización queda registrada en **Gestión → Pedidos** con un código (por ejemplo `JH-7K2MD`) que
+  también va en el mensaje de WhatsApp. Estados: Nueva → Vendida / Cancelada.
+- **Inventario:** compradas, vendidas, en stock, mínimo, costo y precio por pieza. Las compras suman;
+  marcar un pedido como **vendido** descuenta; deshacer la venta devuelve las existencias.
+- **Agotado automático:** una pieza del inventario que llega a 0 se muestra «Agotado» en la página y
+  vuelve a estar disponible al registrar una compra. Las piezas «sin controlar» no cambian solas.
+- **Por comprar:** sugiere reponer cuando una pieza está bajo su mínimo, se acabaría en menos de 14
+  días al ritmo de ventas de los últimos 30, o hay más pedidas que en stock.
+- **Resumen:** cotizaciones por atender, ventas y ganancia estimada de 30 días, valor del inventario.
+- **Seguridad:** «Gestión» exige la misma sesión de GitHub del panel (cuenta con permiso de escritura en
+  el repositorio); costos, precios y datos de clientas nunca se envían a la página pública. El registro
+  de pedidos valida las piezas contra el catálogo, limita envíos por hora y solo acepta el propio sitio.
+- **Datos personales:** se guardan nombre, celular y ciudad de quien cotiza. Conviene publicar una
+  política de tratamiento de datos (Ley 1581 de 2012) y revisar el texto de autorización. Los pedidos
+  cancelados se pueden eliminar desde el panel.
+
 
 ### Identidad
 - Logo JOHA recreado en vector (rosa, nombre, eslogan, corazón y líneas) con degradado dorado.
@@ -170,6 +208,11 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 | `content/tipos/*.json` | Tipos de producto (los edita el panel) |
 | `content/productos/*.json` | Una ficha por pieza (la edita el panel) |
 | `functions/api/auth.js`, `callback.js` | Inicio de sesión del panel con GitHub |
+| `functions/api/pedidos.js` | Registra las cotizaciones enviadas (público) |
+| `functions/api/stock.js` | Piezas sin existencias, para marcar «Agotado» (público, sin cantidades) |
+| `functions/api/admin/*.js` | Rutas privadas de Gestión (pedidos, inventario, movimientos) |
+| `lib/admin.js`, `lib/db.js`, `lib/auth.js` | Lógica de Gestión, base de datos D1 y verificación de la sesión |
+| `public/admin/gestion/` | Pantalla de Gestión (pedidos, inventario, por comprar, movimientos) |
 | `scripts/build.js` | Construye `dist/` en cada publicación |
 | `scripts/compilar.js` | Une tipos y fichas en `dist/data/tipos.json` y `productos.json` |
 
@@ -190,7 +233,7 @@ npx decap-server
 Abrir http://localhost:3000/admin → «Iniciar sesión». Los cambios se guardan en los archivos del
 computador (no en internet). Para verlos en la página: `npm run build`. Para publicarlos: `git add`, `git commit`, `git push`.
 
-**Simular Cloudflare** (cabeceras de seguridad y funciones): `npx wrangler pages dev dist` → http://localhost:8788.
+**Simular Cloudflare** (cabeceras, funciones y base de datos local): `npx wrangler pages dev dist --d1 DB=joha` → http://localhost:8788.
 
 ### Subir cambios hechos fuera del panel
 ```

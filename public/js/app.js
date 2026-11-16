@@ -6,6 +6,7 @@
 // Tipos de producto: se cargan de data/tipos.json (editables en el panel).
 // Estos valores solo se usan si ese archivo no se puede leer.
 let CAT = { aretes: "Aretes", sets: "Set de collar y aretes", collares: "Collares y pulseras" };
+const MATERIAL = { oro: "Oro", plata: "Plata" };
 let TIPOS = [
   { slug: "aretes", nombre: "Aretes" }, { slug: "sets", nombre: "Sets" }, { slug: "collares", nombre: "Collares y pulseras" }
 ];
@@ -40,6 +41,16 @@ async function cargar(ruta, porDefecto) {
     console.warn("No se pudo cargar", ruta, e);
     return porDefecto;
   }
+}
+
+/* Piezas sin existencias según el inventario (si no responde a tiempo, se ignora). */
+async function sinExistencias() {
+  try {
+    const r = await fetch("/api/stock", { signal: AbortSignal.timeout(2500) });
+    if (!r.ok) return new Set();
+    const d = await r.json();
+    return new Set(Array.isArray(d.agotados) ? d.agotados : []);
+  } catch (e) { return new Set(); }
 }
 
 /* ---------- modo claro / oscuro (oscuro por defecto) ---------- */
@@ -99,6 +110,9 @@ function abrir(p) {
   $("lb-n").textContent = p.agotado
     ? "Esta pieza está agotada por ahora. Escríbenos y te avisamos cuando vuelva."
     : "Escríbenos y te confirmamos precio y disponibilidad de esta pieza.";
+  $("lb-mat").textContent = p.premium
+    ? "Línea Premium" + (MATERIAL[p.material] ? " · " + MATERIAL[p.material] : "")
+    : "Baño de rodio con acabado en espejo";
   $("lb-wa").href = waLink(`${MSG}\nPieza: ${p.nombre}`);
   const lc = $("lb-cot");
   if (p.agotado || !Carrito.activo()) { lc.hidden = true; delete lc.dataset.n; }
@@ -135,10 +149,17 @@ const Carrito = (() => {
     $("cart").addEventListener("click", e => { if (e.target === $("cart")) cerrarCajon(); });
     $("cart").addEventListener("cancel", e => { e.preventDefault(); cerrarCajon(); });
     $("cart-vaciar").addEventListener("click", () => { items = []; guardar(); pintar(); });
-    $("cart-nota").addEventListener("input", actualizarEnlace);
-    // al enviar por WhatsApp, la cotización se vacía (con opción de recuperarla unos segundos)
-    $("cart-enviar").addEventListener("click", () => {
+    $("cart-nota-box").addEventListener("input", () => { guardarCliente(); actualizarEnlace(); limpiarErrores(); });
+    $("cli-acepta").addEventListener("change", limpiarErrores);
+    $("cart-nota-box").addEventListener("submit", e => e.preventDefault());
+    cargarCliente();
+    // al enviar por WhatsApp: se validan los datos, el pedido queda registrado en el panel
+    // y la cotización se vacía (con opción de recuperarla unos segundos)
+    $("cart-enviar").addEventListener("click", e => {
+      if (!validarCliente()) { e.preventDefault(); return; }
+      ref = nuevaRef();
       actualizarEnlace();
+      registrarPedido();
       const copia = { items: items.map(i => ({ ...i })), nota: $("cart-nota").value };
       setTimeout(() => {
         items = []; $("cart-nota").value = "";
@@ -210,10 +231,72 @@ const Carrito = (() => {
     });
   }
 
+  /* ----- datos de la clienta (se recuerdan en este navegador) ----- */
+  const CLI = "joha-cliente";
+  let ref = "";
+  const campo = id => $(id).value.trim();
+  const nuevaRef = () => "JH-" + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+  function cargarCliente() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CLI) || "{}");
+      if (c.nombre) $("cli-nombre").value = c.nombre;
+      if (c.celular) $("cli-celular").value = c.celular;
+      if (c.ciudad) $("cli-ciudad").value = c.ciudad;
+    } catch (e) {}
+  }
+  function guardarCliente() {
+    try { localStorage.setItem(CLI, JSON.stringify({ nombre: campo("cli-nombre"), celular: campo("cli-celular"), ciudad: campo("cli-ciudad") })); } catch (e) {}
+  }
+  const datosOk = () => ({
+    "cli-nombre": campo("cli-nombre").length >= 2,
+    "cli-celular": campo("cli-celular").replace(/\D/g, "").length >= 7,
+    "cli-ciudad": campo("cli-ciudad").length >= 2
+  });
+  /* mientras corrige, se van quitando las marcas de error */
+  function limpiarErrores() {
+    if ($("cli-error").hidden) return;
+    const ok = datosOk();
+    Object.keys(ok).forEach(id => { if (ok[id]) $(id).setAttribute("aria-invalid", "false"); });
+    if (Object.values(ok).every(Boolean) && $("cli-acepta").checked) $("cli-error").hidden = true;
+  }
+  function validarCliente() {
+    const faltas = [];
+    const marcar = (id, mal, texto) => { $(id).setAttribute("aria-invalid", mal); if (mal) faltas.push([id, texto]); };
+    marcar("cli-nombre", campo("cli-nombre").length < 2, "tu nombre");
+    marcar("cli-celular", campo("cli-celular").replace(/\D/g, "").length < 7, "un celular válido");
+    marcar("cli-ciudad", campo("cli-ciudad").length < 2, "tu ciudad");
+    const ok = $("cli-acepta").checked;
+    const err = $("cli-error");
+    if (!faltas.length && ok) { err.hidden = true; return true; }
+    err.textContent = faltas.length
+      ? "Para enviar tu cotización escribe " + faltas.map(f => f[1]).join(", ").replace(/, ([^,]*)$/, " y $1") + "."
+      : "Marca la casilla de autorización para enviar tu cotización.";
+    err.hidden = false;
+    (faltas.length ? $(faltas[0][0]) : $("cli-acepta")).focus();
+    return false;
+  }
+  /* El pedido queda registrado en el panel (Gestión → Pedidos). Si falla, WhatsApp sigue funcionando. */
+  function registrarPedido() {
+    try {
+      fetch("/api/pedidos", {
+        method: "POST", keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ref, nombre: campo("cli-nombre"), celular: campo("cli-celular"), ciudad: campo("cli-ciudad"),
+          nota: campo("cart-nota"), acepta: true,
+          items: items.map(i => ({ id: (porNombre.get(i.nombre) || {}).id, cant: i.cant }))
+        })
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   function mensaje() {
     const lineas = items.map(i => `• ${i.cant} × ${i.nombre}`);
-    const nota = $("cart-nota").value.trim();
-    return `${MSG}\nQuiero cotizar:\n${lineas.join("\n")}` + (nota ? `\n\nNota: ${nota}` : "") + "\n\n¿Me cuentas precio y disponibilidad?";
+    const nota = campo("cart-nota"), nombre = campo("cli-nombre"), ciudad = campo("cli-ciudad");
+    return `${MSG}\nQuiero cotizar:\n${lineas.join("\n")}` +
+      (nombre ? `\n\nNombre: ${nombre}` : "") + (ciudad ? `\nCiudad: ${ciudad}` : "") +
+      (nota ? `\nNota: ${nota}` : "") + (ref ? `\nPedido: ${ref}` : "") +
+      "\n\n¿Me cuentas precio y disponibilidad?";
   }
   function actualizarEnlace() { $("cart-enviar").href = waLink(mensaje()); }
 
@@ -293,7 +376,8 @@ const Carrito = (() => {
 
 /* ---------- catálogo: Mujer | Hombre, filtros por tipo y páginas de 12 ---------- */
 const POR_PAGINA = 12;
-const LINEAS = [{ slug: "mujer", nombre: "Mujer" }, { slug: "hombre", nombre: "Hombre" }];
+const LINEAS_TODAS = [{ slug: "mujer", nombre: "Mujer" }, { slug: "hombre", nombre: "Hombre" }, { slug: "premium", nombre: "Premium" }];
+let LINEAS = [LINEAS_TODAS[0]];     // las que tienen piezas
 const Catalogo = {
   todos: [],
   para: "mujer",
@@ -302,14 +386,16 @@ const Catalogo = {
 };
 // «Unisex» aparece en los dos catálogos; si una pieza no dice para quién, es de Mujer.
 const paraDe = p => (p.para === "hombre" || p.para === "unisex" ? p.para : "mujer");
-const enLinea = (p, linea) => paraDe(p) === linea || paraDe(p) === "unisex";
+// La línea Premium reúne todas las piezas de oro y plata; además salen en Mujer u Hombre con su insignia.
+const enLinea = (p, linea) => linea === "premium" ? !!p.premium : (paraDe(p) === linea || paraDe(p) === "unisex");
+const etiquetaPremium = p => "Premium" + (MATERIAL[p.material] ? " · " + MATERIAL[p.material] : "");
 
 function itemCatalogo(p) {
   const li = document.createElement("li");
   li.className = "item" + (p.agotado ? " agotado" : "");
   li.dataset.c = p.tipo;
   li.innerHTML = `<button type="button" class="open" aria-label="Ver ${esc(p.nombre)}${p.agotado ? ", agotado" : ""}">
-    <div class="tarjeta">${p.agotado ? '<span class="badge">Agotado</span>' : ""}${ph(p.foto, p.nombre + ", JOHA", 700, true)}${(p.fotos || []).length > 1 ? `<span class="mas-fotos">${p.fotos.length} fotos</span>` : ""}</div>
+    <div class="tarjeta">${p.agotado ? '<span class="badge">Agotado</span>' : ""}${p.premium ? `<span class="badge-prem${p.material === "plata" ? " plata" : ""}">${esc(etiquetaPremium(p))}</span>` : ""}${ph(p.foto, p.nombre + ", JOHA", 700, true)}${(p.fotos || []).length > 1 ? `<span class="mas-fotos">${p.fotos.length} fotos</span>` : ""}</div>
     <h3>${esc(p.nombre)}</h3><span class="cat">${esc(CAT[p.tipo] || "")}</span></button>`;
   li.querySelector(".open").addEventListener("click", () => abrir(p));
   if (!p.agotado) {
@@ -326,32 +412,48 @@ function itemCatalogo(p) {
   return li;
 }
 
-/* selector deslizante Mujer | Hombre (solo si hay piezas de hombre) */
+/* selector deslizante Mujer | Hombre | Premium (solo las líneas que tienen piezas) */
 function pintarLineas() {
   const box = $("lineas");
-  const hayHombre = Catalogo.todos.some(p => paraDe(p) !== "mujer");
-  box.hidden = !hayHombre;
-  if (!hayHombre) { Catalogo.para = "mujer"; return; }
+  LINEAS = LINEAS_TODAS.filter(l => l.slug === "mujer" || Catalogo.todos.some(p =>
+    l.slug === "premium" ? p.premium : paraDe(p) !== "mujer"));
+  if (!LINEAS.some(l => l.slug === Catalogo.para)) Catalogo.para = "mujer";
+  box.hidden = LINEAS.length < 2;
+  if (LINEAS.length < 2) return;
+  box.style.setProperty("--n", LINEAS.length);
   box.innerHTML = `<span class="lineas-ind" aria-hidden="true"></span>` + LINEAS.map(l =>
     `<button type="button" role="tab" data-l="${l.slug}" aria-selected="${l.slug === Catalogo.para}">${l.nombre}</button>`).join("");
   box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => cambiarLinea(b.dataset.l)));
   box.addEventListener("keydown", e => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const i = LINEAS.findIndex(l => l.slug === Catalogo.para);
-    const n = LINEAS[(i + (e.key === "ArrowRight" ? 1 : LINEAS.length - 1)) % LINEAS.length].slug;
+    const n = vecina(e.key === "ArrowRight" ? 1 : -1, true);
     cambiarLinea(n); box.querySelector(`[data-l="${n}"]`).focus();
   });
 }
+function marcarLinea() {
+  const box = $("lineas");
+  box.dataset.activa = Catalogo.para;
+  box.style.setProperty("--i", Math.max(0, LINEAS.findIndex(l => l.slug === Catalogo.para)));
+}
+function vecina(paso, ciclico) {
+  const i = LINEAS.findIndex(l => l.slug === Catalogo.para);
+  const k = ciclico ? (i + paso + LINEAS.length) % LINEAS.length : Math.min(LINEAS.length - 1, Math.max(0, i + paso));
+  return LINEAS[k].slug;
+}
 
-/* filtros: «Todo» + los tipos que existen en la línea elegida */
+/* filtros: «Todo» + los tipos de la línea elegida (en Premium: Oro y Plata) */
 function pintarFiltros() {
   const box = document.querySelector(".filters");
-  const usados = new Set(Catalogo.todos.filter(p => enLinea(p, Catalogo.para)).map(p => p.tipo));
-  if (Catalogo.tipo !== "todo" && !usados.has(Catalogo.tipo)) Catalogo.tipo = "todo";
+  const deLinea = Catalogo.todos.filter(p => enLinea(p, Catalogo.para));
+  const premium = Catalogo.para === "premium";
+  const opciones = premium
+    ? ["oro", "plata"].filter(m => deLinea.some(p => p.material === m)).map(m => ({ slug: m, nombre: MATERIAL[m] }))
+    : TIPOS.filter(t => deLinea.some(p => p.tipo === t.slug));
+  if (Catalogo.tipo !== "todo" && !opciones.some(o => o.slug === Catalogo.tipo)) Catalogo.tipo = "todo";
+  box.setAttribute("aria-label", premium ? "Filtrar por material" : "Filtrar por tipo");
   box.innerHTML = `<button type="button" data-f="todo" aria-pressed="${Catalogo.tipo === "todo"}">Todo</button>` +
-    TIPOS.filter(t => usados.has(t.slug)).map(t =>
-      `<button type="button" data-f="${esc(t.slug)}" aria-pressed="${Catalogo.tipo === t.slug}">${esc(t.nombre)}</button>`).join("");
-  box.hidden = usados.size < 2;
+    opciones.map(o => `<button type="button" data-f="${esc(o.slug)}" aria-pressed="${Catalogo.tipo === o.slug}">${esc(o.nombre)}</button>`).join("");
+  box.hidden = opciones.length < 2;
   box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     Catalogo.tipo = b.dataset.f; Catalogo.pagina = 1;
     box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -360,7 +462,8 @@ function pintarFiltros() {
 }
 
 function visibles() {
-  return Catalogo.todos.filter(p => enLinea(p, Catalogo.para) && (Catalogo.tipo === "todo" || p.tipo === Catalogo.tipo));
+  const clave = Catalogo.para === "premium" ? "material" : "tipo";
+  return Catalogo.todos.filter(p => enLinea(p, Catalogo.para) && (Catalogo.tipo === "todo" || p[clave] === Catalogo.tipo));
 }
 
 function pintarCatalogo(direccion) {
@@ -419,12 +522,11 @@ function irAPagina(n) {
 function cambiarLinea(linea) {
   if (linea === Catalogo.para || !LINEAS.some(l => l.slug === linea)) return;
   const dir = LINEAS.findIndex(l => l.slug === linea) > LINEAS.findIndex(l => l.slug === Catalogo.para) ? 1 : -1;
-  Catalogo.para = linea; Catalogo.pagina = 1;
+  Catalogo.para = linea; Catalogo.pagina = 1; Catalogo.tipo = "todo";
   aplicarLinea(linea);
   pintarRuleta(null, null, linea);
-  const box = $("lineas");
-  box.dataset.activa = linea;
-  box.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.l === linea));
+  marcarLinea();
+  $("lineas").querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.l === linea));
   try {
     const u = new URL(location.href);
     if (linea === "mujer") u.searchParams.delete("para"); else u.searchParams.set("para", linea);
@@ -443,32 +545,39 @@ function gestoLineas() {
     if (x0 === null || $("lineas").hidden) return;
     const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     x0 = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) cambiarLinea(dx < 0 ? "hombre" : "mujer");
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) cambiarLinea(vecina(dx < 0 ? 1 : -1, false));
   }, { passive: true });
 }
 
 /* colores de toda la página según la línea */
-const FRASES = { mujer: null, hombre: "Accesorios para él, con carácter y acabado en espejo." };
+const FRASES = { mujer: null, hombre: "Accesorios para él, con carácter y acabado en espejo.", premium: "Joyas en oro y plata para los momentos que perduran." };
+const RODIO = { base: null, premium: "Línea Premium: piezas en oro y plata." };
+const COLOR_BARRA = { mujer: "#2a141b", hombre: "#0e0d0c", premium: "#0b0f17" };
 function aplicarLinea(linea) {
   const root = document.documentElement;
   const lede = document.querySelector('[data-t="portada.texto"]');
   if (lede) {
     if (FRASES.mujer === null) FRASES.mujer = lede.textContent;
-    lede.textContent = linea === "hombre" ? FRASES.hombre : FRASES.mujer;
+    lede.textContent = FRASES[linea] || FRASES.mujer;
   }
-  if (linea === "hombre") root.dataset.linea = "hombre"; else delete root.dataset.linea;
+  const rodio = document.querySelector('[data-t="portada.rodio"]');
+  if (rodio) {
+    if (RODIO.base === null) RODIO.base = rodio.textContent;
+    rodio.textContent = linea === "premium" ? RODIO.premium : RODIO.base;
+  }
+  if (linea === "mujer") delete root.dataset.linea; else root.dataset.linea = linea;
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = linea === "hombre" ? "#0e0d0c" : "#2a141b";
+  if (m) m.content = COLOR_BARRA[linea] || COLOR_BARRA.mujer;
 }
 
 function iniciarCatalogo(productos) {
   Catalogo.todos = productos;
   let pedida = null;
   try { pedida = new URL(location.href).searchParams.get("para"); } catch (e) {}
-  if (pedida === "hombre" && productos.some(p => paraDe(p) !== "mujer")) Catalogo.para = "hombre";
+  if (pedida === "hombre" || pedida === "premium") Catalogo.para = pedida;
+  pintarLineas();                      // si esa línea no tiene piezas, vuelve a Mujer
   aplicarLinea(Catalogo.para);
-  pintarLineas();
-  $("lineas").dataset.activa = Catalogo.para;
+  marcarLinea();
   pintarFiltros();
   pintarCatalogo();
   gestoLineas();
@@ -623,13 +732,14 @@ function aplicarTextos(t) {
 /* ---------- arranque ---------- */
 (async () => {
   document.querySelectorAll(".wa").forEach(el => el.href = waLink(el.dataset.msg));
-  const [datos, ajustes, textos, portada, promo, tipos] = await Promise.all([
+  const [datos, ajustes, textos, portada, promo, tipos, stock] = await Promise.all([
     cargar("data/productos.json", { productos: [] }),
     cargar("data/ajustes.json", {}),
     cargar("data/textos.json", {}),
     cargar("data/portada.json", {}),
     cargar("data/promo.json", null),
-    cargar("data/tipos.json", null)
+    cargar("data/tipos.json", null),
+    sinExistencias()
   ]);
   if (tipos && Array.isArray(tipos.tipos) && tipos.tipos.length) {
     TIPOS = tipos.tipos.filter(t => t && t.slug && t.nombre);
@@ -637,8 +747,12 @@ function aplicarTextos(t) {
   }
   aplicarTextos(Object.assign({}, textos, { portada: Object.assign({}, (textos || {}).portada, portada) }));
   if (portada && typeof portada.texto_hombre === "string" && portada.texto_hombre.trim()) FRASES.hombre = portada.texto_hombre;
+  if (portada && typeof portada.texto_premium === "string" && portada.texto_premium.trim()) FRASES.premium = portada.texto_premium;
+  if (portada && typeof portada.rodio_premium === "string" && portada.rodio_premium.trim()) RODIO.premium = portada.rodio_premium;
   const productos = (Array.isArray(datos.productos) ? datos.productos : [])
     .filter(p => p && p.nombre && p.foto && CAT[p.tipo]);
+  // el inventario del panel marca «Agotado» las piezas que llegaron a cero
+  productos.forEach(p => { if (stock.has(p.id)) p.agotado = true; });
   aplicarAjustes(ajustes || {});
   aplicarPromo(promo, ajustes || {});
   iniciarCatalogo(productos);

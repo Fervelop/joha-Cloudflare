@@ -5,7 +5,8 @@ try {
   if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
 } catch (e) {}
 
-/* Línea Hombre (negro y dorado) si el enlace lo pide: ?para=hombre */
+/* Línea Hombre o Premium si el enlace lo pide: ?para=hombre · ?para=premium */
 try {
-  if (new URLSearchParams(location.search).get("para") === "hombre") document.documentElement.dataset.linea = "hombre";
+  var l = new URLSearchParams(location.search).get("para");
+  if (l === "hombre" || l === "premium") document.documentElement.dataset.linea = l;
 } catch (e) {}
