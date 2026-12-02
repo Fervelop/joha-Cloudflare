@@ -876,47 +876,38 @@ function aplicarEstilo(estilo) {
     // la ruleta pasa a su propia franja «Piezas destacadas»
     $("dest-slot").appendChild(showcase);
     $("destacadas").hidden = false;
-    paralaje(); joyaInteractiva(); revelar();
+    paralaje(); joyaInteractiva(); revelar(); porSecciones();
   } else {
     $("hero").querySelector(".wrap").appendChild(showcase);
     $("destacadas").hidden = true;
   }
 }
 
-/* el dije se balancea como un péndulo cuando el mouse o el dedo pasa por encima */
+/* el dije se mece muy suave todo el tiempo y se balancea un poco más al hacer scroll */
 function balanceo(zona, activa) {
   if (reduceMov.matches) return;
-  let ang = 0, vel = 0, ultimoX = null, ultimoT = 0, corriendo = false, prev = 0;
-  const K = 0.00006, C = 0.0032, MAX = 9;          // rigidez, freno y ángulo máximo (grados)
+  let ang = 0, vel = 0, prev = 0, ultimoY = scrollY, visible = true;
+  const K = 0.00005, C = 0.0028, MAX = 6;            // rigidez, freno y ángulo máximo (grados)
+  const AMP = 0.9, PERIODO = 5600;                    // vaivén constante, muy sutil
+  addEventListener("scroll", () => {
+    const dy = scrollY - ultimoY; ultimoY = scrollY;
+    if (visible) vel += Math.max(-0.02, Math.min(0.02, -dy * 0.00022));
+  }, { passive: true });
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(zona);
   function paso(t) {
+    requestAnimationFrame(paso);
+    if (!visible || document.hidden) { prev = 0; return; }
     const dt = Math.min(40, t - (prev || t)); prev = t;
     vel += (-K * ang - C * vel) * dt;
     ang = Math.max(-MAX, Math.min(MAX, ang + vel * dt));
     const el = activa();
-    if (el) {
-      const d = el.querySelector(".dije");
-      const f = el.dataset.giro === "toda" ? 0.45 : 1;   // la joya completa se mueve menos
-      if (d) d.style.transform = `rotate(${(ang * f).toFixed(2)}deg)`;
-    }
-    if (Math.abs(ang) < 0.02 && Math.abs(vel) < 0.0004) { ang = 0; vel = 0; corriendo = false; prev = 0; if (el) el.querySelector(".dije").style.transform = ""; return; }
-    requestAnimationFrame(paso);
+    if (!el) return;
+    const d = el.querySelector(".dije");
+    const f = el.dataset.giro === "toda" ? 0.4 : 1;    // la joya completa se mueve menos
+    const total = (ang + AMP * Math.sin(t / PERIODO * 2 * Math.PI)) * f;
+    if (d) d.style.transform = `rotate(${total.toFixed(3)}deg)`;
   }
-  function empujar(e) {
-    const t = performance.now();
-    if (ultimoX !== null && t - ultimoT < 120) {
-      const v = (e.clientX - ultimoX) / Math.max(8, t - ultimoT);   // px por ms
-      vel += Math.max(-0.07, Math.min(0.07, -v * 0.02));
-      if (!corriendo) { corriendo = true; requestAnimationFrame(paso); }
-    }
-    ultimoX = e.clientX; ultimoT = t;
-  }
-  zona.addEventListener("pointermove", empujar);
-  zona.addEventListener("pointerleave", () => { ultimoX = null; });
-  zona.addEventListener("pointerdown", e => {          // un toque en el celular también lo mueve
-    if (e.pointerType === "mouse") return;
-    vel += (Math.random() < .5 ? -1 : 1) * 0.03;
-    if (!corriendo) { corriendo = true; requestAnimationFrame(paso); }
-  });
+  requestAnimationFrame(paso);
 }
 
 /* ---------- portada Vitrina: joyas que se van cambiando, tarjeta de pieza, cifra y datos ---------- */
@@ -959,7 +950,8 @@ function aplicarPortadaVitrina(pt, productos) {
     const ref = box.querySelector("img");
     const ajustar = () => {
       if (!ref.naturalWidth) return;
-      const W = caja.clientWidth, H = caja.clientHeight, r = ref.naturalWidth / ref.naturalHeight;
+      const r = ref.naturalWidth / ref.naturalHeight;
+      const W = caja.clientWidth * (r > 1 ? 1.45 : 1), H = caja.clientHeight * 0.9;
       const h = Math.min(H, W / r), w = h * r;
       box.style.width = w + "px"; box.style.height = h + "px";
     };
@@ -977,7 +969,9 @@ function aplicarPortadaVitrina(pt, productos) {
   }
 
   // tarjeta de la derecha: la pieza de la joya actual o una destacada disponible
-  const destacadas = disponibles.filter(p => p.destacado).concat(disponibles.filter(p => !p.destacado)).slice(0, 8);
+  // todas las piezas, disponibles o no, en orden variado: la tarjeta muestra variedad
+  const variedad = productos.slice().sort(() => Math.random() - 0.5);
+  const destacadas = variedad;
   let kCard = 0;
   const card = $("pieza-card");
   let piezaCard = null;
@@ -988,12 +982,14 @@ function aplicarPortadaVitrina(pt, productos) {
     img.style.opacity = 0;
     setTimeout(() => { img.src = imgUrl(p.foto, 600); img.alt = ""; img.onload = () => { img.style.opacity = 1; }; }, 180);
     $("pc-nom").textContent = p.nombre;
-    $("pc-et").textContent = pt.tarjeta_titulo || (esNuevo(p) ? "Nuevo" : p.premium ? "Línea Premium" : "Pieza destacada");
+    $("pc-et").textContent = p.agotado ? "Agotada por ahora" : (pt.tarjeta_titulo || (esNuevo(p) ? "Nuevo" : p.premium ? "Línea Premium" : "Pieza destacada"));
+    card.classList.toggle("agotada", !!p.agotado);
     card.setAttribute("aria-label", `Ver ${p.nombre}`);
     card.hidden = false;
   }
   card.addEventListener("click", () => { if (piezaCard) abrir(piezaCard); });
-  const cardDe = i => (joyas[i] && joyas[i].pieza) || destacadas[kCard++ % Math.max(1, destacadas.length)];
+  const siguiente = () => destacadas[kCard++ % Math.max(1, destacadas.length)];
+  const cardDe = i => (joyas[i] && joyas[i].pieza) || siguiente();
   pintarCard(cardDe(0));
 
   function ir(i) {
@@ -1005,11 +1001,12 @@ function aplicarPortadaVitrina(pt, productos) {
     pintarCard(cardDe(actual));
   }
   const ms = Math.min(12, Math.max(3, Number(pt.segundos_joyas) || 5)) * 1000;
+  let timerCard = null;
   const play = () => {
-    clearInterval(timer);
+    clearInterval(timer); clearInterval(timerCard);
     if (document.hidden) return;
     if (imgs.length > 1) timer = setInterval(() => ir(actual + 1), ms);
-    else if (!imgs.length && destacadas.length > 1) timer = setInterval(() => pintarCard(cardDe(-1)), ms + 1500);
+    if (destacadas.length > 1) timerCard = setInterval(() => pintarCard(siguiente()), 3200);
   };
   if (imgs.length > 1) {
     puntos.innerHTML = imgs.map((im, i) => `<button type="button" aria-label="Joya ${i + 1} de ${imgs.length}" aria-current="${i === 0}"></button>`).join("");
@@ -1032,6 +1029,69 @@ function aplicarPortadaVitrina(pt, productos) {
     .map(d => typeof d === "string" ? d : (d && d.texto) || "").filter(Boolean).slice(0, 4);
   if (datos.length) { $("datos-v").innerHTML = datos.map(d => `<li>${negritas(d)}</li>`).join(""); $("datos-v").hidden = false; }
 }
+/* scroll por secciones: portada → destacadas → regalos → catálogo; desde el catálogo, scroll normal.
+   El catálogo y todo lo que sigue forman un solo bloque, dentro del cual el scroll es libre. */
+function porSecciones() {
+  if (document.querySelector(".resto")) return;
+  const cat = $("catalogo");
+  const resto = document.createElement("div");
+  resto.className = "resto";
+  cat.before(resto);
+  let n = cat;
+  while (n) { const sig = n.nextElementSibling; resto.appendChild(n); n = sig; }
+  const pie = document.querySelector("body > footer");
+  if (pie) resto.appendChild(pie);
+  document.documentElement.classList.add("secciones");
+  if (innerHeight < 520) return;
+
+  // con mouse o teclado: cada giro de la rueda lleva a la sección siguiente o anterior
+  // (en celular lo hace el ajuste nativo del navegador, definido en el CSS)
+  const ALTO_MENU = 64;
+  const paradas = () => {
+    const tops = [0];
+    ["destacadas", "regalos"].forEach(id => { const el = $(id); if (el && !el.hidden) tops.push(el.getBoundingClientRect().top + scrollY - ALTO_MENU); });
+    tops.push(cat.getBoundingClientRect().top + scrollY - ALTO_MENU);
+    return tops.map(Math.round);
+  };
+  let inicio = 0, ultimoEvento = 0, acum = 0, bloqueado = false;
+  function ir(dir) {
+    const P = paradas(), y = scrollY;
+    const destino = dir > 0 ? P.find(v => v > y + 4) : [...P].reverse().find(v => v < y - 4);
+    if (destino === undefined) return false;
+    bloqueado = true; inicio = performance.now();
+    scrollTo({ top: destino, behavior: reduceMov.matches ? "auto" : "smooth" });
+    return true;
+  }
+  const enZona = dir => {
+    const P = paradas(), ultimo = P[P.length - 1], y = scrollY;
+    if (y > ultimo + 4) return false;                    // ya dentro del catálogo: scroll normal
+    if (dir > 0 && y >= ultimo - 4) return false;        // al inicio del catálogo, bajar es normal
+    if (dir < 0 && y <= 0) return false;
+    return true;
+  };
+  addEventListener("wheel", e => {
+    if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX) || document.querySelector("dialog[open]")) return;
+    const dir = Math.sign(e.deltaY);
+    if (!dir || !enZona(dir)) return;
+    e.preventDefault();
+    const t = performance.now();
+    // la inercia del trackpad no debe saltar dos secciones seguidas
+    if (bloqueado) { if (t - inicio > 750 && t - ultimoEvento > 180) bloqueado = false; else { ultimoEvento = t; return; } }
+    ultimoEvento = t;
+    acum += e.deltaY;
+    if (Math.abs(acum) < 24) return;
+    acum = 0;
+    ir(dir);
+  }, { passive: false });
+  addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]")) return;
+    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+    const dir = ["ArrowDown", "PageDown", " "].includes(e.key) ? (e.shiftKey && e.key === " " ? -1 : 1) : ["ArrowUp", "PageUp"].includes(e.key) ? -1 : 0;
+    if (!dir || !enZona(dir)) return;
+    if (ir(dir)) e.preventDefault();
+  });
+}
+
 /* el logo del fondo se mueve más lento que la página */
 function paralaje() {
   const logo = document.querySelector(".logo-fondo"), hero = $("hero");

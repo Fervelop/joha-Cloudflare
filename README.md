@@ -101,9 +101,15 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   tocarla se abre) y tres datos cortos abajo a la derecha. Todo se edita en **Página → Portada**.
 - **Fotos de la portada:** PNG sin fondo (transparente), de frente, bien iluminadas y recortadas al
   borde de la joya. El panel las convierte a WebP conservando la transparencia.
-- **Balanceo del dije:** al pasar el mouse (o tocar en el celular) el dije se mece como un péndulo y
-  la cadena queda quieta. En cada joya se indica **«¿Dónde cuelga el dije?»** (% de la altura de la foto
-  donde la argolla se une a la cadena; el collar de rosa usa 30,5). Vacío = se mece la joya completa.
+- **Movimiento del dije:** se mece muy suave todo el tiempo y se balancea un poco más al hacer scroll;
+  la cadena sale de detrás del menú. En cada joya, **«¿Dónde cuelga el dije?»** indica el % de la altura
+  de la foto donde la argolla se une a la cadena (el collar de rosa usa 30,5): así solo se mueve el dije.
+  Vacío = se mece la joya completa (collares de capas, dijes fijos en la cadena, aretes).
+- **Tarjeta de la derecha:** cambia cada 3 segundos entre todas las piezas del catálogo, disponibles o
+  agotadas, para mostrar variedad. Al tocarla se abre la pieza.
+- **Scroll por secciones:** portada → piezas destacadas → regalos (en temporada) → catálogo; desde el
+  catálogo el scroll es normal. Con mouse y teclado cada giro lleva a la sección siguiente; en celular
+  lo hace el ajuste nativo del navegador.
 - **Piezas destacadas:** las tarjetas que giran pasan a su propia franja debajo de la portada.
 - **Brillo** que cruza la foto de las tarjetas al pasar el mouse, **entradas suaves** de secciones y
   tarjetas al bajar, **textura de papel fino** y **adorno** (línea, rosa, línea) sobre los títulos.

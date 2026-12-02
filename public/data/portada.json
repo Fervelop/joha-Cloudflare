@@ -7,6 +7,14 @@
       "pieza": "cadena-con-dije-de-rosa",
       "giro": 30.5,
       "ancho": 14
+    },
+    {
+      "foto": "/images/productos/joya-collar-capas-brillantes.webp",
+      "nombre": "Collar dorado de capas con dijes brillantes"
+    },
+    {
+      "foto": "/images/productos/joya-collar-hongo-rojo.webp",
+      "nombre": "Collar dorado con dije de hongo rojo"
     }
   ],
   "segundos_joyas": 5,
