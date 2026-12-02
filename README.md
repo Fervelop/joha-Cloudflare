@@ -96,11 +96,13 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   Clásico todo lo de esta sección se desactiva y la página vuelve a verse igual que antes.
 - **Portada:** palabra **JOHA** gigante con degradado y la **joya al centro** encima de la palabra
   (fotos PNG sin fondo que se van turnando: la que sale sube y se oculta detrás del menú y la siguiente
-  cae desde arriba con un pequeño rebote; si no hay fotos, un dije dorado con la rosa del logo), botón
+  cae desde arriba), botón
   «Ver el catálogo» y WhatsApp, tarjeta de pieza a la derecha y tres datos cortos abajo a la derecha.
   La portada ocupa exactamente una pantalla. Todo se edita en **Página → Portada**.
 - **Fotos de la portada:** PNG sin fondo (transparente), de frente, bien iluminadas y recortadas al
   borde de la joya. El panel las convierte a WebP conservando la transparencia.
+- **Dije mini bajo el logo del menú:** medalla dorada con la rosa de JOHA que se balancea y da un
+  saltito al hacer scroll.
 - **Movimiento del dije:** al caer se balancea con fuerza y se va calmando en unos segundos; después se
   mece muy suave todo el tiempo y un poco más al hacer scroll. Las joyas cambian cada 10 segundos;
   la cadena sale de detrás del menú. En cada joya, **«¿Dónde cuelga el dije?»** indica el % de la altura

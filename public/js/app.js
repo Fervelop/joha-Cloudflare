@@ -876,7 +876,7 @@ function aplicarEstilo(estilo) {
     // la ruleta pasa a su propia franja «Piezas destacadas»
     $("dest-slot").appendChild(showcase);
     $("destacadas").hidden = false;
-    paralaje(); joyaInteractiva(); revelar();
+    paralaje(); miniDije(); revelar();
   } else {
     $("hero").querySelector(".wrap").appendChild(showcase);
     $("destacadas").hidden = true;
@@ -1043,20 +1043,30 @@ function paralaje() {
   };
   addEventListener("scroll", () => { if (!pend) { pend = true; requestAnimationFrame(mover); } }, { passive: true });
 }
-/* la joya se inclina un poco hacia el mouse y destella al pasar por encima */
-function joyaInteractiva() {
-  const joya = $("joya"), hero = $("hero");
-  if (!joya || reduceMov.matches) return;
-  hero.addEventListener("pointermove", e => {
-    if (e.pointerType !== "mouse") return;
-    const r = joya.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width / 2)) / Math.max(innerWidth / 2, 1);
-    joya.style.setProperty("--empuje", (Math.max(-1, Math.min(1, dx)) * -5).toFixed(2) + "deg");
-  });
-  hero.addEventListener("pointerleave", () => joya.style.setProperty("--empuje", "0deg"));
-  const destello = () => { joya.classList.remove("destello"); void joya.offsetWidth; joya.classList.add("destello"); };
-  joya.addEventListener("pointerenter", destello);
-  joya.addEventListener("click", destello);
+/* dije mini bajo el logo: al hacer scroll se balancea a los lados y da un saltito hacia arriba */
+function miniDije() {
+  const joya = $("joya");
+  if (!joya || reduceMov.matches || joya.dataset.listo) return;
+  joya.dataset.listo = "1";
+  const g = joya.querySelector(".empuje");
+  let ang = 0, va = 0, y = 0, vy = 0, ultimo = scrollY, prev = 0, corriendo = false;
+  function paso(t) {
+    const dt = Math.min(40, t - (prev || t)); prev = t;
+    va += (-0.00007 * ang - 0.0019 * va) * dt; ang = Math.max(-28, Math.min(28, ang + va * dt));
+    vy += (-0.0005 * y - 0.022 * vy) * dt; y = Math.max(-16, Math.min(5, y + vy * dt));
+    g.style.transform = `rotate(${ang.toFixed(2)}deg)`;
+    joya.style.setProperty("--sube", y.toFixed(1) + "px");
+    if (Math.abs(ang) < 0.05 && Math.abs(va) < 0.0005 && Math.abs(y) < 0.1 && Math.abs(vy) < 0.002) {
+      corriendo = false; prev = 0; g.style.transform = ""; joya.style.setProperty("--sube", "0px"); return;
+    }
+    requestAnimationFrame(paso);
+  }
+  addEventListener("scroll", () => {
+    const dy = scrollY - ultimo; ultimo = scrollY;
+    va += Math.max(-0.06, Math.min(0.06, -dy * 0.0012));
+    vy -= Math.min(0.12, Math.abs(dy) * 0.004);
+    if (!corriendo) { corriendo = true; requestAnimationFrame(paso); }
+  }, { passive: true });
 }
 /* las secciones aparecen con un fundido corto al bajar */
 function revelar() {
