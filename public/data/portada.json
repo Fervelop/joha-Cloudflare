@@ -9,12 +9,35 @@
       "ancho": 14
     },
     {
+      "foto": "/images/productos/joya-collar-virgen-corazon.webp",
+      "nombre": "Collar dorado con dije de corazón y la Virgen",
+      "pieza": "set-corazon-dorado",
+      "giro": 65.8,
+      "ancho": 10
+    },
+    {
       "foto": "/images/productos/joya-collar-capas-brillantes.webp",
       "nombre": "Collar dorado de capas con dijes brillantes"
     },
     {
+      "foto": "/images/productos/joya-collar-corazones-rosas.webp",
+      "nombre": "Collar de corazones rosas y oro",
+      "pieza": "set-corazones-rosados"
+    },
+    {
       "foto": "/images/productos/joya-collar-hongo-rojo.webp",
       "nombre": "Collar dorado con dije de hongo rojo"
+    },
+    {
+      "foto": "/images/productos/joya-collar-nina-cristales.webp",
+      "nombre": "Collar dorado con dije de niña y cristales",
+      "pieza": "set-munequita",
+      "giro": 60.7,
+      "ancho": 10
+    },
+    {
+      "foto": "/images/productos/joya-cadena-dorada-u.webp",
+      "nombre": "Cadena dorada"
     }
   ],
   "segundos_joyas": 5,
@@ -29,8 +52,6 @@
     "fotos": [],
     "segundos": 4
   },
-  "cifra": "",
-  "cifra_texto": "piezas en el catálogo: aretes, sets, cadenas, collares y pulseras para ella y para él.",
   "datos": [
     "**3 líneas:** Mujer, Hombre y Premium",
     "**Rodio, plata** y baño en oro",

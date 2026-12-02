@@ -228,8 +228,6 @@ collections:
               - { name: ancho, label: "Ancho del enganche (% de la foto)", widget: number, value_type: float, min: 4, max: 40, required: false, hint: "Opcional. Ancho de la argolla que une el dije con la cadena (por defecto 14)." }
               - { name: pieza, label: "Pieza del catálogo (opcional)", widget: relation, collection: productos, value_field: "{{slug}}", search_fields: ["nombre"], display_fields: ["nombre"], required: false, hint: "Si la eliges, la tarjeta de la derecha muestra esa pieza mientras esta joya está en pantalla." }
           - { name: segundos_joyas, label: "Segundos por joya", widget: number, value_type: int, min: 3, max: 12, default: 5, required: false }
-          - { name: cifra, label: "Cifra de la tarjeta de abajo (opcional)", widget: string, required: false, hint: "Si la dejas vacía, muestra cuántas piezas hay en el catálogo. Usa solo cifras reales." }
-          - { name: cifra_texto, label: "Texto de la tarjeta de abajo", widget: string, required: false }
           - { name: tarjeta_titulo, label: "Etiqueta de la tarjeta de pieza (opcional)", widget: string, required: false, hint: "Por defecto: «Pieza destacada», «Nuevo» o «Línea Premium» según la pieza." }
           - name: datos
             label: "Datos de abajo a la derecha"

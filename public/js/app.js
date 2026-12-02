@@ -908,6 +908,7 @@ function balanceo(zona, activa) {
     if (d) d.style.transform = `rotate(${total.toFixed(3)}deg)`;
   }
   requestAnimationFrame(paso);
+  return { empujar: v => { vel += v; } };
 }
 
 /* ---------- portada Vitrina: joyas que se van cambiando, tarjeta de pieza, cifra y datos ---------- */
@@ -924,7 +925,7 @@ function aplicarPortadaVitrina(pt, productos) {
     .map(j => ({ foto: j.foto, nombre: String(j.nombre || ""), pieza: porId.get(j.pieza) || null,
       giro: num(j.giro, 0, 90), ancho: num(j.ancho, 3, 40) || 14 }));
   const caja = $("joyas"), puntos = $("joyas-puntos");
-  let actual = 0, timer = null;
+  let actual = 0, timer = null, pendulo = null;
   /* cada joya: si se indica dónde cuelga el dije, la foto se divide en dos capas:
      la cadena queda quieta y el dije gira desde la argolla */
   const imgs = joyas.map((j, i) => {
@@ -965,7 +966,7 @@ function aplicarPortadaVitrina(pt, productos) {
     $("escena").classList.add("con-fotos");
     caja.classList.add("flota");
     imgs[0].classList.add("on");
-    balanceo(caja, () => imgs[actual]);
+    pendulo = balanceo(caja, () => imgs[actual]);
   }
 
   // tarjeta de la derecha: la pieza de la joya actual o una destacada disponible
@@ -994,9 +995,16 @@ function aplicarPortadaVitrina(pt, productos) {
 
   function ir(i) {
     if (!imgs.length) return;
-    imgs[actual].classList.remove("on");
+    const vieja = imgs[actual];
+    vieja.classList.remove("on"); vieja.classList.add("sale");
+    setTimeout(() => vieja.classList.remove("sale"), 900);
     actual = (i + imgs.length) % imgs.length;
-    imgs[actual].classList.add("on");
+    const nueva = imgs[actual];
+    // cae desde arriba cuando la anterior ya subió; al llegar, el dije se balancea
+    setTimeout(() => {
+      nueva.classList.add("on");
+      if (pendulo) setTimeout(() => pendulo.empujar(Math.random() < .5 ? -0.012 : 0.012), 700);
+    }, reduceMov.matches ? 0 : 420);
     puntos.querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-current", k === actual));
     pintarCard(cardDe(actual));
   }
@@ -1016,14 +1024,6 @@ function aplicarPortadaVitrina(pt, productos) {
   document.addEventListener("visibilitychange", play);
   play();
 
-  // cifra: por defecto, las piezas del catálogo (dato real)
-  const n = String(pt.cifra || "").trim() || (productos.length ? String(productos.length) : "");
-  if (n) {
-    $("cifra-n").textContent = n;
-    $("cifra-txt").textContent = pt.cifra_texto || "piezas en el catálogo: aretes, sets, cadenas, collares y pulseras para ella y para él.";
-    $("cifra-av").innerHTML = disponibles.slice(0, 3).map(p => `<img src="${esc(imgUrl(p.foto, 120))}" alt="">`).join("");
-    $("cifra-card").hidden = false;
-  }
   // datos de la derecha (editables; **negrita**)
   const datos = (Array.isArray(pt.datos) && pt.datos.length ? pt.datos : PORTADA_DATOS)
     .map(d => typeof d === "string" ? d : (d && d.texto) || "").filter(Boolean).slice(0, 4);

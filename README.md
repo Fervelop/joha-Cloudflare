@@ -59,8 +59,8 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 ## 1. Lo que ya está hecho
 
 ### Temporada de Navidad y Fin de año
-- **Diseño de temporada** (se enciende solo entre las fechas elegidas): franja superior con mensaje y botón
-  «Ver regalos», destellos dorados que caen en la portada, esferas colgantes en la vitrina, etiqueta
+- **Diseño de temporada** (se enciende solo entre las fechas elegidas): franja superior opcional (hoy
+  desactivada: se activa escribiendo su texto en Página → Temporada), destellos dorados que caen en la portada, esferas colgantes en la vitrina, etiqueta
   «Edición Navidad», estrella dorada en las tarjetas y ventana de bienvenida «Feliz Navidad». Se adapta a
   las tres líneas (Mujer, Hombre y Premium) y al modo claro u oscuro.
 - **Sección «Regalos que brillan»**: muestra hasta 8 piezas disponibles marcadas como
@@ -94,11 +94,11 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 ### Diseño «Vitrina» (se puede volver al anterior)
 - **Ajustes generales → Diseño de la página:** «Vitrina» (nuevo) o «Clásico» (como era antes). Con
   Clásico todo lo de esta sección se desactiva y la página vuelve a verse igual que antes.
-- **Portada:** palabra **JOHA** gigante con degradado, la **joya al centro** encima de la palabra
-  (fotos PNG sin fondo que se van cambiando solas; si no hay, un dije dorado con la rosa del logo),
-  botón «Ver el catálogo» y WhatsApp, tarjeta de cifra (por defecto cuántas piezas hay en el
-  catálogo), tarjeta de pieza a la derecha (la pieza de la joya en pantalla o una destacada; al
-  tocarla se abre) y tres datos cortos abajo a la derecha. Todo se edita en **Página → Portada**.
+- **Portada:** palabra **JOHA** gigante con degradado y la **joya al centro** encima de la palabra
+  (fotos PNG sin fondo que se van turnando: la que sale sube y se oculta detrás del menú y la siguiente
+  cae desde arriba con un pequeño rebote; si no hay fotos, un dije dorado con la rosa del logo), botón
+  «Ver el catálogo» y WhatsApp, tarjeta de pieza a la derecha y tres datos cortos abajo a la derecha.
+  La portada ocupa exactamente una pantalla. Todo se edita en **Página → Portada**.
 - **Fotos de la portada:** PNG sin fondo (transparente), de frente, bien iluminadas y recortadas al
   borde de la joya. El panel las convierte a WebP conservando la transparencia.
 - **Movimiento del dije:** se mece muy suave todo el tiempo y se balancea un poco más al hacer scroll;
