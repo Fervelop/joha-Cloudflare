@@ -91,6 +91,26 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   («Carga rápida: N productos»); las existencias quedan registradas en el inventario como compra.
 - Máximo 60 piezas por carga.
 
+### Experiencia de compra
+- **Buscador** en el catálogo (por nombre, tipo o material; ignora tildes) y **Ordenar**: Recomendados,
+  Más nuevos o Nombre A–Z. Si no hay resultados, ofrece quitar filtros, ver coincidencias en otra línea
+  o preguntar por WhatsApp.
+- **Disponibles primero:** las piezas agotadas siempre quedan al final. Casilla **«Solo disponibles»**
+  (se recuerda en el navegador) y contador «N piezas · N disponibles».
+- **Etiqueta «Nuevo»:** piezas con **Fecha de llegada** de los últimos 21 días (se cambia en Ajustes
+  generales → «Días que una pieza se muestra como Nuevo»). Salen primero en «Recomendados». La Carga
+  rápida pone la fecha del día sola.
+- **Avísame cuando vuelva:** en piezas agotadas (tarjeta y vista ampliada) abre WhatsApp con el mensaje
+  y el enlace de la pieza, y registra el interés (sin datos personales) en **Gestión → Por comprar**.
+- **Enlace por pieza:** `?pieza=<nombre-de-archivo>` abre directo la vista ampliada. Botón
+  **«Compartir esta pieza»** (menú de compartir del celular o copia el enlace). El mensaje de WhatsApp
+  de cada pieza incluye su enlace.
+- **Zoom:** clic o toque en la foto para acercar; mover el mouse o el dedo recorre los detalles.
+- **Completa el look:** en la vista ampliada sugiere 3 piezas disponibles de otro tipo, de la misma
+  línea y preferiblemente del mismo material.
+- **Es para regalo:** casilla en «Mi cotización» con mensaje opcional; va en el WhatsApp y queda en la
+  nota del pedido en Gestión.
+
 ### Pedidos e inventario
 - **Pedidos:** al enviar «Mi cotización» se piden nombre, celular y ciudad (con autorización de datos) y
   la cotización queda registrada en **Gestión → Pedidos** con un código (por ejemplo `JH-7K2MD`) que
@@ -200,9 +220,6 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 ## 4. Ideas de nuevas funcionalidades
 
 **Ventas**
-- **Enlace por pieza**: cada pieza con su propio enlace para compartirla; al abrirlo se ve ampliada.
-- **Etiqueta «Nuevo»** y sección de novedades, controladas desde el panel.
-- **Avísame cuando vuelva**: en piezas agotadas, un botón que envía por WhatsApp el interés en esa pieza.
 - **Combos o sets sugeridos**: armar desde el panel combinaciones (aretes + collar) que se añaden a la cotización con un toque.
 - **Más temporadas**: reutilizar «Temporada» para Amor y Amistad o Día de la Madre con su propia paleta.
 - **Datos de la clienta** (nombre y ciudad, opcionales) incluidos en el mensaje de la cotización.
@@ -214,11 +231,8 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 **Confianza y comunidad**
 - **Opiniones de clientas** reales, con su permiso, editables desde el panel.
 - **Galería de Instagram** o sección «Así las lucen» con fotos de clientas (con permiso).
-- **Tarjeta de regalo** o mensaje para regalo dentro de la cotización.
 
 **Experiencia**
-- **Búsqueda** en el catálogo y orden por novedad.
-- **Zoom** en las fotos de la vista ampliada.
 - **Versión en inglés**, si se proyecta vender fuera de Colombia.
 
 ---
@@ -240,6 +254,7 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 | `content/productos/*.json` | Una ficha por pieza (la edita el panel) |
 | `functions/api/auth.js`, `callback.js` | Inicio de sesión del panel con GitHub |
 | `functions/api/pedidos.js` | Registra las cotizaciones enviadas (público) |
+| `functions/api/aviso.js` | Registra «Avísame cuando vuelva» (público, solo pieza y fecha) |
 | `functions/api/stock.js` | Piezas sin existencias, para marcar «Agotado» (público, sin cantidades) |
 | `functions/api/admin/*.js` | Rutas privadas de Gestión (pedidos, inventario, movimientos) |
 | `lib/admin.js`, `lib/db.js`, `lib/auth.js` | Lógica de Gestión, base de datos D1 y verificación de la sesión |

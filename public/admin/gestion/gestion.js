@@ -46,6 +46,7 @@
       E.datos = datos;
       E.inv = new Map(datos.inventario.map(i => [i.slug, i]));
       E.tot = new Map(datos.totales.map(t => [t.slug, t]));
+      E.avisos = new Map((datos.avisos || []).map(a => [a.slug, a.n]));
       pintar();
     } catch (e) {
       if (e.status === 401) return acceso("Inicia sesión", "Para ver pedidos e inventario, entra primero al panel con tu cuenta de GitHub y vuelve aquí.");
@@ -67,19 +68,26 @@
   }
   function sugerencias() {
     const pend = pendientes(), out = [];
-    E.inv.forEach((i, slug) => {
+    // piezas con «Avísame cuando vuelva» aunque no lleven inventario
+    const todas = new Map(E.inv);
+    (E.avisos || new Map()).forEach((n, slug) => { if (!todas.has(slug) && E.productos.has(slug)) todas.set(slug, { slug, stock: 0, minimo: 0, costo: 0, sinInv: true }); });
+    todas.forEach((i, slug) => {
+      const avisos = (E.avisos && E.avisos.get(slug)) || 0;
       const v30 = Math.max(0, (E.tot.get(slug) || {}).vendidas30 || 0);
       const ritmo = v30 / 30;
       const dias = ritmo > 0 ? Math.floor(i.stock / ritmo) : Infinity;
       const pedidas = pend.get(slug) || 0;
       const razones = [];
-      if (i.stock <= 0) razones.push("<b>Sin existencias</b>");
+      if (i.stock <= 0 && !i.sinInv) razones.push("<b>Sin existencias</b>");
       else if (i.minimo > 0 && i.stock <= i.minimo) razones.push(`<b>Bajo el mínimo</b> (${i.stock} de ${i.minimo})`);
       if (i.stock > 0 && dias <= 14) razones.push(`Al ritmo actual <b>se acaba en ${dias} ${dias === 1 ? "día" : "días"}</b> (${v30} vendidas en 30 días)`);
       if (pedidas > i.stock) razones.push(`Hay <b>${pedidas} pedidas</b> en cotizaciones nuevas y ${i.stock} en stock`);
+      if (avisos) razones.push(`<b>${avisos} ${avisos === 1 ? "persona pidió" : "personas pidieron"}</b> «Avísame cuando vuelva» (60 días)`);
+      if (i.sinInv && !avisos) return;
       if (!razones.length) return;
-      const cant = Math.max(i.minimo * 2 - i.stock, Math.ceil(ritmo * 30) - i.stock, pedidas - i.stock, 1);
-      out.push({ slug, razones, cant, stock: i.stock, costo: i.costo, urgencia: (i.stock <= 0 ? 0 : 1) * 1000 + (Number.isFinite(dias) ? dias : 500) });
+      if (i.sinInv) razones.unshift("Marcada agotada en el catálogo");
+      const cant = Math.max(i.minimo * 2 - i.stock, Math.ceil(ritmo * 30) - i.stock, pedidas - i.stock, avisos, 1);
+      out.push({ slug, razones, cant, stock: i.stock, costo: i.costo, sinInv: !!i.sinInv, urgencia: (i.stock <= 0 ? 0 : 1) * 1000 + (Number.isFinite(dias) ? dias : 500) });
     });
     return out.sort((a, b) => a.urgencia - b.urgencia);
   }
@@ -192,11 +200,11 @@
   function vSugerencias(sug) {
     const totalInv = sug.reduce((s, x) => s + x.cant * x.costo, 0);
     $("vista").innerHTML = `
-      <div class="cab"><div><h1>Por comprar</h1><p>Piezas que conviene reponer: están bajo su mínimo, se acabarían en menos de 14 días al ritmo de ventas, o hay más pedidas que en stock.</p></div>
+      <div class="cab"><div><h1>Por comprar</h1><p>Piezas que conviene reponer: están bajo su mínimo, se acabarían en menos de 14 días al ritmo de ventas, hay más pedidas que en stock o alguien pidió «Avísame cuando vuelva».</p></div>
         ${totalInv ? `<div class="kpi"><div class="et">Inversión sugerida</div><div class="val">${pesos(totalInv)}</div></div>` : ""}</div>
       ${sug.length ? `<div class="tabla-caja"><table><thead><tr><th>Pieza</th><th>Por qué</th><th class="num">En stock</th><th class="num">Comprar</th><th></th></tr></thead><tbody>
         ${sug.map(s => { const p = E.productos.get(s.slug) || { id: s.slug, nombre: s.slug }; return `<tr><td>${celdaPieza(p)}</td><td class="razon">${s.razones.join("<br>")}</td><td class="num">${s.stock}</td><td class="num"><b>${s.cant}</b></td>
-          <td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="compra" data-slug="${esc(s.slug)}" data-cant="${s.cant}">Registrar compra</button></div></td></tr>`; }).join("")}
+          <td><div class="acc-fila">${s.sinInv ? `<button type="button" class="btn-min pri" data-dlg="agregar" data-slug="${esc(s.slug)}">Agregar al inventario</button>` : `<button type="button" class="btn-min pri" data-dlg="compra" data-slug="${esc(s.slug)}" data-cant="${s.cant}">Registrar compra</button>`}</div></td></tr>`; }).join("")}
         </tbody></table></div>` : '<p class="vacio">No hay nada por reponer. Las sugerencias aparecen cuando una pieza del inventario baja de su mínimo o se vende rápido.</p>'}`;
   }
 

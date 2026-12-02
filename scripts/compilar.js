@@ -58,6 +58,8 @@ for (const { slug, datos: p } of leerCarpeta("content/productos")) {
     material: MATERIALES.has(p.material) ? p.material : (p.premium === true ? "" : "rodio"),
     premium: MATERIALES.has(p.material) ? p.material !== "rodio" : p.premium === true,
     regalo: p.regalo === true,
+    // fecha de llegada (AAAA-MM-DD): las piezas recientes muestran «Nuevo»
+    fecha: /^\d{4}-\d{2}-\d{2}/.test(String(p.fecha || "")) ? String(p.fecha).slice(0, 10) : "",
     para: ["mujer", "hombre", "unisex"].includes(p.para) ? p.para : "mujer",
     foto: p.image,
     fotos: [p.image, ...extra].slice(0, 6),

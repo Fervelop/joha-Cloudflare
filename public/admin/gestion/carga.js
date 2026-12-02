@@ -35,6 +35,7 @@
     const t = b.replace(/[_-]+/g, " ").replace(/\s+/g, " ").replace(/\bjoha\b/ig, "").trim();
     return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : "";
   }
+  const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   function nuevaFila(datos) {
     return Object.assign({ id: ++seq, archivo: "", base: "", foto: null, url: "", nombre: "", tipo: lote.tipo, para: lote.para, material: lote.material,
       stock: lote.stock, costo: lote.costo, precio: lote.precio, minimo: lote.minimo, destacado: false, regalo: lote.regalo, error: "" }, datos);
@@ -354,7 +355,7 @@
         const foto = `/images/productos/${r.slug}.webp`;
         arbol.push({ path: "public" + foto, mode: "100644", type: "blob", sha: b.sha });
         const ficha = { nombre: r.nombre.trim(), tipo: r.tipo, para: r.para, material: r.material, image: foto, galeria: [],
-          agotado: false, destacado: !!r.destacado, regalo: !!r.regalo, orden: 100 };
+          agotado: false, destacado: !!r.destacado, regalo: !!r.regalo, orden: 100, fecha: hoyISO() };
         arbol.push({ path: `content/productos/${r.slug}.json`, mode: "100644", type: "blob", content: JSON.stringify(ficha, null, 2) + "\n" });
       }
 

@@ -147,6 +147,14 @@ collections:
         default: false
         required: false
         hint: "Aparece en la sección de regalos cuando hay una temporada activa (por ejemplo Navidad)."
+      - name: fecha
+        label: "Fecha de llegada"
+        widget: datetime
+        format: "YYYY-MM-DD"
+        date_format: "DD/MM/YYYY"
+        time_format: false
+        required: false
+        hint: "Las piezas que llegaron hace pocos días (21 por defecto) muestran la etiqueta «Nuevo» y salen primero. Déjala vacía si no quieres la etiqueta."
       - name: image
         label: Foto principal
         widget: image
@@ -423,6 +431,15 @@ collections:
             widget: boolean
             default: true
             hint: "El botón «Añadir a mi cotización» en cada pieza y la bolsa de arriba. La clienta arma su lista (máximo 5 por pieza) y la envía completa por WhatsApp."
+          - name: dias_nuevo
+            label: "Días que una pieza se muestra como «Nuevo»"
+            widget: number
+            value_type: int
+            min: 0
+            max: 120
+            default: 21
+            required: false
+            hint: "Se cuentan desde la «Fecha de llegada» de cada pieza. Pon 0 para no mostrar la etiqueta."
           - name: secciones
             label: "Secciones visibles"
             widget: object

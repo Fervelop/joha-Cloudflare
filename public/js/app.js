@@ -17,6 +17,41 @@ let WHATSAPP = "573183623168";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const waLink = msg => `https://wa.me/${WHATSAPP}?text=` + encodeURIComponent(msg);
+const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+let DIAS_NUEVO = 21;
+/* «Nuevo»: piezas cuya fecha de llegada está dentro de los últimos DIAS_NUEVO días */
+function esNuevo(p) {
+  if (!p.fecha || !DIAS_NUEVO) return false;
+  const t = Date.parse(p.fecha + "T00:00:00");
+  if (isNaN(t)) return false;
+  const dias = (Date.now() - t) / 864e5;
+  return dias >= -1 && dias < DIAS_NUEVO;
+}
+/* enlace directo a una pieza: ?pieza=<id> abre su vista ampliada */
+function enlacePieza(p) {
+  const u = new URL(location.origin + location.pathname);
+  u.searchParams.set("pieza", p.id);
+  return u.href;
+}
+function marcarUrlPieza(p) {
+  try {
+    const u = new URL(location.href);
+    if (p) u.searchParams.set("pieza", p.id); else u.searchParams.delete("pieza");
+    history.replaceState(null, "", u);
+  } catch (e) {}
+}
+/* «Avísame cuando vuelva»: mensaje de WhatsApp y registro del interés para Gestión */
+const msgAviso = p => `Hola JOHA 🌷 Me interesa «${p.nombre}» y vi que está agotada. ¿Me avisas cuando vuelva?\n${enlacePieza(p)}`;
+function registrarAviso(p) {
+  let vistos = [];
+  try { vistos = JSON.parse(localStorage.getItem("joha-avisos") || "[]"); } catch (e) {}
+  if (!Array.isArray(vistos)) vistos = [];
+  if (vistos.includes(p.id)) return;
+  try { localStorage.setItem("joha-avisos", JSON.stringify(vistos.concat(p.id).slice(-60))); } catch (e) {}
+  try {
+    fetch("/api/aviso", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id }) }).catch(() => {});
+  } catch (e) {}
+}
 
 /* Rutas de imagen: solo se aceptan archivos propios del sitio (carpeta images/).
    Las fotos llegan ya optimizadas: el panel las reduce y convierte a WebP al subirlas. */
@@ -78,7 +113,42 @@ $("yr").textContent = new Date().getFullYear();
 
 /* ---------- ventana de pieza ---------- */
 const lb = $("lb");
+let lbPieza = null;
+/* zoom: clic o toque acerca la foto; mover el mouse o el dedo recorre los detalles */
+const Zoom = (() => {
+  const media = $("lb-media"), img = $("lb-img");
+  const tip = media.querySelector(".zt-t");
+  const fino = matchMedia("(hover:hover) and (pointer:fine)");
+  const texto = () => { tip.textContent = fino.matches ? "Clic para acercar" : "Toca para acercar"; };
+  texto(); fino.addEventListener("change", texto);
+  let activo = false, arrastre = false;
+  const origen = e => {
+    const r = media.getBoundingClientRect();
+    const x = Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100));
+    const y = Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100));
+    img.style.transformOrigin = `${x}% ${y}%`;
+  };
+  function poner(v, e) {
+    activo = v;
+    media.classList.toggle("zoom", v);
+    if (v && e) origen(e);
+    if (!v) img.style.transformOrigin = "";
+  }
+  media.addEventListener("click", e => {
+    if (e.target.closest(".thumbs")) return;
+    if (arrastre) { arrastre = false; return; }
+    poner(!activo, e);
+  });
+  media.addEventListener("pointermove", e => {
+    if (!activo) return;
+    if (e.pointerType !== "mouse") { if (e.buttons || e.pressure) { arrastre = true; origen(e); } return; }
+    origen(e);
+  });
+  media.addEventListener("pointerdown", () => { arrastre = false; });
+  return { quitar: () => poner(false) };
+})();
 function verFoto(src, alt) {
+  Zoom.quitar();
   const u = imgUrl(src, 1100), main = $("lb-img");
   main.classList.add("swap");
   const pre = new Image();
@@ -112,13 +182,56 @@ function abrir(p) {
     : "Escríbenos y te confirmamos precio y disponibilidad de esta pieza.";
   $("lb-mat").textContent = (p.premium ? "Línea Premium" + (p.material ? " · " : "") : "") +
     ({ rodio: "Baño de rodio con acabado en espejo", plata: "Plata", oro: "Baño en oro" }[p.material] || "");
-  $("lb-wa").href = waLink(`${MSG}\nPieza: ${p.nombre}`);
+  // pieza agotada: el botón de WhatsApp pide que le avisen cuando vuelva
+  const wa = $("lb-wa");
+  if (p.agotado) {
+    wa.href = waLink(msgAviso(p)); $("lb-wa-t").textContent = "Avísame cuando vuelva";
+    wa.onclick = () => registrarAviso(p);
+  } else {
+    wa.href = waLink(`${MSG}\nPieza: ${p.nombre}\n${enlacePieza(p)}`); $("lb-wa-t").textContent = "Consultar por WhatsApp";
+    wa.onclick = null;
+  }
   const lc = $("lb-cot");
   if (p.agotado || !Carrito.activo()) { lc.hidden = true; delete lc.dataset.n; }
   else { lc.hidden = false; lc.dataset.n = p.nombre; }
+  Zoom.quitar();
+  completaLook(p);
+  lbPieza = p;
+  marcarUrlPieza(p);
   Carrito.pintar(false);
-  lb.showModal();
+  if (!lb.open) lb.showModal();
+  lb.scrollTop = 0; lb.querySelector(".info").scrollTop = 0;
 }
+/* «Completa el look»: piezas disponibles de otro tipo, de la misma línea, con preferencia por el mismo material */
+function completaLook(p) {
+  const box = $("lb-look"), ul = $("look-lista");
+  const linea = enLinea(p, Catalogo.para) ? Catalogo.para : (p.premium ? "premium" : paraDe(p));
+  const puntos = q => (q.material === p.material ? 4 : 0) + (q.destacado ? 2 : 0) + (esNuevo(q) ? 1 : 0) + (q.tipo === "sets" ? 1 : 0);
+  const lista = Catalogo.todos
+    .filter(q => q.id !== p.id && !q.agotado && q.tipo !== p.tipo && enLinea(q, linea))
+    .map((q, i) => ({ q, s: puntos(q) * 100 - i }))
+    .sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.q);
+  ul.textContent = "";
+  box.hidden = !lista.length;
+  lista.forEach(q => {
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" aria-label="Ver ${esc(q.nombre)}"><span class="mini"><img src="${esc(imgUrl(q.foto, 240))}" alt="" loading="lazy"></span><span class="nom">${esc(q.nombre)}</span></button>`;
+    li.querySelector("button").addEventListener("click", () => abrir(q));
+    ul.appendChild(li);
+  });
+}
+/* compartir: menú del celular o copiar el enlace */
+$("lb-share").addEventListener("click", async () => {
+  const p = lbPieza; if (!p) return;
+  const url = enlacePieza(p);
+  if (navigator.share) {
+    try { await navigator.share({ title: `${p.nombre} · JOHA`, text: `Mira esta pieza de JOHA: ${p.nombre}`, url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); Carrito.aviso("Enlace copiado. Pégalo donde quieras compartirlo."); }
+  catch (e) { Carrito.aviso("Copia este enlace: " + url); }
+});
+lb.addEventListener("close", () => { Zoom.quitar(); lbPieza = null; marcarUrlPieza(null); });
 $("lb-x").addEventListener("click", () => lb.close());
 lb.addEventListener("click", e => { if (e.target === lb) lb.close(); });
 
@@ -150,6 +263,11 @@ const Carrito = (() => {
     $("cart-vaciar").addEventListener("click", () => { items = []; guardar(); pintar(); });
     $("cart-nota-box").addEventListener("input", () => { guardarCliente(); actualizarEnlace(); limpiarErrores(); });
     $("cli-acepta").addEventListener("change", limpiarErrores);
+    $("cli-regalo").addEventListener("change", () => {
+      $("regalo-box").hidden = !$("cli-regalo").checked;
+      if ($("cli-regalo").checked) $("regalo-msg").focus();
+      actualizarEnlace();
+    });
     $("cart-nota-box").addEventListener("submit", e => e.preventDefault());
     cargarCliente();
     // al enviar por WhatsApp: se validan los datos, el pedido queda registrado en el panel
@@ -159,12 +277,13 @@ const Carrito = (() => {
       ref = nuevaRef();
       actualizarEnlace();
       registrarPedido();
-      const copia = { items: items.map(i => ({ ...i })), nota: $("cart-nota").value };
+      const copia = { items: items.map(i => ({ ...i })), nota: $("cart-nota").value, regalo: $("cli-regalo").checked, msg: $("regalo-msg").value };
       setTimeout(() => {
-        items = []; $("cart-nota").value = "";
+        items = []; $("cart-nota").value = ""; $("cli-regalo").checked = false; $("regalo-msg").value = ""; $("regalo-box").hidden = true;
         guardar(); pintar(false); cerrarCajon();
         aviso("¡Listo! Tu cotización se abrió en WhatsApp.", "Recuperar mi lista", () => {
           items = copia.items; $("cart-nota").value = copia.nota;
+          $("cli-regalo").checked = copia.regalo; $("regalo-msg").value = copia.msg; $("regalo-box").hidden = !copia.regalo;
           guardar(); pintar(true);
         });
       }, 150);
@@ -283,6 +402,7 @@ const Carrito = (() => {
         body: JSON.stringify({
           ref, nombre: campo("cli-nombre"), celular: campo("cli-celular"), ciudad: campo("cli-ciudad"),
           nota: campo("cart-nota"), acepta: true,
+          regalo: $("cli-regalo").checked, regalo_msg: $("cli-regalo").checked ? campo("regalo-msg") : "",
           items: items.map(i => ({ id: (porNombre.get(i.nombre) || {}).id, cant: i.cant }))
         })
       }).catch(() => {});
@@ -294,7 +414,9 @@ const Carrito = (() => {
     const nota = campo("cart-nota"), nombre = campo("cli-nombre"), ciudad = campo("cli-ciudad");
     return `${MSG}\nQuiero cotizar:\n${lineas.join("\n")}` +
       (nombre ? `\n\nNombre: ${nombre}` : "") + (ciudad ? `\nCiudad: ${ciudad}` : "") +
-      (nota ? `\nNota: ${nota}` : "") + (ref ? `\nPedido: ${ref}` : "") +
+      (nota ? `\nNota: ${nota}` : "") +
+      ($("cli-regalo").checked ? "\n🎁 Es para regalo" + (campo("regalo-msg") ? `\nMensaje: «${campo("regalo-msg")}»` : "") : "") +
+      (ref ? `\nPedido: ${ref}` : "") +
       "\n\n¿Me cuentas precio y disponibilidad?";
   }
   function actualizarEnlace() { $("cart-enviar").href = waLink(mensaje()); }
@@ -370,11 +492,12 @@ const Carrito = (() => {
     else { d.addEventListener("transitionend", fin); setTimeout(fin, 500); }
   }
 
-  return { iniciar, pintar, activo: () => activo };
+  return { iniciar, pintar, aviso, activo: () => activo };
 })();
 
 /* ---------- catálogo: Mujer | Hombre, filtros por tipo y páginas de 12 ---------- */
 const POR_PAGINA = 12;
+let visiblesDisp = 0;
 const LINEAS_TODAS = [{ slug: "mujer", nombre: "Mujer" }, { slug: "hombre", nombre: "Hombre" }, { slug: "premium", nombre: "Premium" }];
 let LINEAS = [LINEAS_TODAS[0]];     // las que tienen piezas
 const Catalogo = {
@@ -382,6 +505,9 @@ const Catalogo = {
   para: "mujer",
   tipo: "todo",
   material: "todo",
+  busca: "",
+  orden: "recomendado",
+  solo: false,
   pagina: 1
 };
 // «Unisex» aparece en los dos catálogos; si una pieza no dice para quién, es de Mujer.
@@ -396,7 +522,7 @@ function itemCatalogo(p) {
   li.className = "item" + (p.agotado ? " agotado" : "");
   li.dataset.c = p.tipo;
   li.innerHTML = `<button type="button" class="open" aria-label="Ver ${esc(p.nombre)}${p.agotado ? ", agotado" : ""}">
-    <div class="tarjeta">${p.agotado ? '<span class="badge">Agotado</span>' : ""}${p.premium ? `<span class="badge-prem${p.material === "plata" ? " plata" : ""}">${esc(etiquetaPremium(p))}</span>` : ""}${ph(p.foto, p.nombre + ", JOHA", 700, true)}${(p.fotos || []).length > 1 ? `<span class="mas-fotos">${p.fotos.length} fotos</span>` : ""}</div>
+    <div class="tarjeta">${p.agotado ? '<span class="badge">Agotado</span>' : esNuevo(p) ? '<span class="badge nuevo">Nuevo</span>' : ""}${p.premium ? `<span class="badge-prem${p.material === "plata" ? " plata" : ""}">${esc(etiquetaPremium(p))}</span>` : ""}${ph(p.foto, p.nombre + ", JOHA", 700, true)}${(p.fotos || []).length > 1 ? `<span class="mas-fotos">${p.fotos.length} fotos</span>` : ""}</div>
     <h3>${esc(p.nombre)}</h3><span class="cat">${esc(subtitulo(p))}</span></button>`;
   li.querySelector(".open").addEventListener("click", () => abrir(p));
   if (!p.agotado) {
@@ -405,9 +531,12 @@ function itemCatalogo(p) {
     cot.dataset.n = p.nombre;
     li.appendChild(cot);
   } else {
-    const ag = document.createElement("p");
-    ag.className = "cot-agot cart-ui";
-    ag.textContent = "Agotada por ahora";
+    const ag = document.createElement("a");
+    ag.className = "avisame";
+    ag.href = waLink(msgAviso(p)); ag.target = "_blank"; ag.rel = "noopener";
+    ag.innerHTML = `<svg aria-hidden="true"><use href="#i-bell"/></svg>Avísame cuando vuelva`;
+    ag.setAttribute("aria-label", `Avísame cuando vuelva ${p.nombre}`);
+    ag.addEventListener("click", () => registrarAviso(p));
     li.appendChild(ag);
   }
   return li;
@@ -462,10 +591,23 @@ function pintarFiltros() {
   botonesFiltro($("filtro-mat"), mats, Catalogo.material, v => { Catalogo.material = v; Catalogo.pagina = 1; pintarCatalogo(); });
 }
 
+const palabras = () => norm(Catalogo.busca).split(/\s+/).filter(Boolean);
+const coincide = (p, q) => !q.length || q.every(w => p._txt.includes(w));
+function ordenar(lista) {
+  const o = Catalogo.orden, ag = p => (p.agotado ? 1 : 0);
+  return lista.slice().sort((a, b) => {
+    if (o === "nombre") return ag(a) - ag(b) || a.nombre.localeCompare(b.nombre, "es");
+    if (o === "nuevos") return ag(a) - ag(b) || (b.fecha || "").localeCompare(a.fecha || "") || a._i - b._i;
+    // recomendados: disponibles primero, luego las nuevas, luego el orden del panel
+    return ag(a) - ag(b) || (esNuevo(b) ? 1 : 0) - (esNuevo(a) ? 1 : 0) || a._i - b._i;
+  });
+}
 function visibles() {
-  return Catalogo.todos.filter(p => enLinea(p, Catalogo.para) &&
+  const q = palabras();
+  return ordenar(Catalogo.todos.filter(p => enLinea(p, Catalogo.para) &&
     (Catalogo.tipo === "todo" || p.tipo === Catalogo.tipo) &&
-    (Catalogo.material === "todo" || p.material === Catalogo.material));
+    (Catalogo.material === "todo" || p.material === Catalogo.material) &&
+    (!Catalogo.solo || !p.agotado) && coincide(p, q)));
 }
 
 function pintarCatalogo(direccion) {
@@ -480,7 +622,8 @@ function pintarCatalogo(direccion) {
   if (!Catalogo.todos.length) {
     grid.innerHTML = `<li class="vacio">Estamos actualizando el catálogo. Escríbenos por WhatsApp y te mostramos las piezas disponibles.</li>`;
   } else if (!lista.length) {
-    grid.innerHTML = `<li class="vacio">Pronto tendremos piezas aquí. Escríbenos por WhatsApp y te contamos qué llega.</li>`;
+    grid.innerHTML = `<li class="vacio"></li>`;
+    pintarVacio(grid.firstChild);
   } else {
     lista.slice(desde, desde + POR_PAGINA).forEach(p => grid.appendChild(itemCatalogo(p)));
   }
@@ -489,14 +632,39 @@ function pintarCatalogo(direccion) {
     void grid.offsetWidth;
     grid.classList.add(direccion > 0 ? "ent-der" : "ent-izq");
   }
+  visiblesDisp = lista.filter(p => !p.agotado).length;
   pintarPaginas(paginas, lista.length);
   if (typeof Carrito !== "undefined" && Carrito.activo()) Carrito.pintar(false);
+}
+
+/* sin resultados: explica por qué y ofrece salidas */
+function pintarVacio(li) {
+  const q = palabras(), filtrado = q.length || Catalogo.solo || Catalogo.tipo !== "todo" || Catalogo.material !== "todo";
+  if (!filtrado) { li.textContent = "Pronto tendremos piezas aquí. Escríbenos por WhatsApp y te contamos qué llega."; return; }
+  li.innerHTML = `<span>${q.length ? `No encontramos «${esc(Catalogo.busca.trim())}»` : "No hay piezas con estos filtros"}${Catalogo.solo ? " entre las disponibles" : ""}.</span><div class="vacio-acc"></div>`;
+  const acc = li.querySelector(".vacio-acc");
+  const boton = (texto, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = texto; b.addEventListener("click", fn); acc.appendChild(b); };
+  // ¿hay resultados en otra línea?
+  if (q.length) LINEAS.filter(l => l.slug !== Catalogo.para).forEach(l => {
+    const n = Catalogo.todos.filter(p => enLinea(p, l.slug) && coincide(p, q) && (!Catalogo.solo || !p.agotado)).length;
+    if (n) boton(`Ver ${n} en ${l.nombre}`, () => cambiarLinea(l.slug));
+  });
+  boton("Quitar filtros", () => {
+    Catalogo.busca = ""; $("buscar").value = ""; Catalogo.solo = false; $("solo-disp").checked = false;
+    Catalogo.tipo = "todo"; Catalogo.material = "todo"; Catalogo.pagina = 1;
+    pintarFiltros(); pintarCatalogo();
+  });
+  const wa = document.createElement("a");
+  wa.href = waLink(`${MSG}${q.length ? `\nBusco: ${Catalogo.busca.trim()}` : ""}`); wa.target = "_blank"; wa.rel = "noopener";
+  wa.textContent = "Preguntar por WhatsApp";
+  acc.appendChild(wa);
 }
 
 function pintarPaginas(paginas, total) {
   const nav = $("paginas");
   nav.hidden = paginas < 2;
-  $("cat-cuenta").textContent = total ? `${total} ${total === 1 ? "pieza" : "piezas"}` : "";
+  const disp = visiblesDisp;
+  $("cat-cuenta").textContent = total ? `${total} ${total === 1 ? "pieza" : "piezas"}` + (disp < total ? ` · ${disp} ${disp === 1 ? "disponible" : "disponibles"}` : "") : "";
   if (paginas < 2) { nav.innerHTML = ""; return; }
   const a = Catalogo.pagina;
   // números visibles: 1 … a-1 a a+1 … última
@@ -573,7 +741,12 @@ function aplicarLinea(linea) {
 }
 
 function iniciarCatalogo(productos) {
+  productos.forEach((p, i) => {
+    p._i = i;
+    p._txt = norm([p.nombre, CAT[p.tipo], MATERIAL[p.material], p.premium ? "premium" : "", { mujer: "mujer", hombre: "hombre", unisex: "unisex mujer hombre" }[paraDe(p)]].join(" "));
+  });
   Catalogo.todos = productos;
+  herramientas();
   let pedida = null;
   try { pedida = new URL(location.href).searchParams.get("para"); } catch (e) {}
   if (pedida === "hombre" || pedida === "premium") Catalogo.para = pedida;
@@ -583,6 +756,38 @@ function iniciarCatalogo(productos) {
   pintarFiltros();
   pintarCatalogo();
   gestoLineas();
+}
+
+/* buscar, ordenar y «solo disponibles» */
+function herramientas() {
+  const inp = $("buscar");
+  let t = null;
+  inp.addEventListener("input", () => {
+    clearTimeout(t);
+    t = setTimeout(() => { Catalogo.busca = inp.value; Catalogo.pagina = 1; pintarCatalogo(); }, 160);
+  });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } });
+  $("orden").addEventListener("change", e => { Catalogo.orden = e.target.value; Catalogo.pagina = 1; pintarCatalogo(); });
+  $("solo-disp").addEventListener("change", e => {
+    Catalogo.solo = e.target.checked; Catalogo.pagina = 1; pintarCatalogo();
+    try { localStorage.setItem("joha-solo-disp", Catalogo.solo ? "1" : ""); } catch (e) {}
+  });
+  try { Catalogo.solo = localStorage.getItem("joha-solo-disp") === "1"; } catch (e) {}
+  $("solo-disp").checked = Catalogo.solo;
+  if (!Catalogo.todos.some(p => p.fecha)) $("orden").querySelector('[value="nuevos"]').remove();
+}
+/* ?pieza=<id>: abre directo la vista ampliada de esa pieza */
+function abrirPiezaDeEnlace() {
+  let id = null;
+  try { id = new URL(location.href).searchParams.get("pieza"); } catch (e) {}
+  if (!id) return;
+  const p = Catalogo.todos.find(x => x.id === id);
+  if (!p) { marcarUrlPieza(null); return; }
+  if (!enLinea(p, Catalogo.para)) {
+    const l = p.premium && LINEAS.some(x => x.slug === "premium") ? "premium" : paraDe(p) === "hombre" ? "hombre" : "mujer";
+    if (LINEAS.some(x => x.slug === l)) cambiarLinea(l);
+  }
+  abrir(p);
 }
 
 /* ---------- ruleta de la portada ---------- */
@@ -817,10 +1022,13 @@ function aplicarTextos(t) {
     .filter(p => p && p.nombre && p.foto && CAT[p.tipo]);
   // el inventario del panel marca «Agotado» las piezas que llegaron a cero
   productos.forEach(p => { if (stock.has(p.id)) p.agotado = true; });
+  const dn = Number((ajustes || {}).dias_nuevo);
+  if (Number.isFinite(dn) && dn >= 0) DIAS_NUEVO = Math.min(120, dn);
   aplicarAjustes(ajustes || {});
   aplicarPromo(promo, ajustes || {}, temporada);
   aplicarTemporada(temporada, productos);
   iniciarCatalogo(productos);
   Carrito.iniciar(productos, (ajustes || {}).carrito_activo);
   pintarRuleta(productos, (portada || {}).ruleta, Catalogo.para);
+  abrirPiezaDeEnlace();
 })();

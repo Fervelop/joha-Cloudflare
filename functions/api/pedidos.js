@@ -21,7 +21,9 @@ export async function onRequestPost({ request, env }) {
   const nombre = texto(cuerpo.nombre, 80);
   const celular = texto(cuerpo.celular, 20).replace(/[^\d+ ]/g, "");
   const ciudad = texto(cuerpo.ciudad, 60);
-  const nota = texto(cuerpo.nota, 300);
+  // «Es para regalo» y el mensaje de la tarjeta quedan en la nota del pedido
+  const regalo = cuerpo.regalo === true ? "🎁 Para regalo" + (texto(cuerpo.regalo_msg, 200) ? `: «${texto(cuerpo.regalo_msg, 200)}»` : "") : "";
+  const nota = [texto(cuerpo.nota, 300), regalo].filter(Boolean).join(" · ");
   const ref = texto(cuerpo.ref, 12).replace(/[^A-Z0-9-]/g, "");
   if (nombre.length < 2 || celular.replace(/\D/g, "").length < 7 || ciudad.length < 2 || cuerpo.acepta !== true)
     return json({ error: "Faltan datos." }, 400);
