@@ -211,6 +211,35 @@ collections:
         file: public/data/portada.json
         description: "Lo primero que se ve al entrar: la frase y las tarjetas que giran."
         fields:
+          - { name: palabra, label: "Palabra gigante (diseño Vitrina)", widget: string, required: false, default: "JOHA", pattern: ['^.{0,12}$', 'Máximo 12 letras'], hint: "La palabra grande detrás de la joya." }
+          - name: joyas
+            label: "Joyas de la portada (diseño Vitrina)"
+            label_singular: joya
+            widget: list
+            required: false
+            max: 8
+            collapsed: false
+            summary: "{{fields.nombre}}"
+            hint: "Fotos PNG SIN FONDO (transparente), de frente y bien iluminadas. Se van cambiando solas. Si no hay ninguna, se muestra el dije dorado."
+            fields:
+              - { name: foto, label: "Foto PNG sin fondo", widget: image, choose_url: false }
+              - { name: nombre, label: "Nombre de la joya", widget: string, required: false, hint: "Describe la foto para lectores de pantalla." }
+              - { name: giro, label: "¿Dónde cuelga el dije? (% desde arriba)", widget: number, value_type: float, min: 0, max: 90, required: false, hint: "Para que el dije se balancee al pasar el mouse mientras la cadena queda quieta: altura del punto donde el dije se une a la cadena, en % de la foto (ej.: 30). Déjalo vacío para que se mueva la joya completa." }
+              - { name: ancho, label: "Ancho del enganche (% de la foto)", widget: number, value_type: float, min: 4, max: 40, required: false, hint: "Opcional. Ancho de la argolla que une el dije con la cadena (por defecto 14)." }
+              - { name: pieza, label: "Pieza del catálogo (opcional)", widget: relation, collection: productos, value_field: "{{slug}}", search_fields: ["nombre"], display_fields: ["nombre"], required: false, hint: "Si la eliges, la tarjeta de la derecha muestra esa pieza mientras esta joya está en pantalla." }
+          - { name: segundos_joyas, label: "Segundos por joya", widget: number, value_type: int, min: 3, max: 12, default: 5, required: false }
+          - { name: cifra, label: "Cifra de la tarjeta de abajo (opcional)", widget: string, required: false, hint: "Si la dejas vacía, muestra cuántas piezas hay en el catálogo. Usa solo cifras reales." }
+          - { name: cifra_texto, label: "Texto de la tarjeta de abajo", widget: string, required: false }
+          - { name: tarjeta_titulo, label: "Etiqueta de la tarjeta de pieza (opcional)", widget: string, required: false, hint: "Por defecto: «Pieza destacada», «Nuevo» o «Línea Premium» según la pieza." }
+          - name: datos
+            label: "Datos de abajo a la derecha"
+            label_singular: dato
+            widget: list
+            field: { name: texto, label: Dato, widget: string }
+            required: false
+            max: 4
+            hint: "Frases cortas y reales. Para resaltar, escribe entre **asteriscos**."
+          - { name: titulo, label: "Frase para buscadores (diseño Vitrina)", widget: string, required: false, hint: "No se ve en pantalla: es el título que leen Google y los lectores de pantalla." }
           - { name: texto, label: "Frase debajo del logo (catálogo Mujer)", widget: text }
           - { name: texto_hombre, label: "Frase debajo del logo (catálogo Hombre)", widget: text, required: false }
           - { name: texto_premium, label: "Frase debajo del logo (catálogo Premium)", widget: text, required: false }
@@ -301,6 +330,29 @@ collections:
             hint: "Después de esta fecha la ventana deja de aparecer sola. Déjalo vacío para no tener fecha de fin."
 
       # ---------------------------------------------------------- temporada
+      - name: galeria
+        label: "Así se ven puestas (fotos de clientas)"
+        file: public/data/galeria.json
+        description: "Fotos de clientas o modelos con las piezas puestas. La sección aparece sola cuando hay al menos una foto. Usa solo fotos con permiso de la persona."
+        editor:
+          preview: false
+        fields:
+          - { name: activa, label: "¿Mostrar la sección?", widget: boolean, default: true }
+          - { name: frase, label: "Frase manuscrita", widget: string, required: false }
+          - { name: titulo, label: "Título", widget: string }
+          - { name: texto, label: "Texto", widget: text, required: false }
+          - name: fotos
+            label: Fotos
+            label_singular: foto
+            widget: list
+            required: false
+            max: 12
+            collapsed: false
+            summary: "{{fields.texto}}"
+            fields:
+              - { name: foto, label: Foto, widget: image, choose_url: false }
+              - { name: texto, label: "Texto debajo (opcional)", widget: string, required: false, hint: "Por ejemplo el nombre de la pieza. También describe la foto para lectores de pantalla." }
+
       - name: temporada
         label: "Temporada (Navidad y Fin de año)"
         file: public/data/temporada.json
@@ -407,6 +459,14 @@ collections:
         editor:
           preview: false
         fields:
+          - name: estilo
+            label: "Diseño de la página"
+            widget: select
+            default: vitrina
+            options:
+              - { label: "Vitrina: logo grande al fondo y joya colgante", value: "vitrina" }
+              - { label: "Clásico: logo y tarjetas que giran (diseño anterior)", value: "clasico" }
+            hint: "Vitrina también agrega brillo en las tarjetas, entradas suaves, textura y adornos en los títulos. Con Clásico la página vuelve a verse como antes."
           - name: whatsapp
             label: Número de WhatsApp
             widget: string

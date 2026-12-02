@@ -91,6 +91,28 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   («Carga rápida: N productos»); las existencias quedan registradas en el inventario como compra.
 - Máximo 60 piezas por carga.
 
+### Diseño «Vitrina» (se puede volver al anterior)
+- **Ajustes generales → Diseño de la página:** «Vitrina» (nuevo) o «Clásico» (como era antes). Con
+  Clásico todo lo de esta sección se desactiva y la página vuelve a verse igual que antes.
+- **Portada:** palabra **JOHA** gigante con degradado, la **joya al centro** encima de la palabra
+  (fotos PNG sin fondo que se van cambiando solas; si no hay, un dije dorado con la rosa del logo),
+  botón «Ver el catálogo» y WhatsApp, tarjeta de cifra (por defecto cuántas piezas hay en el
+  catálogo), tarjeta de pieza a la derecha (la pieza de la joya en pantalla o una destacada; al
+  tocarla se abre) y tres datos cortos abajo a la derecha. Todo se edita en **Página → Portada**.
+- **Fotos de la portada:** PNG sin fondo (transparente), de frente, bien iluminadas y recortadas al
+  borde de la joya. El panel las convierte a WebP conservando la transparencia.
+- **Balanceo del dije:** al pasar el mouse (o tocar en el celular) el dije se mece como un péndulo y
+  la cadena queda quieta. En cada joya se indica **«¿Dónde cuelga el dije?»** (% de la altura de la foto
+  donde la argolla se une a la cadena; el collar de rosa usa 30,5). Vacío = se mece la joya completa.
+- **Piezas destacadas:** las tarjetas que giran pasan a su propia franja debajo de la portada.
+- **Brillo** que cruza la foto de las tarjetas al pasar el mouse, **entradas suaves** de secciones y
+  tarjetas al bajar, **textura de papel fino** y **adorno** (línea, rosa, línea) sobre los títulos.
+- Se adapta a Mujer, Hombre y Premium, modo claro y oscuro, y respeta «reducir movimiento».
+
+### Así se ven puestas
+- Sección de fotos de clientas o modelos, editable en **Página → Así se ven puestas** (hasta 12 fotos,
+  con texto opcional). Aparece sola cuando hay al menos una foto. Usar solo fotos con permiso.
+
 ### Experiencia de compra
 - **Buscador** en el catálogo (por nombre, tipo o material; ignora tildes) y **Ordenar**: Recomendados,
   Más nuevos o Nombre A–Z. Si no hay resultados, ofrece quitar filtros, ver coincidencias en otra línea
@@ -197,7 +219,7 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 
 ### Contenido y marca
 - [ ] **Logo oficial en vector** (si existe el archivo original del diseñador) para reemplazar la recreación.
-- [ ] **Fotos con modelo** usando las piezas (aretes y collares puestos).
+- [ ] **Fotos con modelo** usando las piezas (aretes y collares puestos), para «Así se ven puestas».
 - [ ] **Manual de identidad visual**: uso del logo, colores, tipografías y ejemplos correctos e incorrectos.
 - [ ] **Packaging**: bolsas, cajas, tarjetas y etiquetas con la nueva identidad.
 - [ ] **Plantillas para redes** (1:1, 4:5 y 9:16) con el mismo estilo de la página.
@@ -245,6 +267,7 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 | `public/js/app.js` | Catálogo, ruleta, ventana de bienvenida, «Mi cotización», textos y ajustes |
 | `public/js/tema.js` | Modo oscuro por defecto y elección guardada |
 | `public/data/*.json` | Portada, ventana de bienvenida, textos, ajustes y temporada (los edita el panel) |
+| `public/data/galeria.json` | Fotos de «Así se ven puestas» |
 | `public/data/temporada.json` | Diseño de temporada: fechas, textos de la franja, regalos y ventana |
 | `public/images/productos/` | Fotos (las sube el panel) |
 | `public/admin/` | Panel: configuración, vista previa, apariencia, asistente de subida y Decap CMS |

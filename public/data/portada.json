@@ -1,4 +1,16 @@
 {
+  "palabra": "JOHA",
+  "joyas": [
+    {
+      "foto": "/images/productos/joya-collar-rosa-roja.webp",
+      "nombre": "Collar dorado con dije de rosa roja",
+      "pieza": "cadena-con-dije-de-rosa",
+      "giro": 30.5,
+      "ancho": 14
+    }
+  ],
+  "segundos_joyas": 5,
+  "titulo": "Brilla con tu esencia",
   "texto": "Accesorios y joyería femenina para los pequeños detalles que cuentan tu historia.",
   "texto_hombre": "Accesorios para él, con carácter y acabado en espejo.",
   "texto_premium": "Joyas en plata y baño en oro para los momentos que perduran.",
@@ -8,5 +20,12 @@
     "origen": "productos",
     "fotos": [],
     "segundos": 4
-  }
+  },
+  "cifra": "",
+  "cifra_texto": "piezas en el catálogo: aretes, sets, cadenas, collares y pulseras para ella y para él.",
+  "datos": [
+    "**3 líneas:** Mujer, Hombre y Premium",
+    "**Rodio, plata** y baño en oro",
+    "**Pedidos** por WhatsApp"
+  ]
 }

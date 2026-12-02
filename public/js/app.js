@@ -865,6 +865,238 @@ function aplicarAjustes(a) {
   });
 }
 
+/* ---------- diseño «Vitrina» o «Clásico» (Ajustes generales) ---------- */
+const reduceMov = matchMedia("(prefers-reduced-motion: reduce)");
+function aplicarEstilo(estilo) {
+  const root = document.documentElement;
+  const vitrina = estilo !== "clasico";
+  root.dataset.estilo = vitrina ? "vitrina" : "clasico";
+  const showcase = document.querySelector(".showcase");
+  if (vitrina) {
+    // la ruleta pasa a su propia franja «Piezas destacadas»
+    $("dest-slot").appendChild(showcase);
+    $("destacadas").hidden = false;
+    paralaje(); joyaInteractiva(); revelar();
+  } else {
+    $("hero").querySelector(".wrap").appendChild(showcase);
+    $("destacadas").hidden = true;
+  }
+}
+
+/* el dije se balancea como un péndulo cuando el mouse o el dedo pasa por encima */
+function balanceo(zona, activa) {
+  if (reduceMov.matches) return;
+  let ang = 0, vel = 0, ultimoX = null, ultimoT = 0, corriendo = false, prev = 0;
+  const K = 0.00006, C = 0.0032, MAX = 9;          // rigidez, freno y ángulo máximo (grados)
+  function paso(t) {
+    const dt = Math.min(40, t - (prev || t)); prev = t;
+    vel += (-K * ang - C * vel) * dt;
+    ang = Math.max(-MAX, Math.min(MAX, ang + vel * dt));
+    const el = activa();
+    if (el) {
+      const d = el.querySelector(".dije");
+      const f = el.dataset.giro === "toda" ? 0.45 : 1;   // la joya completa se mueve menos
+      if (d) d.style.transform = `rotate(${(ang * f).toFixed(2)}deg)`;
+    }
+    if (Math.abs(ang) < 0.02 && Math.abs(vel) < 0.0004) { ang = 0; vel = 0; corriendo = false; prev = 0; if (el) el.querySelector(".dije").style.transform = ""; return; }
+    requestAnimationFrame(paso);
+  }
+  function empujar(e) {
+    const t = performance.now();
+    if (ultimoX !== null && t - ultimoT < 120) {
+      const v = (e.clientX - ultimoX) / Math.max(8, t - ultimoT);   // px por ms
+      vel += Math.max(-0.07, Math.min(0.07, -v * 0.02));
+      if (!corriendo) { corriendo = true; requestAnimationFrame(paso); }
+    }
+    ultimoX = e.clientX; ultimoT = t;
+  }
+  zona.addEventListener("pointermove", empujar);
+  zona.addEventListener("pointerleave", () => { ultimoX = null; });
+  zona.addEventListener("pointerdown", e => {          // un toque en el celular también lo mueve
+    if (e.pointerType === "mouse") return;
+    vel += (Math.random() < .5 ? -1 : 1) * 0.03;
+    if (!corriendo) { corriendo = true; requestAnimationFrame(paso); }
+  });
+}
+
+/* ---------- portada Vitrina: joyas que se van cambiando, tarjeta de pieza, cifra y datos ---------- */
+const PORTADA_DATOS = ["**3 líneas:** Mujer, Hombre y Premium", "**Rodio, plata** y baño en oro", "**Pedidos** por WhatsApp"];
+function aplicarPortadaVitrina(pt, productos) {
+  pt = pt || {};
+  if (typeof pt.palabra === "string" && pt.palabra.trim()) $("palabra").textContent = pt.palabra.trim().slice(0, 12);
+  const porId = new Map(productos.map(p => [p.id, p]));
+  const disponibles = productos.filter(p => !p.agotado);
+
+  // joyas (PNG sin fondo); si no hay, queda el dije dorado
+  const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n > min && n <= max ? n : null; };
+  const joyas = (Array.isArray(pt.joyas) ? pt.joyas : []).filter(j => j && imgUrl(j.foto, 10)).slice(0, 8)
+    .map(j => ({ foto: j.foto, nombre: String(j.nombre || ""), pieza: porId.get(j.pieza) || null,
+      giro: num(j.giro, 0, 90), ancho: num(j.ancho, 3, 40) || 14 }));
+  const caja = $("joyas"), puntos = $("joyas-puntos");
+  let actual = 0, timer = null;
+  /* cada joya: si se indica dónde cuelga el dije, la foto se divide en dos capas:
+     la cadena queda quieta y el dije gira desde la argolla */
+  const imgs = joyas.map((j, i) => {
+    const box = document.createElement("div");
+    box.className = "joya-foto";
+    const u = imgUrl(j.foto, 900), alt = j.nombre || (j.pieza ? j.pieza.nombre : "Joya JOHA");
+    const carga = i ? ' loading="lazy"' : "";
+    if (j.giro) {
+      const y = j.giro, x0 = 50 - j.ancho / 2, x1 = 50 + j.ancho / 2, y1 = Math.min(99, y + 5.5), y2 = Math.min(99.5, y + 11);
+      const dije = `polygon(${x0}% ${y}%, ${x1}% ${y}%, ${x1}% ${y1}%, 100% ${y2}%, 100% 100%, 0% 100%, 0% ${y2}%, ${x0}% ${y1}%)`;
+      const cadena = `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${x0}% ${y}%, ${x1}% ${y}%, ${x1}% ${y1}%, 100% ${y2}%, 100% 100%, 0% 100%, 0% ${y2}%, ${x0}% ${y1}%, ${x0}% ${y}%)`;
+      box.innerHTML = `<img class="capa cadena" src="${esc(u)}" alt="${esc(alt)}" decoding="async"${carga}><img class="capa dije" src="${esc(u)}" alt="" aria-hidden="true" decoding="async"${carga}>`;
+      box.querySelector(".cadena").style.clipPath = cadena;
+      const d = box.querySelector(".dije");
+      d.style.clipPath = dije; d.style.transformOrigin = `50% ${y}%`;
+      box.dataset.giro = "dije";
+    } else {
+      box.innerHTML = `<img class="capa dije" src="${esc(u)}" alt="${esc(alt)}" decoding="async"${carga}>`;
+      box.querySelector(".dije").style.transformOrigin = "50% 0%";
+      box.dataset.giro = "toda";
+    }
+    // tamaño real de la foto, para que el punto de giro caiga exacto sobre la argolla
+    const ref = box.querySelector("img");
+    const ajustar = () => {
+      if (!ref.naturalWidth) return;
+      const W = caja.clientWidth, H = caja.clientHeight, r = ref.naturalWidth / ref.naturalHeight;
+      const h = Math.min(H, W / r), w = h * r;
+      box.style.width = w + "px"; box.style.height = h + "px";
+    };
+    ref.addEventListener("load", ajustar);
+    addEventListener("resize", ajustar);
+    if (ref.complete) ajustar();
+    caja.appendChild(box);
+    return box;
+  });
+  if (imgs.length) {
+    $("escena").classList.add("con-fotos");
+    caja.classList.add("flota");
+    imgs[0].classList.add("on");
+    balanceo(caja, () => imgs[actual]);
+  }
+
+  // tarjeta de la derecha: la pieza de la joya actual o una destacada disponible
+  const destacadas = disponibles.filter(p => p.destacado).concat(disponibles.filter(p => !p.destacado)).slice(0, 8);
+  let kCard = 0;
+  const card = $("pieza-card");
+  let piezaCard = null;
+  function pintarCard(p) {
+    if (!p) { card.hidden = true; return; }
+    piezaCard = p;
+    const img = $("pc-img");
+    img.style.opacity = 0;
+    setTimeout(() => { img.src = imgUrl(p.foto, 600); img.alt = ""; img.onload = () => { img.style.opacity = 1; }; }, 180);
+    $("pc-nom").textContent = p.nombre;
+    $("pc-et").textContent = pt.tarjeta_titulo || (esNuevo(p) ? "Nuevo" : p.premium ? "Línea Premium" : "Pieza destacada");
+    card.setAttribute("aria-label", `Ver ${p.nombre}`);
+    card.hidden = false;
+  }
+  card.addEventListener("click", () => { if (piezaCard) abrir(piezaCard); });
+  const cardDe = i => (joyas[i] && joyas[i].pieza) || destacadas[kCard++ % Math.max(1, destacadas.length)];
+  pintarCard(cardDe(0));
+
+  function ir(i) {
+    if (!imgs.length) return;
+    imgs[actual].classList.remove("on");
+    actual = (i + imgs.length) % imgs.length;
+    imgs[actual].classList.add("on");
+    puntos.querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-current", k === actual));
+    pintarCard(cardDe(actual));
+  }
+  const ms = Math.min(12, Math.max(3, Number(pt.segundos_joyas) || 5)) * 1000;
+  const play = () => {
+    clearInterval(timer);
+    if (document.hidden) return;
+    if (imgs.length > 1) timer = setInterval(() => ir(actual + 1), ms);
+    else if (!imgs.length && destacadas.length > 1) timer = setInterval(() => pintarCard(cardDe(-1)), ms + 1500);
+  };
+  if (imgs.length > 1) {
+    puntos.innerHTML = imgs.map((im, i) => `<button type="button" aria-label="Joya ${i + 1} de ${imgs.length}" aria-current="${i === 0}"></button>`).join("");
+    puntos.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => { ir(i); play(); }));
+    puntos.hidden = false;
+  }
+  document.addEventListener("visibilitychange", play);
+  play();
+
+  // cifra: por defecto, las piezas del catálogo (dato real)
+  const n = String(pt.cifra || "").trim() || (productos.length ? String(productos.length) : "");
+  if (n) {
+    $("cifra-n").textContent = n;
+    $("cifra-txt").textContent = pt.cifra_texto || "piezas en el catálogo: aretes, sets, cadenas, collares y pulseras para ella y para él.";
+    $("cifra-av").innerHTML = disponibles.slice(0, 3).map(p => `<img src="${esc(imgUrl(p.foto, 120))}" alt="">`).join("");
+    $("cifra-card").hidden = false;
+  }
+  // datos de la derecha (editables; **negrita**)
+  const datos = (Array.isArray(pt.datos) && pt.datos.length ? pt.datos : PORTADA_DATOS)
+    .map(d => typeof d === "string" ? d : (d && d.texto) || "").filter(Boolean).slice(0, 4);
+  if (datos.length) { $("datos-v").innerHTML = datos.map(d => `<li>${negritas(d)}</li>`).join(""); $("datos-v").hidden = false; }
+}
+/* el logo del fondo se mueve más lento que la página */
+function paralaje() {
+  const logo = document.querySelector(".logo-fondo"), hero = $("hero");
+  if (!logo || reduceMov.matches) return;
+  let pend = false;
+  const mover = () => {
+    pend = false;
+    const y = Math.min(window.scrollY, hero.offsetHeight);
+    logo.style.setProperty("--par", (y * 0.35).toFixed(1) + "px");
+  };
+  addEventListener("scroll", () => { if (!pend) { pend = true; requestAnimationFrame(mover); } }, { passive: true });
+}
+/* la joya se inclina un poco hacia el mouse y destella al pasar por encima */
+function joyaInteractiva() {
+  const joya = $("joya"), hero = $("hero");
+  if (!joya || reduceMov.matches) return;
+  hero.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    const r = joya.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / Math.max(innerWidth / 2, 1);
+    joya.style.setProperty("--empuje", (Math.max(-1, Math.min(1, dx)) * -5).toFixed(2) + "deg");
+  });
+  hero.addEventListener("pointerleave", () => joya.style.setProperty("--empuje", "0deg"));
+  const destello = () => { joya.classList.remove("destello"); void joya.offsetWidth; joya.classList.add("destello"); };
+  joya.addEventListener("pointerenter", destello);
+  joya.addEventListener("click", destello);
+}
+/* las secciones aparecen con un fundido corto al bajar */
+function revelar() {
+  if (reduceMov.matches || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("visto"); io.unobserve(e.target);
+  }), { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  const grupos = [".sec-head", ".dest-head", ".dest-slot", ".regalos-head", ".galeria-head", ".calidad .wrap > *", ".cuidado .head",
+    ".tips > li", ".band .wrap > *", ".order .intro", ".steps > li", ".galeria-grid > li"];
+  grupos.forEach(sel => document.querySelectorAll(sel).forEach((el, i) => {
+    if (el.getBoundingClientRect().top < innerHeight * 0.9) return;   // lo que ya se ve no se oculta
+    el.classList.add("revela"); el.style.setProperty("--n", i % 6); io.observe(el);
+  }));
+  document.querySelectorAll(".grid").forEach(g => {
+    if (g.getBoundingClientRect().top < innerHeight * 0.9) return;
+    [...g.children].forEach((li, i) => li.style.setProperty("--n", i % 12));
+    g.classList.add("revela-g"); io.observe(g);
+  });
+}
+
+/* ---------- «Así se ven puestas» (fotos de clientas, desde el panel) ---------- */
+function aplicarGaleria(gal, ig) {
+  if (!gal || gal.activa === false) return;
+  const fotos = (Array.isArray(gal.fotos) ? gal.fotos : []).filter(f => f && imgUrl(f.foto, 10)).slice(0, 12);
+  if (!fotos.length) return;
+  const set = (id, v) => { if (typeof v === "string") $(id).textContent = v; };
+  set("galeria-frase", gal.frase); set("galeria-t", gal.titulo || "Así se ven puestas"); set("galeria-txt", gal.texto || "");
+  if (!gal.frase) $("galeria-frase").hidden = true;
+  const ul = $("galeria-grid");
+  fotos.forEach(f => {
+    const li = document.createElement("li");
+    li.innerHTML = `<figure style="margin:0"><img src="${esc(imgUrl(f.foto, 700))}" alt="${esc(f.texto || "Clienta luciendo una pieza JOHA")}" loading="lazy" decoding="async">${f.texto ? `<figcaption>${esc(f.texto)}</figcaption>` : ""}</figure>`;
+    ul.appendChild(li);
+  });
+  if (ig) { $("galeria-ig").href = ig; $("galeria-ig").hidden = false; }
+  $("galeria").hidden = false;
+}
+
 /* ---------- temporada (Navidad y Fin de año) ---------- */
 function temporadaActiva(tp) {
   if (!tp || tp.activa !== true) return false;
@@ -1000,7 +1232,7 @@ function aplicarTextos(t) {
 /* ---------- arranque ---------- */
 (async () => {
   document.querySelectorAll(".wa").forEach(el => el.href = waLink(el.dataset.msg));
-  const [datos, ajustes, textos, portada, promo, tipos, stock, temporada] = await Promise.all([
+  const [datos, ajustes, textos, portada, promo, tipos, stock, temporada, galeria] = await Promise.all([
     cargar("data/productos.json", { productos: [] }),
     cargar("data/ajustes.json", {}),
     cargar("data/textos.json", {}),
@@ -1008,7 +1240,8 @@ function aplicarTextos(t) {
     cargar("data/promo.json", null),
     cargar("data/tipos.json", null),
     sinExistencias(),
-    cargar("data/temporada.json", null)
+    cargar("data/temporada.json", null),
+    cargar("data/galeria.json", null)
   ]);
   if (tipos && Array.isArray(tipos.tipos) && tipos.tipos.length) {
     TIPOS = tipos.tipos.filter(t => t && t.slug && t.nombre);
@@ -1018,6 +1251,11 @@ function aplicarTextos(t) {
   if (portada && typeof portada.texto_hombre === "string" && portada.texto_hombre.trim()) FRASES.hombre = portada.texto_hombre;
   if (portada && typeof portada.texto_premium === "string" && portada.texto_premium.trim()) FRASES.premium = portada.texto_premium;
   if (portada && typeof portada.rodio_premium === "string" && portada.rodio_premium.trim()) RODIO.premium = portada.rodio_premium;
+  if (portada && typeof portada.titulo === "string" && portada.titulo.trim()) {
+    // las dos últimas palabras van en dorado y cursiva
+    const w = portada.titulo.trim().split(/\s+/), corte = Math.max(1, w.length - 2);
+    $("titulo-v").innerHTML = `<span class="sr">JOHA, </span>${esc(w.slice(0, corte).join(" "))} <em>${esc(w.slice(corte).join(" "))}</em>`;
+  }
   const productos = (Array.isArray(datos.productos) ? datos.productos : [])
     .filter(p => p && p.nombre && p.foto && CAT[p.tipo]);
   // el inventario del panel marca «Agotado» las piezas que llegaron a cero
@@ -1025,10 +1263,13 @@ function aplicarTextos(t) {
   const dn = Number((ajustes || {}).dias_nuevo);
   if (Number.isFinite(dn) && dn >= 0) DIAS_NUEVO = Math.min(120, dn);
   aplicarAjustes(ajustes || {});
+  aplicarGaleria(galeria, $("ig") && $("ig").isConnected ? $("ig").href : "");
   aplicarPromo(promo, ajustes || {}, temporada);
   aplicarTemporada(temporada, productos);
   iniciarCatalogo(productos);
   Carrito.iniciar(productos, (ajustes || {}).carrito_activo);
   pintarRuleta(productos, (portada || {}).ruleta, Catalogo.para);
+  aplicarPortadaVitrina(portada, productos);
+  aplicarEstilo((ajustes || {}).estilo);   // al final: así la animación de entrada ve todo el contenido
   abrirPiezaDeEnlace();
 })();
