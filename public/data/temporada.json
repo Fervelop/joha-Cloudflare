@@ -1,0 +1,18 @@
+{
+  "activa": true,
+  "tema": "navidad",
+  "desde": "2026-12-01",
+  "hasta": "2027-01-06",
+  "franja_texto": "Regalos que brillan esta Navidad · Pregunta por nuestros descuentos de temporada",
+  "franja_boton": "Ver regalos",
+  "etiqueta": "Edición Navidad",
+  "destellos": true,
+  "regalos_titulo": "Regalos que brillan",
+  "regalos_frase": "Un detalle para cada persona especial",
+  "regalos_texto": "Elegimos estas piezas para regalar esta Navidad. Escríbenos y te ayudamos a escoger el detalle perfecto.",
+  "ventana_activa": true,
+  "ventana_titulo": "Feliz Navidad",
+  "ventana_frase": "Brilla con tu esencia",
+  "ventana_texto": "Esta temporada regala un detalle que se queda para siempre. Escríbenos y conoce nuestros descuentos de temporada.",
+  "ventana_mensaje": "Hola JOHA 🎄 Quiero ver los regalos de temporada y conocer los descuentos."
+}

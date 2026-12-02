@@ -341,6 +341,8 @@ a{color:inherit}
 .cat-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:-8px 0 34px}
 .cat-cuenta{font-size:.92rem;color:var(--ink-soft)}
 .filters[hidden]{display:none}
+.filtros-col{display:flex;flex-direction:column;gap:10px}
+.filters-mat button{font-size:.88rem;padding:7px 14px}
 
 .grid.ent-der{animation:ent-der .38s var(--ease-out)}
 .grid.ent-izq{animation:ent-izq .38s var(--ease-out)}
@@ -425,6 +427,72 @@ body,.nav,.hero,.band,.cuidado,footer,.tarjeta,.btn,.filters button,.lineas,.pag
 .badge-prem.plata{color:#14171c;background:linear-gradient(135deg,#F4F5F7,#B4BAC3 55%,#E3E6EA)}
 .item .tarjeta:has(.badge-prem)::before{display:none}
 @media (max-width:620px){.badge-prem{top:10px;right:10px;font-size:.72rem;padding:6px 10px}.item .badge{top:10px;left:10px;font-size:.75rem;padding:6px 10px}}
+
+/* ---------- Temporada (Navidad y Fin de año) ---------- */
+.franja{position:relative;z-index:21;background:linear-gradient(90deg,#3d1622,#5B2937 45%,#3d1622);color:#F7E7C6;font-size:.92rem}
+.franja .wrap{display:flex;align-items:center;justify-content:center;gap:14px;min-height:42px;padding:6px 0;text-align:center}
+.franja p{margin:0;letter-spacing:.01em}
+.fr-star{width:12px;height:12px;color:#E6C27A;flex:none}
+.fr-btn{flex:none;color:#2a141b;background:linear-gradient(135deg,#F3DDA6,#D4AF6A);border-radius:999px;padding:5px 14px;font-weight:500;text-decoration:none;font-size:.85rem}
+.fr-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.fr-btn:hover{filter:brightness(1.06)}}
+:root[data-linea="hombre"] .franja{background:linear-gradient(90deg,#0b0a09,#1f1a14 50%,#0b0a09)}
+:root[data-linea="premium"] .franja{background:linear-gradient(90deg,#070a10,#16203a 50%,#070a10)}
+@media (max-width:620px){.franja{font-size:.82rem}.franja .fr-star{display:none}.franja .wrap{gap:10px}}
+
+.temp-tag{display:inline-flex;align-items:center;gap:10px;margin:-6px 0 10px;font-family:var(--script);font-size:2rem;line-height:1.1;color:var(--dorado)}
+.temp-tag::before,.temp-tag::after{content:"";width:22px;height:1px;background:currentColor;opacity:.6}
+@media (max-width:900px){.temp-tag{justify-content:center}.hero .rodio{display:flex;width:fit-content;margin-inline:auto;text-align:left}}
+
+/* destellos que caen en la portada */
+.hero{position:relative}
+.destellos{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.hero .wrap{position:relative;z-index:1}
+.destellos i{position:absolute;top:-24px;left:var(--x);width:var(--t);height:var(--t);opacity:0;color:var(--dorado);
+  background:currentColor;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  animation:caer var(--d) linear var(--r) infinite}
+.destellos i.punto{clip-path:circle(50%);color:#fff;opacity:0}
+@keyframes caer{
+  0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}
+  10%{opacity:var(--o)}
+  85%{opacity:var(--o)}
+  100%{opacity:0;transform:translate3d(var(--dx),calc(var(--h) + 40px),0) rotate(220deg)}}
+@media (prefers-reduced-motion:reduce){.destellos{display:none}}
+
+/* adornos colgantes junto a la ruleta */
+.adornos{display:none}
+:root[data-temporada="navidad"] .adornos{display:block;position:absolute;inset:-60px 0 auto 0;height:0;z-index:6;pointer-events:none}
+.adorno{position:absolute;top:0;width:1px;background:linear-gradient(var(--dorado),color-mix(in srgb,var(--dorado) 60%,transparent));transform-origin:top center;animation:mecer 6s ease-in-out infinite}
+.adorno::after{content:"";position:absolute;left:50%;bottom:0;transform:translate(-50%,85%);width:var(--b);height:var(--b);border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,#FFF3D2 0 8%,#E9C77E 22%,#B88A3A 62%,#6e4a17 100%);box-shadow:0 10px 20px -8px rgba(0,0,0,.5)}
+.adorno::before{content:"";position:absolute;left:50%;bottom:0;transform:translate(-50%,0);width:calc(var(--b) * .32);height:calc(var(--b) * .2);border-radius:2px 2px 0 0;background:#C9A35B}
+.a1{left:8%;height:70px;--b:30px;animation-delay:-1s}
+.a2{left:22%;height:38px;--b:20px;animation-delay:-3s}
+.a3{right:6%;height:96px;--b:26px;animation-delay:-2s}
+@keyframes mecer{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.adorno{animation:none}}
+@media (max-width:620px){:root[data-temporada="navidad"] .adornos{inset:-40px 0 auto 0}.a2{display:none}.a1{height:46px;--b:22px}.a3{height:60px;--b:20px}}
+
+/* en temporada, el agujero de las tarjetas es una estrella dorada */
+:root[data-temporada="navidad"] .tarjeta::before{width:16px;height:16px;border-radius:0;box-shadow:none;background:var(--dorado);
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+
+/* sección de regalos */
+.regalos{padding:84px 0 20px;background:
+  radial-gradient(60% 80% at 50% 0%,color-mix(in srgb,var(--dorado) 14%,transparent),transparent 70%)}
+.regalos-head{text-align:center;max-width:620px;margin:0 auto 40px}
+.regalos-head .script{font-family:var(--script);font-size:2.2rem;line-height:1.1;color:var(--rosa-acento);margin:0}
+.regalos-head h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,5vw,3.6rem);line-height:1.05;margin:4px 0 12px}
+.regalos-head p:last-child{color:var(--ink-soft);margin:0}
+.regalos-grid{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.regalos-grid{grid-template-columns:repeat(2,1fr)}.regalos{padding-top:64px}}
+
+/* ventana de bienvenida en temporada */
+.promo.temporada{background-image:
+  radial-gradient(70% 55% at 50% 0%,color-mix(in srgb,var(--dorado) 30%,transparent),transparent 75%)}
+.promo.temporada::after{content:"";position:absolute;left:32px;right:32px;top:18px;height:2px;border-radius:2px;
+  background:repeating-linear-gradient(90deg,var(--dorado) 0 10px,transparent 10px 18px);opacity:.75}
+.promo.temporada h2{font-size:clamp(2.4rem,8vw,3.2rem)}
 /* ---------- Band ---------- */
 .band{background:var(--band-bg);color:var(--band-ink);padding:110px 0;text-align:center;position:relative;overflow:hidden}
 .band .script{font-family:var(--script);font-size:clamp(2.6rem,7vw,5.4rem);line-height:1.1;margin:0;color:var(--rosa)}
@@ -540,6 +608,15 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
   <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.6.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2l-.4-.3z"/></symbol>
 </svg>
 
+<div class="franja" id="franja" hidden>
+  <div class="wrap">
+    <svg class="fr-star" aria-hidden="true"><use href="#i-spark"/></svg>
+    <p id="franja-txt"></p>
+    <a class="fr-btn" id="franja-btn" href="#regalos"></a>
+    <svg class="fr-star" aria-hidden="true"><use href="#i-spark"/></svg>
+  </div>
+</div>
+
 <header class="nav">
   <div class="wrap">
     <a class="mark" href="#inicio" aria-label="JOHA, inicio"><svg viewBox="0 0 341 180" width="84" height="44" aria-hidden="true"><use href="#logo-mark" width="341" height="180"/></svg></a>
@@ -565,10 +642,11 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
 </header>
 
 <main id="inicio">
-  <section class="hero">
+  <section class="hero" id="hero">
     <div class="wrap">
       <div class="copy">
         <h1><svg class="logo-full" viewBox="0 0 449 282" role="img" aria-label="JOHA, brilla con tu esencia"><use href="#logo-full" width="449" height="282"/></svg></h1>
+        <p class="temp-tag" id="temp-tag" hidden></p>
         <p class="lede" data-t="portada.texto">Accesorios y joyería femenina para los pequeños detalles que cuentan tu historia.</p>
         <p class="rodio"><svg aria-hidden="true"><use href="#i-shine"/></svg><span data-t="portada.rodio">Con baño de rodio: no se oxida ni se mancha.</span></p>
         <div class="actions">
@@ -577,11 +655,23 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
         </div>
       </div>
       <div class="showcase" aria-label="Piezas destacadas" role="region">
+        <div class="adornos" aria-hidden="true"><span class="adorno a1"></span><span class="adorno a2"></span><span class="adorno a3"></span></div>
         <div class="stack" id="ruleta">
           <svg class="sparkle s1" aria-hidden="true"><use href="#i-spark"/></svg>
           <svg class="sparkle s2" aria-hidden="true"><use href="#i-spark"/></svg>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="regalos" id="regalos" aria-labelledby="regalos-t" hidden>
+    <div class="wrap">
+      <div class="regalos-head">
+        <p class="script" id="regalos-frase"></p>
+        <h2 id="regalos-t"></h2>
+        <p id="regalos-txt"></p>
+      </div>
+      <ul class="grid regalos-grid" id="regalos-grid"></ul>
     </div>
   </section>
 
@@ -595,8 +685,11 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
         <div class="lineas" id="lineas" role="tablist" aria-label="Elegir catálogo" hidden></div>
       </div>
       <div class="cat-bar">
-        <div class="filters" role="group" aria-label="Filtrar por tipo">
-          <button type="button" data-f="todo" aria-pressed="true">Todo</button>
+        <div class="filtros-col">
+          <div class="filters" role="group" aria-label="Filtrar por tipo">
+            <button type="button" data-f="todo" aria-pressed="true">Todo</button>
+          </div>
+          <div class="filters filters-mat" id="filtro-mat" role="group" aria-label="Filtrar por material" data-todo="Todos los materiales" hidden></div>
         </div>
         <span class="cat-cuenta" id="cat-cuenta" aria-live="polite"></span>
       </div>
@@ -694,7 +787,7 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
 </dialog>
 
 <dialog id="promo" aria-labelledby="promo-t">
-  <div class="promo" tabindex="-1" autofocus>
+  <div class="promo" id="promo-box" tabindex="-1" autofocus>
     <svg class="sparkle p1" aria-hidden="true"><use href="#i-spark"/></svg>
     <svg class="sparkle p2" aria-hidden="true"><use href="#i-spark"/></svg>
     <button class="close" type="button" aria-label="Cerrar" id="promo-x">×</button>

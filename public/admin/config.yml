@@ -99,10 +99,14 @@ collections:
       - { label: "Mujer", field: para, pattern: "mujer" }
       - { label: "Hombre", field: para, pattern: "hombre" }
       - { label: "Unisex", field: para, pattern: "unisex" }
-      - { label: "Premium", field: premium, pattern: true }
+      - { label: "Rodio", field: material, pattern: "rodio" }
+      - { label: "Plata", field: material, pattern: "plata" }
+      - { label: "Baño en oro", field: material, pattern: "oro" }
+      - { label: "Regalo de temporada", field: regalo, pattern: true }
     view_groups:
       - { label: "Tipo", field: tipo }
       - { label: "Para quién", field: para }
+      - { label: "Material", field: material }
       - { label: "Disponibilidad", field: agotado }
     fields:
       - name: nombre
@@ -128,19 +132,21 @@ collections:
           - { label: "Hombre", value: "hombre" }
           - { label: "Unisex (sale en los dos catálogos)", value: "unisex" }
         hint: "Define en qué catálogo aparece: Mujer, Hombre o ambos."
-      - name: premium
-        label: "¿Es de la línea Premium (oro o plata)?"
+      - name: material
+        label: "Material"
+        widget: select
+        default: rodio
+        options:
+          - { label: "Rodio", value: "rodio" }
+          - { label: "Plata", value: "plata" }
+          - { label: "Baño en oro", value: "oro" }
+        hint: "Plata y Baño en oro forman la línea Premium: salen en el catálogo «Premium» y con insignia en Mujer u Hombre."
+      - name: regalo
+        label: "¿Sugerir como regalo en temporada?"
         widget: boolean
         default: false
-        hint: "Sale en el catálogo «Premium» y, además, en Mujer u Hombre con una insignia dorada o plateada."
-      - name: material
-        label: "Material (solo Premium)"
-        widget: select
         required: false
-        options:
-          - { label: "Oro", value: "oro" }
-          - { label: "Plata", value: "plata" }
-        hint: "Se muestra en la insignia: «Premium · Oro» o «Premium · Plata»."
+        hint: "Aparece en la sección de regalos cuando hay una temporada activa (por ejemplo Navidad)."
       - name: image
         label: Foto principal
         widget: image
@@ -285,6 +291,36 @@ collections:
             format: "YYYY-MM-DD"
             picker_utc: true
             hint: "Después de esta fecha la ventana deja de aparecer sola. Déjalo vacío para no tener fecha de fin."
+
+      # ---------------------------------------------------------- temporada
+      - name: temporada
+        label: "Temporada (Navidad y Fin de año)"
+        file: public/data/temporada.json
+        description: "Decoración y mensajes de temporada. Se muestran solo entre las fechas elegidas. Las piezas de la sección de regalos se marcan en cada producto con «¿Sugerir como regalo en temporada?»."
+        editor:
+          preview: false
+        fields:
+          - { name: activa, label: "¿Temporada activa?", widget: boolean, default: true }
+          - name: tema
+            label: "Diseño"
+            widget: select
+            default: navidad
+            options:
+              - { label: "Navidad y Fin de año", value: "navidad" }
+          - { name: desde, label: "Desde", widget: datetime, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true }
+          - { name: hasta, label: "Hasta", widget: datetime, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true }
+          - { name: franja_texto, label: "Franja superior: texto", widget: string, required: false, hint: "Déjalo vacío para no mostrar la franja." }
+          - { name: franja_boton, label: "Franja superior: botón", widget: string, required: false }
+          - { name: etiqueta, label: "Etiqueta en la portada (manuscrita)", widget: string, required: false }
+          - { name: destellos, label: "¿Destellos dorados que caen en la portada?", widget: boolean, default: true }
+          - { name: regalos_titulo, label: "Sección de regalos: título", widget: string, required: false }
+          - { name: regalos_frase, label: "Sección de regalos: frase manuscrita", widget: string, required: false }
+          - { name: regalos_texto, label: "Sección de regalos: texto", widget: text, required: false }
+          - { name: ventana_activa, label: "¿Usar ventana de bienvenida de temporada?", widget: boolean, default: true, hint: "Reemplaza la ventana normal mientras dure la temporada." }
+          - { name: ventana_titulo, label: "Ventana: título", widget: string, required: false }
+          - { name: ventana_frase, label: "Ventana: frase manuscrita", widget: string, required: false }
+          - { name: ventana_texto, label: "Ventana: texto", widget: text, required: false }
+          - { name: ventana_mensaje, label: "Ventana: mensaje de WhatsApp", widget: text, required: false }
 
       # ---------------------------------------------------------- textos
       - name: textos

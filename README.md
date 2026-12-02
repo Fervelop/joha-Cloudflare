@@ -58,10 +58,40 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 
 ## 1. Lo que ya está hecho
 
-### Línea Premium, pedidos e inventario
-- **Línea Premium (oro y plata):** tercera opción del selector (Mujer | Hombre | Premium) con su propia
-  paleta azul medianoche, oro y plata; filtros Oro / Plata. Las piezas Premium también salen en Mujer u
-  Hombre con insignia «Premium · Oro» o «Premium · Plata». Enlace directo: `?para=premium`.
+### Temporada de Navidad y Fin de año
+- **Diseño de temporada** (se enciende solo entre las fechas elegidas): franja superior con mensaje y botón
+  «Ver regalos», destellos dorados que caen en la portada, esferas colgantes en la vitrina, etiqueta
+  «Edición Navidad», estrella dorada en las tarjetas y ventana de bienvenida «Feliz Navidad». Se adapta a
+  las tres líneas (Mujer, Hombre y Premium) y al modo claro u oscuro.
+- **Sección «Regalos que brillan»**: muestra hasta 8 piezas disponibles marcadas como
+  «¿Sugerir como regalo en temporada?». Si ninguna está marcada (o todas agotadas), la sección no aparece.
+- Todo se edita en **Página → Temporada (Navidad y Fin de año)**: activar/desactivar, fechas
+  `desde`/`hasta`, textos de la franja, de la sección y de la ventana. No se publican porcentajes de
+  descuento: el texto invita a preguntar por ellos.
+
+### Materiales y línea Premium
+- Cada pieza tiene **Material**: **Rodio**, **Plata** o **Baño en oro**. **Premium = Plata y Baño en oro**
+  (se calcula solo a partir del material); Rodio es la línea normal.
+- Tipos: aretes, sets, pulseras, cadenas, collares (y los que se creen en **Tipos de producto**), para
+  **Mujer**, **Hombre** o **Unisex**.
+- El catálogo tiene dos filas de filtros: tipo y material. Las tarjetas muestran «Tipo · Material».
+- **Línea Premium:** tercera opción del selector (Mujer | Hombre | Premium) con su propia paleta azul
+  medianoche, oro y plata. Las piezas Premium también salen en Mujer u Hombre con insignia
+  «Premium · Baño en oro» o «Premium · Plata». Enlace directo: `?para=premium`.
+
+### Carga rápida de productos (Gestión → Carga rápida)
+- **Varias fotos a la vez:** arrastrar o elegir las fotos; cada foto crea una fila con el nombre sacado
+  del archivo (las de WhatsApp quedan sin nombre para escribirlo).
+- **Desde Excel o CSV:** descargar la plantilla (botón «Descargar plantilla de Excel»), llenar una fila por
+  pieza con el nombre del archivo de su foto en la columna «Foto», importar y luego arrastrar las fotos:
+  se emparejan solas por nombre de archivo.
+- **Valores para todo el lote** (tipo, para quién, material, stock, costo, precio, mínimo, regalo) y
+  tabla editable antes de publicar; se revisa que cada fila tenga nombre, tipo y foto.
+- Al publicar: fotos reducidas a WebP, fichas creadas y **una sola publicación** en GitHub
+  («Carga rápida: N productos»); las existencias quedan registradas en el inventario como compra.
+- Máximo 60 piezas por carga.
+
+### Pedidos e inventario
 - **Pedidos:** al enviar «Mi cotización» se piden nombre, celular y ciudad (con autorización de datos) y
   la cotización queda registrada en **Gestión → Pedidos** con un código (por ejemplo `JH-7K2MD`) que
   también va en el mensaje de WhatsApp. Estados: Nueva → Vendida / Cancelada.
@@ -127,7 +157,7 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 
 1. Entrar a **/admin** → «Iniciar sesión con GitHub».
 2. **Productos** → abrir una ficha o «+ producto».
-3. Elegir **¿Para quién es?** (Mujer, Hombre o Unisex) y el tipo.
+3. Elegir **¿Para quién es?** (Mujer, Hombre o Unisex), el tipo y el **Material** (Rodio, Plata o Baño en oro).
 4. Para la foto: **Elige una imagen → Subir nuevo → elegir la foto → Confirmar selección**.
 5. **Publicar → Publicar ahora**. Cloudflare publica en uno o dos minutos (la foto nueva se ve en el panel cuando termina).
 
@@ -174,7 +204,7 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 - **Etiqueta «Nuevo»** y sección de novedades, controladas desde el panel.
 - **Avísame cuando vuelva**: en piezas agotadas, un botón que envía por WhatsApp el interés en esa pieza.
 - **Combos o sets sugeridos**: armar desde el panel combinaciones (aretes + collar) que se añaden a la cotización con un toque.
-- **Fechas especiales**: ventana de bienvenida y portada programadas para Amor y Amistad, Día de la Madre o Navidad.
+- **Más temporadas**: reutilizar «Temporada» para Amor y Amistad o Día de la Madre con su propia paleta.
 - **Datos de la clienta** (nombre y ciudad, opcionales) incluidos en el mensaje de la cotización.
 
 **Conocer a las clientas**
@@ -200,7 +230,8 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 | `public/index.html` | La página (estructura y estilos) |
 | `public/js/app.js` | Catálogo, ruleta, ventana de bienvenida, «Mi cotización», textos y ajustes |
 | `public/js/tema.js` | Modo oscuro por defecto y elección guardada |
-| `public/data/*.json` | Portada, ventana de bienvenida, textos y ajustes (los edita el panel) |
+| `public/data/*.json` | Portada, ventana de bienvenida, textos, ajustes y temporada (los edita el panel) |
+| `public/data/temporada.json` | Diseño de temporada: fechas, textos de la franja, regalos y ventana |
 | `public/images/productos/` | Fotos (las sube el panel) |
 | `public/admin/` | Panel: configuración, vista previa, apariencia, asistente de subida y Decap CMS |
 | `public/_headers` | Cabeceras de seguridad y caché |
@@ -212,7 +243,9 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 | `functions/api/stock.js` | Piezas sin existencias, para marcar «Agotado» (público, sin cantidades) |
 | `functions/api/admin/*.js` | Rutas privadas de Gestión (pedidos, inventario, movimientos) |
 | `lib/admin.js`, `lib/db.js`, `lib/auth.js` | Lógica de Gestión, base de datos D1 y verificación de la sesión |
-| `public/admin/gestion/` | Pantalla de Gestión (pedidos, inventario, por comprar, movimientos) |
+| `public/admin/gestion/` | Pantalla de Gestión (pedidos, inventario, por comprar, movimientos, carga rápida) |
+| `public/admin/gestion/carga.js` | Carga rápida: fotos múltiples, Excel/CSV y publicación en un solo paso |
+| `public/admin/gestion/plantilla-productos.xlsx` | Plantilla de Excel para la carga rápida |
 | `scripts/build.js` | Construye `dist/` en cada publicación |
 | `scripts/compilar.js` | Une tipos y fichas en `dist/data/tipos.json` y `productos.json` |
 

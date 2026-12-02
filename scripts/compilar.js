@@ -18,6 +18,7 @@ const leerCarpeta = dir => {
 };
 // Rutas de imagen propias del sitio (se aceptan nombres con mayúsculas, espacios codificados, etc.)
 const IMG = /^\/images\/[^"'<>?#\\]+\.(png|jpe?g|webp|avif|gif)$/i;
+const MATERIALES = new Set(["rodio", "plata", "oro"]);
 const okImg = s => typeof s === "string" && IMG.test(s) && !s.includes("..");
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 
@@ -52,8 +53,11 @@ for (const { slug, datos: p } of leerCarpeta("content/productos")) {
   productos.push({
     id: slug,
     nombre, tipo,
-    premium: p.premium === true,
-    material: p.premium === true && ["oro", "plata"].includes(p.material) ? p.material : "",
+    // Material: rodio, plata u oro (baño en oro). Premium = plata o baño en oro.
+    // Piezas antiguas sin material: rodio, salvo las que estaban marcadas Premium.
+    material: MATERIALES.has(p.material) ? p.material : (p.premium === true ? "" : "rodio"),
+    premium: MATERIALES.has(p.material) ? p.material !== "rodio" : p.premium === true,
+    regalo: p.regalo === true,
     para: ["mujer", "hombre", "unisex"].includes(p.para) ? p.para : "mujer",
     foto: p.image,
     fotos: [p.image, ...extra].slice(0, 6),

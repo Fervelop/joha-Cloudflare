@@ -91,7 +91,7 @@
     $("n-pedidos").textContent = nuevas; $("n-pedidos").hidden = !nuevas;
     $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
     document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos }[E.vista] || vResumen)(sug);
+    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga }[E.vista] || vResumen)(sug);
   }
 
   function vResumen(sug) {
@@ -208,6 +208,12 @@
         ${E.datos.movimientos.map(m => { const s = m.tipo === "venta" ? -m.cant : m.cant; return `<tr><td>${fecha(m.fecha)}</td><td>${esc(nombreDe(m.slug))}</td><td>${T[m.tipo] || esc(m.tipo)}</td><td class="num">${s > 0 ? "+" : ""}${s}</td><td class="num">${m.valor ? pesos(m.valor) : "—"}</td><td>${esc(m.nota)}</td><td>${esc(m.autor)}</td></tr>`; }).join("")}
         </tbody></table></div>` : '<p class="vacio">Todavía no hay movimientos.</p>'}`;
   }
+
+  function vCarga() {
+    if (!window.JohaCarga) return acceso("No disponible", "No se pudo cargar la herramienta de carga rápida.", true);
+    window.JohaCarga.vista({ E, vista: $("vista"), api, toast, cargar, token, irA: v => { E.vista = v; pintar(); window.scrollTo(0, 0); } });
+  }
+  window.addEventListener("beforeunload", e => { if (window.JohaCarga && window.JohaCarga.pendientes()) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ---------- diálogos ---------- */
   const campo = (id, label, tipo, valor, ayuda, extra) => `<div class="campo"><label for="${id}">${label}</label><input id="${id}" type="${tipo}" value="${esc(valor == null ? "" : valor)}" ${extra || ""}>${ayuda ? `<div class="ayuda">${ayuda}</div>` : ""}</div>`;

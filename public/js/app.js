@@ -6,7 +6,7 @@
 // Tipos de producto: se cargan de data/tipos.json (editables en el panel).
 // Estos valores solo se usan si ese archivo no se puede leer.
 let CAT = { aretes: "Aretes", sets: "Set de collar y aretes", collares: "Collares y pulseras" };
-const MATERIAL = { oro: "Oro", plata: "Plata" };
+const MATERIAL = { rodio: "Rodio", plata: "Plata", oro: "Baño en oro" };
 let TIPOS = [
   { slug: "aretes", nombre: "Aretes" }, { slug: "sets", nombre: "Sets" }, { slug: "collares", nombre: "Collares y pulseras" }
 ];
@@ -110,9 +110,8 @@ function abrir(p) {
   $("lb-n").textContent = p.agotado
     ? "Esta pieza está agotada por ahora. Escríbenos y te avisamos cuando vuelva."
     : "Escríbenos y te confirmamos precio y disponibilidad de esta pieza.";
-  $("lb-mat").textContent = p.premium
-    ? "Línea Premium" + (MATERIAL[p.material] ? " · " + MATERIAL[p.material] : "")
-    : "Baño de rodio con acabado en espejo";
+  $("lb-mat").textContent = (p.premium ? "Línea Premium" + (p.material ? " · " : "") : "") +
+    ({ rodio: "Baño de rodio con acabado en espejo", plata: "Plata", oro: "Baño en oro" }[p.material] || "");
   $("lb-wa").href = waLink(`${MSG}\nPieza: ${p.nombre}`);
   const lc = $("lb-cot");
   if (p.agotado || !Carrito.activo()) { lc.hidden = true; delete lc.dataset.n; }
@@ -382,13 +381,15 @@ const Catalogo = {
   todos: [],
   para: "mujer",
   tipo: "todo",
+  material: "todo",
   pagina: 1
 };
 // «Unisex» aparece en los dos catálogos; si una pieza no dice para quién, es de Mujer.
 const paraDe = p => (p.para === "hombre" || p.para === "unisex" ? p.para : "mujer");
 // La línea Premium reúne todas las piezas de oro y plata; además salen en Mujer u Hombre con su insignia.
 const enLinea = (p, linea) => linea === "premium" ? !!p.premium : (paraDe(p) === linea || paraDe(p) === "unisex");
-const etiquetaPremium = p => "Premium" + (MATERIAL[p.material] ? " · " + MATERIAL[p.material] : "");
+const etiquetaPremium = p => "Premium" + (p.material && p.material !== "rodio" ? " · " + MATERIAL[p.material] : "");
+const subtitulo = p => [CAT[p.tipo], MATERIAL[p.material]].filter(Boolean).join(" · ");
 
 function itemCatalogo(p) {
   const li = document.createElement("li");
@@ -396,7 +397,7 @@ function itemCatalogo(p) {
   li.dataset.c = p.tipo;
   li.innerHTML = `<button type="button" class="open" aria-label="Ver ${esc(p.nombre)}${p.agotado ? ", agotado" : ""}">
     <div class="tarjeta">${p.agotado ? '<span class="badge">Agotado</span>' : ""}${p.premium ? `<span class="badge-prem${p.material === "plata" ? " plata" : ""}">${esc(etiquetaPremium(p))}</span>` : ""}${ph(p.foto, p.nombre + ", JOHA", 700, true)}${(p.fotos || []).length > 1 ? `<span class="mas-fotos">${p.fotos.length} fotos</span>` : ""}</div>
-    <h3>${esc(p.nombre)}</h3><span class="cat">${esc(CAT[p.tipo] || "")}</span></button>`;
+    <h3>${esc(p.nombre)}</h3><span class="cat">${esc(subtitulo(p))}</span></button>`;
   li.querySelector(".open").addEventListener("click", () => abrir(p));
   if (!p.agotado) {
     const cot = document.createElement("div");
@@ -441,29 +442,30 @@ function vecina(paso, ciclico) {
   return LINEAS[k].slug;
 }
 
-/* filtros: «Todo» + los tipos de la línea elegida (en Premium: Oro y Plata) */
-function pintarFiltros() {
-  const box = document.querySelector(".filters");
-  const deLinea = Catalogo.todos.filter(p => enLinea(p, Catalogo.para));
-  const premium = Catalogo.para === "premium";
-  const opciones = premium
-    ? ["oro", "plata"].filter(m => deLinea.some(p => p.material === m)).map(m => ({ slug: m, nombre: MATERIAL[m] }))
-    : TIPOS.filter(t => deLinea.some(p => p.tipo === t.slug));
-  if (Catalogo.tipo !== "todo" && !opciones.some(o => o.slug === Catalogo.tipo)) Catalogo.tipo = "todo";
-  box.setAttribute("aria-label", premium ? "Filtrar por material" : "Filtrar por tipo");
-  box.innerHTML = `<button type="button" data-f="todo" aria-pressed="${Catalogo.tipo === "todo"}">Todo</button>` +
-    opciones.map(o => `<button type="button" data-f="${esc(o.slug)}" aria-pressed="${Catalogo.tipo === o.slug}">${esc(o.nombre)}</button>`).join("");
+/* filtros: tipo (Aretes, Cadenas…) y material (Rodio, Plata, Baño en oro), según la línea elegida */
+function botonesFiltro(box, opciones, actual, alElegir) {
+  box.innerHTML = `<button type="button" data-f="todo" aria-pressed="${actual === "todo"}">${box.dataset.todo || "Todo"}</button>` +
+    opciones.map(o => `<button type="button" data-f="${esc(o.slug)}" aria-pressed="${actual === o.slug}">${esc(o.nombre)}</button>`).join("");
   box.hidden = opciones.length < 2;
   box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    Catalogo.tipo = b.dataset.f; Catalogo.pagina = 1;
     box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    pintarCatalogo();
+    alElegir(b.dataset.f);
   }));
+}
+function pintarFiltros() {
+  const deLinea = Catalogo.todos.filter(p => enLinea(p, Catalogo.para));
+  const tipos = TIPOS.filter(t => deLinea.some(p => p.tipo === t.slug));
+  const mats = ["rodio", "plata", "oro"].filter(m => deLinea.some(p => p.material === m)).map(m => ({ slug: m, nombre: MATERIAL[m] }));
+  if (Catalogo.tipo !== "todo" && !tipos.some(o => o.slug === Catalogo.tipo)) Catalogo.tipo = "todo";
+  if (Catalogo.material !== "todo" && !mats.some(o => o.slug === Catalogo.material)) Catalogo.material = "todo";
+  botonesFiltro(document.querySelector(".filters"), tipos, Catalogo.tipo, v => { Catalogo.tipo = v; Catalogo.pagina = 1; pintarCatalogo(); });
+  botonesFiltro($("filtro-mat"), mats, Catalogo.material, v => { Catalogo.material = v; Catalogo.pagina = 1; pintarCatalogo(); });
 }
 
 function visibles() {
-  const clave = Catalogo.para === "premium" ? "material" : "tipo";
-  return Catalogo.todos.filter(p => enLinea(p, Catalogo.para) && (Catalogo.tipo === "todo" || p[clave] === Catalogo.tipo));
+  return Catalogo.todos.filter(p => enLinea(p, Catalogo.para) &&
+    (Catalogo.tipo === "todo" || p.tipo === Catalogo.tipo) &&
+    (Catalogo.material === "todo" || p.material === Catalogo.material));
 }
 
 function pintarCatalogo(direccion) {
@@ -522,7 +524,7 @@ function irAPagina(n) {
 function cambiarLinea(linea) {
   if (linea === Catalogo.para || !LINEAS.some(l => l.slug === linea)) return;
   const dir = LINEAS.findIndex(l => l.slug === linea) > LINEAS.findIndex(l => l.slug === Catalogo.para) ? 1 : -1;
-  Catalogo.para = linea; Catalogo.pagina = 1; Catalogo.tipo = "todo";
+  Catalogo.para = linea; Catalogo.pagina = 1; Catalogo.tipo = "todo"; Catalogo.material = "todo";
   aplicarLinea(linea);
   pintarRuleta(null, null, linea);
   marcarLinea();
@@ -550,8 +552,8 @@ function gestoLineas() {
 }
 
 /* colores de toda la página según la línea */
-const FRASES = { mujer: null, hombre: "Accesorios para él, con carácter y acabado en espejo.", premium: "Joyas en oro y plata para los momentos que perduran." };
-const RODIO = { base: null, premium: "Línea Premium: piezas en oro y plata." };
+const FRASES = { mujer: null, hombre: "Accesorios para él, con carácter y acabado en espejo.", premium: "Joyas en plata y baño en oro para los momentos que perduran." };
+const RODIO = { base: null, premium: "Línea Premium: plata y baño en oro." };
 const COLOR_BARRA = { mujer: "#2a141b", hombre: "#0e0d0c", premium: "#0b0f17" };
 function aplicarLinea(linea) {
   const root = document.documentElement;
@@ -658,12 +660,73 @@ function aplicarAjustes(a) {
   });
 }
 
+/* ---------- temporada (Navidad y Fin de año) ---------- */
+function temporadaActiva(tp) {
+  if (!tp || tp.activa !== true) return false;
+  const hoy = new Date();
+  const d = tp.desde ? new Date(tp.desde + "T00:00:00") : null;
+  const h = tp.hasta ? new Date(tp.hasta + "T23:59:59") : null;
+  if (d && !isNaN(d) && hoy < d) return false;
+  if (h && !isNaN(h) && hoy > h) return false;
+  return true;
+}
+function aplicarTemporada(tp, productos) {
+  if (!temporadaActiva(tp)) return false;
+  document.documentElement.dataset.temporada = tp.tema || "navidad";
+  const txt = s => typeof s === "string" && s.trim();
+  // franja superior
+  if (txt(tp.franja_texto)) {
+    $("franja-txt").textContent = tp.franja_texto;
+    const b = $("franja-btn");
+    if (txt(tp.franja_boton)) b.textContent = tp.franja_boton; else b.remove();
+    $("franja").hidden = false;
+  }
+  if (txt(tp.etiqueta)) { $("temp-tag").textContent = tp.etiqueta; $("temp-tag").hidden = false; }
+  // regalos sugeridos (piezas marcadas «regalo» que no estén agotadas)
+  const regalos = productos.filter(p => p.regalo && !p.agotado).slice(0, 8);
+  if (regalos.length) {
+    $("regalos-t").textContent = tp.regalos_titulo || "Regalos que brillan";
+    $("regalos-frase").textContent = tp.regalos_frase || "";
+    $("regalos-txt").textContent = tp.regalos_texto || "";
+    regalos.forEach(p => $("regalos-grid").appendChild(itemCatalogo(p)));
+    $("regalos").hidden = false;
+  } else if ($("franja-btn").isConnected) {
+    $("franja-btn").href = "#catalogo";
+  }
+  // destellos que caen en la portada
+  if (tp.destellos !== false && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const capa = document.createElement("div");
+    capa.className = "destellos"; capa.setAttribute("aria-hidden", "true");
+    const hero = $("hero"), alto = hero.offsetHeight || 700;
+    const n = innerWidth < 620 ? 14 : 26;
+    for (let k = 0; k < n; k++) {
+      const i = document.createElement("i");
+      const punto = Math.random() < .35;
+      if (punto) i.className = "punto";
+      const tam = punto ? 3 + Math.random() * 3 : 7 + Math.random() * 9;
+      i.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--t:${tam.toFixed(1)}px;--d:${(9 + Math.random() * 9).toFixed(1)}s;` +
+        `--r:${(-Math.random() * 18).toFixed(1)}s;--o:${(punto ? .5 : .75) * (.6 + Math.random() * .4)};--dx:${(Math.random() * 80 - 40).toFixed(0)}px;--h:${alto}px`;
+      capa.appendChild(i);
+    }
+    hero.prepend(capa);
+  }
+  return true;
+}
+
 /* ---------- ventana de bienvenida ---------- */
-function aplicarPromo(pr, ajustesViejos) {
+function aplicarPromo(pr, ajustesViejos, tp) {
   // compatibilidad con la versión anterior (promo dentro de ajustes)
   if (!pr || typeof pr !== "object") pr = {
     activa: ajustesViejos.promo_activa, titulo: ajustesViejos.promo_titulo, texto: ajustesViejos.promo_texto
   };
+  // en temporada, la ventana usa los textos de temporada
+  if (tp && temporadaActiva(tp) && tp.ventana_activa !== false && tp.ventana_titulo) {
+    pr = Object.assign({}, pr, {
+      activa: true, hasta: "", titulo: tp.ventana_titulo, frase: tp.ventana_frase || "", texto: tp.ventana_texto || pr.texto,
+      mensaje_whatsapp: tp.ventana_mensaje || pr.mensaje_whatsapp, imagen: ""
+    });
+    $("promo-box").classList.add("temporada");
+  }
   if (pr.activa === false) return;
   if (pr.hasta) {
     const fin = new Date(pr.hasta + "T23:59:59");
@@ -732,14 +795,15 @@ function aplicarTextos(t) {
 /* ---------- arranque ---------- */
 (async () => {
   document.querySelectorAll(".wa").forEach(el => el.href = waLink(el.dataset.msg));
-  const [datos, ajustes, textos, portada, promo, tipos, stock] = await Promise.all([
+  const [datos, ajustes, textos, portada, promo, tipos, stock, temporada] = await Promise.all([
     cargar("data/productos.json", { productos: [] }),
     cargar("data/ajustes.json", {}),
     cargar("data/textos.json", {}),
     cargar("data/portada.json", {}),
     cargar("data/promo.json", null),
     cargar("data/tipos.json", null),
-    sinExistencias()
+    sinExistencias(),
+    cargar("data/temporada.json", null)
   ]);
   if (tipos && Array.isArray(tipos.tipos) && tipos.tipos.length) {
     TIPOS = tipos.tipos.filter(t => t && t.slug && t.nombre);
@@ -754,7 +818,8 @@ function aplicarTextos(t) {
   // el inventario del panel marca «Agotado» las piezas que llegaron a cero
   productos.forEach(p => { if (stock.has(p.id)) p.agotado = true; });
   aplicarAjustes(ajustes || {});
-  aplicarPromo(promo, ajustes || {});
+  aplicarPromo(promo, ajustes || {}, temporada);
+  aplicarTemporada(temporada, productos);
   iniciarCatalogo(productos);
   Carrito.iniciar(productos, (ajustes || {}).carrito_activo);
   pintarRuleta(productos, (portada || {}).ruleta, Catalogo.para);

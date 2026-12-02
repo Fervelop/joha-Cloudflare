@@ -1,0 +1,407 @@
+/* Carga rápida de productos (Gestión JOHA).
+   - Varias fotos a la vez y/o importación desde Excel (.xlsx) o CSV.
+   - Cada pieza se completa en una tabla; hay valores comunes para todo el lote.
+   - «Publicar todo» crea todas las fichas y fotos en UN solo commit de GitHub
+     (una sola publicación en Cloudflare) y luego registra su inventario. */
+(function () {
+  "use strict";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const slugify = s => norm(s).replace(/ñ/g, "n").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const PARA = [["mujer", "Mujer"], ["hombre", "Hombre"], ["unisex", "Unisex"]];
+  const MAT = [["rodio", "Rodio"], ["plata", "Plata"], ["oro", "Baño en oro"]];
+  const MAX_LADO = 1600, MAX_FILAS = 60;
+
+  let C = null;           // contexto de gestion.js
+  let filas = [];         // { id, archivo, base, foto(File|null), url, nombre, tipo, para, material, stock, costo, precio, minimo, destacado, regalo, error }
+  let lote = { tipo: "", para: "mujer", material: "rodio", stock: "", costo: "", precio: "", minimo: "", regalo: false };
+  let seq = 0, ocupado = false;
+
+  /* ---------- utilidades de datos ---------- */
+  const tipos = () => Object.entries(C.E.tipos).map(([slug, nombre]) => [slug, nombre]);
+  function buscarOpcion(valor, opciones) {
+    const v = norm(valor);
+    if (!v) return "";
+    const o = opciones.find(([slug, nombre]) => norm(slug) === v || norm(nombre) === v) ||
+      opciones.find(([slug, nombre]) => norm(nombre).startsWith(v) || v.startsWith(norm(nombre)));
+    return o ? o[0] : "";
+  }
+  const siNo = v => ["si", "sí", "x", "1", "true", "verdadero", "yes"].includes(norm(v));
+  const numero = v => { const s = String(v == null ? "" : v).replace(/[$\s.]/g, "").replace(",", "."); return s === "" ? "" : (Number.isFinite(+s) && +s >= 0 ? String(Math.round(+s)) : "x"); };
+  const baseArchivo = n => norm(String(n || "").replace(/\.[^.]+$/, "")).replace(/[^a-z0-9]+/g, "");
+  function nombreSugerido(archivo) {
+    const b = String(archivo || "").replace(/\.[^.]+$/, "");
+    if (/^(whatsapp|img|image|imagen|dsc|photo|foto|pxl|screenshot|captura)[\s_-]?/i.test(b) || /^\d+$/.test(b)) return "";
+    const t = b.replace(/[_-]+/g, " ").replace(/\s+/g, " ").replace(/\bjoha\b/ig, "").trim();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : "";
+  }
+  function nuevaFila(datos) {
+    return Object.assign({ id: ++seq, archivo: "", base: "", foto: null, url: "", nombre: "", tipo: lote.tipo, para: lote.para, material: lote.material,
+      stock: lote.stock, costo: lote.costo, precio: lote.precio, minimo: lote.minimo, destacado: false, regalo: lote.regalo, error: "" }, datos);
+  }
+
+  /* ---------- fotos ---------- */
+  function agregarFotos(lista) {
+    const archivos = [...lista].filter(f => f && f.type !== undefined);
+    let nuevas = 0, malas = [];
+    for (const f of archivos) {
+      if (!/^image\/(jpeg|png|webp)$/i.test(f.type)) { malas.push(f.name); continue; }
+      const base = baseArchivo(f.name);
+      // si una fila del Excel espera esta foto, se la asigna
+      let fila = filas.find(r => !r.foto && r.base && r.base === base);
+      if (!fila) {
+        if (filas.length >= MAX_FILAS) { C.toast(`Máximo ${MAX_FILAS} productos por carga.`, true); break; }
+        fila = nuevaFila({ nombre: nombreSugerido(f.name) });
+        filas.push(fila); nuevas++;
+      }
+      if (fila.url) URL.revokeObjectURL(fila.url);
+      fila.foto = f; fila.archivo = f.name; fila.base = base; fila.url = URL.createObjectURL(f);
+    }
+    if (malas.length) C.toast(`No se pueden usar: ${malas.slice(0, 3).join(", ")}${malas.length > 3 ? "…" : ""}. Usa JPG, PNG o WebP (las HEIC del iPhone, expórtalas como JPG).`, true);
+    pintar();
+    if (nuevas) C.toast(`${nuevas} ${nuevas === 1 ? "foto agregada" : "fotos agregadas"}.`);
+  }
+  async function optimizar(file) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, MAX_LADO / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close && bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, "image/webp", 0.86));
+    if (!blob) throw new Error("No se pudo procesar la foto " + file.name);
+    return blob;
+  }
+  const aBase64 = blob => new Promise((ok, mal) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(",")[1]);
+    r.onerror = () => mal(new Error("No se pudo leer la foto."));
+    r.readAsDataURL(blob);
+  });
+
+  /* ---------- Excel (.xlsx) y CSV, sin librerías externas ---------- */
+  async function leerZip(buf) {
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    let fin = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+    if (fin < 0) throw new Error("El archivo no es un Excel válido.");
+    const total = dv.getUint16(fin + 10, true);
+    let p = dv.getUint32(fin + 16, true);
+    const archivos = {};
+    const dec = new TextDecoder();
+    for (let k = 0; k < total; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const metodo = dv.getUint16(p + 10, true), comp = dv.getUint32(p + 20, true);
+      const ln = dv.getUint16(p + 28, true), le = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true);
+      const local = dv.getUint32(p + 42, true);
+      const nombre = dec.decode(u8.subarray(p + 46, p + 46 + ln));
+      archivos[nombre] = { metodo, comp, local };
+      p += 46 + ln + le + lc;
+    }
+    return async nombre => {
+      const a = archivos[nombre];
+      if (!a) return null;
+      const ini = a.local + 30 + dv.getUint16(a.local + 26, true) + dv.getUint16(a.local + 28, true);
+      const datos = u8.slice(ini, ini + a.comp);
+      if (a.metodo === 0) return dec.decode(datos);
+      const s = new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(s).text();
+    };
+  }
+  const colNum = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
+  async function leerXlsx(buf) {
+    const leer = await leerZip(buf);
+    const xml = s => new DOMParser().parseFromString(s, "application/xml");
+    const compartidos = [];
+    const ss = await leer("xl/sharedStrings.xml");
+    if (ss) xml(ss).querySelectorAll("si").forEach(si => compartidos.push([...si.querySelectorAll("t")].map(t => t.textContent).join("")));
+    // primera hoja del libro
+    let ruta = "xl/worksheets/sheet1.xml";
+    try {
+      const wb = xml(await leer("xl/workbook.xml")), rels = xml(await leer("xl/_rels/workbook.xml.rels"));
+      const rid = wb.querySelector("sheet").getAttribute("r:id") || wb.querySelector("sheet").getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+      const t = [...rels.querySelectorAll("Relationship")].find(r => r.getAttribute("Id") === rid);
+      if (t) ruta = "xl/" + t.getAttribute("Target").replace(/^\/?xl\//, "");
+    } catch (e) {}
+    const hoja = await leer(ruta);
+    if (!hoja) throw new Error("No se encontró la hoja de productos.");
+    const tabla = [];
+    xml(hoja).querySelectorAll("sheetData > row").forEach(row => {
+      const fila = [];
+      row.querySelectorAll("c").forEach(c => {
+        const t = c.getAttribute("t"), v = c.querySelector("v");
+        let val = "";
+        if (t === "s" && v) val = compartidos[+v.textContent] || "";
+        else if (t === "inlineStr") val = [...c.querySelectorAll("t")].map(x => x.textContent).join("");
+        else if (t === "b" && v) val = v.textContent === "1" ? "si" : "";
+        else if (v) val = v.textContent;
+        fila[colNum(c.getAttribute("r") || "A")] = val;
+      });
+      tabla.push(fila);
+    });
+    return tabla;
+  }
+  function leerCsv(texto) {
+    const sep = (texto.split("\n")[0].match(/;/g) || []).length > (texto.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+    const filas = []; let fila = [], campo = "", comillas = false;
+    for (let i = 0; i < texto.length; i++) {
+      const ch = texto[i];
+      if (comillas) { if (ch === '"' && texto[i + 1] === '"') { campo += '"'; i++; } else if (ch === '"') comillas = false; else campo += ch; }
+      else if (ch === '"') comillas = true;
+      else if (ch === sep) { fila.push(campo); campo = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && texto[i + 1] === "\n") i++; fila.push(campo); filas.push(fila); fila = []; campo = ""; }
+      else campo += ch;
+    }
+    if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+    return filas;
+  }
+  const COLS = {
+    nombre: ["nombre", "producto", "pieza"], foto: ["foto", "archivo", "imagen", "archivo de foto", "foto (nombre del archivo)"],
+    tipo: ["tipo"], para: ["para", "para quien", "linea"], material: ["material"], stock: ["stock", "cantidad", "unidades", "existencias"],
+    costo: ["costo", "costo unitario"], precio: ["precio", "precio de venta"], minimo: ["minimo", "stock minimo"],
+    destacado: ["portada", "en portada", "destacado"], regalo: ["regalo", "regalo de temporada"]
+  };
+  async function importarArchivo(file) {
+    let tabla;
+    try {
+      tabla = /\.csv$/i.test(file.name) ? leerCsv(await file.text()) : await leerXlsx(await file.arrayBuffer());
+    } catch (e) { return C.toast(e.message || "No se pudo leer el archivo.", true); }
+    const iCab = tabla.findIndex(r => r && r.some(v => COLS.nombre.includes(norm(v))));
+    if (iCab < 0) return C.toast("No encontré la columna «Nombre». Usa la plantilla.", true);
+    const cab = tabla[iCab].map(norm), col = {};
+    Object.entries(COLS).forEach(([k, alias]) => { const i = cab.findIndex(h => alias.includes(h)); if (i >= 0) col[k] = i; });
+    const get = (r, k) => (col[k] === undefined ? "" : String(r[col[k]] == null ? "" : r[col[k]]).trim());
+    let n = 0;
+    for (const r of tabla.slice(iCab + 1)) {
+      if (!r || !get(r, "nombre")) continue;
+      if (filas.length >= MAX_FILAS) { C.toast(`Máximo ${MAX_FILAS} productos por carga.`, true); break; }
+      const archivo = get(r, "foto");
+      filas.push(nuevaFila({
+        nombre: get(r, "nombre").slice(0, 60), archivo, base: archivo ? baseArchivo(archivo) : "",
+        tipo: buscarOpcion(get(r, "tipo"), tipos()) || lote.tipo,
+        para: buscarOpcion(get(r, "para"), PARA) || lote.para,
+        material: buscarOpcion(get(r, "material"), MAT) || lote.material,
+        stock: col.stock !== undefined ? numero(get(r, "stock")) : lote.stock,
+        costo: col.costo !== undefined ? numero(get(r, "costo")) : lote.costo,
+        precio: col.precio !== undefined ? numero(get(r, "precio")) : lote.precio,
+        minimo: col.minimo !== undefined ? numero(get(r, "minimo")) : lote.minimo,
+        destacado: siNo(get(r, "destacado")), regalo: col.regalo !== undefined ? siNo(get(r, "regalo")) : lote.regalo
+      }));
+      n++;
+    }
+    pintar();
+    C.toast(n ? `${n} productos importados. Ahora agrega sus fotos: se asignan solas por el nombre del archivo.` : "El archivo no tiene productos.", !n);
+  }
+
+  /* ---------- validación ---------- */
+  function validar() {
+    const tiposOk = new Set(Object.keys(C.E.tipos));
+    let ok = true;
+    filas.forEach(r => {
+      const e = [];
+      if (!r.foto) e.push(r.archivo ? `falta la foto «${r.archivo}»` : "falta la foto");
+      if (r.nombre.trim().length < 2) e.push("escribe el nombre");
+      if (!tiposOk.has(r.tipo)) e.push("elige el tipo");
+      ["stock", "costo", "precio", "minimo"].forEach(k => { if (r[k] === "x") e.push(`${k} no es un número`); });
+      r.error = e.join(" · ");
+      if (e.length) ok = false;
+    });
+    return ok;
+  }
+
+  /* ---------- vista ---------- */
+  const sel = (campo, valor, opciones, vacio, id) =>
+    `<select data-c="${campo}"${id ? ` data-id="${id}"` : ""} aria-label="${campo}">${vacio ? `<option value="">${vacio}</option>` : ""}${opciones.map(([v, t]) => `<option value="${esc(v)}"${v === valor ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+  const inp = (campo, valor, id, extra) => `<input data-c="${campo}"${id ? ` data-id="${id}"` : ""} value="${esc(valor === "x" ? "" : valor)}" ${extra || ""} aria-label="${campo}">`;
+  const numAttr = 'type="number" inputmode="numeric" min="0" step="1"';
+
+  function pintar() {
+    const v = C.vista;
+    const hechas = filas.filter(r => r.foto && r.nombre.trim().length > 1 && r.tipo).length;
+    v.innerHTML = `
+      <div class="cab"><div><h1>Carga rápida</h1>
+        <p>Sube varias piezas de una vez: arrastra las fotos o importa un Excel, completa la tabla y publica todo junto. Se crean las fichas, las fotos optimizadas y su inventario en una sola publicación.</p></div>
+        <a class="btn-sec" href="/admin/gestion/plantilla-productos.xlsx" download>Descargar plantilla de Excel</a></div>
+
+      <section class="carga-lote" aria-labelledby="lote-t">
+        <h2 id="lote-t">Valores para todo el lote</h2>
+        <p class="carga-ayuda">Se usan para las piezas nuevas. «Aplicar a todas» los copia también a las que ya están en la tabla.</p>
+        <div class="lote-campos">
+          <label>Tipo ${sel("tipo", lote.tipo, tipos(), "Elegir…")}</label>
+          <label>Para quién ${sel("para", lote.para, PARA)}</label>
+          <label>Material ${sel("material", lote.material, MAT)}</label>
+          <label>Stock ${inp("stock", lote.stock, "", numAttr)}</label>
+          <label>Costo ${inp("costo", lote.costo, "", numAttr)}</label>
+          <label>Precio ${inp("precio", lote.precio, "", numAttr)}</label>
+          <label>Mínimo ${inp("minimo", lote.minimo, "", numAttr)}</label>
+          <label class="chk"><input type="checkbox" data-c="regalo"${lote.regalo ? " checked" : ""}> Regalo de temporada</label>
+        </div>
+        <button type="button" class="btn-sec" id="lote-aplicar"${filas.length ? "" : " disabled"}>Aplicar a todas</button>
+      </section>
+
+      <label class="dropzone" id="drop">
+        <input type="file" id="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+        <span class="dz-t">Arrastra aquí las fotos o toca para elegirlas</span>
+        <span class="dz-s">JPG, PNG o WebP · se reducen y optimizan solas · hasta ${MAX_FILAS} por carga</span>
+      </label>
+      <div class="carga-acc">
+        <label class="btn-sec">Importar Excel o CSV<input type="file" id="excel" accept=".xlsx,.csv" hidden></label>
+        ${filas.length ? `<button type="button" class="btn-sec peligro-t" id="vaciar">Vaciar tabla</button>` : ""}
+      </div>
+
+      ${filas.length ? `
+      <div class="tabla-caja carga-tabla"><table>
+        <thead><tr><th>Foto</th><th>Nombre</th><th>Tipo</th><th>Para</th><th>Material</th><th class="num">Stock</th><th class="num">Costo</th><th class="num">Precio</th><th class="num">Mín.</th><th>Portada</th><th>Regalo</th><th></th></tr></thead>
+        <tbody>${filas.map(r => `
+          <tr data-fila="${r.id}" class="${r.error ? "con-error" : ""}">
+            <td>${r.url ? `<img class="mini-foto" src="${r.url}" alt="">` : `<label class="falta-foto">Elegir<input type="file" accept="image/jpeg,image/png,image/webp" data-foto="${r.id}" hidden></label>`}
+              ${r.archivo ? `<div class="archivo" title="${esc(r.archivo)}">${esc(r.archivo)}</div>` : ""}</td>
+            <td>${inp("nombre", r.nombre, r.id, 'maxlength="60" placeholder="Nombre de la pieza"')}${r.error ? `<div class="fila-error">${esc(r.error)}</div>` : ""}</td>
+            <td>${sel("tipo", r.tipo, tipos(), "Elegir…", r.id)}</td>
+            <td>${sel("para", r.para, PARA, "", r.id)}</td>
+            <td>${sel("material", r.material, MAT, "", r.id)}</td>
+            <td class="num">${inp("stock", r.stock, r.id, numAttr)}</td>
+            <td class="num">${inp("costo", r.costo, r.id, numAttr)}</td>
+            <td class="num">${inp("precio", r.precio, r.id, numAttr)}</td>
+            <td class="num">${inp("minimo", r.minimo, r.id, numAttr)}</td>
+            <td class="ctr"><input type="checkbox" data-c="destacado" data-id="${r.id}"${r.destacado ? " checked" : ""} aria-label="Mostrar en la portada"></td>
+            <td class="ctr"><input type="checkbox" data-c="regalo" data-id="${r.id}"${r.regalo ? " checked" : ""} aria-label="Regalo de temporada"></td>
+            <td><button type="button" class="btn-min peligro" data-quitar="${r.id}" aria-label="Quitar fila">Quitar</button></td>
+          </tr>`).join("")}</tbody></table></div>
+      <div class="carga-pie">
+        <p id="carga-estado" aria-live="polite">${hechas} de ${filas.length} ${filas.length === 1 ? "pieza lista" : "piezas listas"}. Si dejas el stock vacío, la pieza no entra al inventario.</p>
+        <button type="button" class="btn-pri" id="publicar">Publicar ${filas.length} ${filas.length === 1 ? "producto" : "productos"}</button>
+      </div>` : `<p class="vacio">Aún no hay piezas en la tabla.</p>`}`;
+    enlazar();
+  }
+
+  function enlazar() {
+    const v = C.vista;
+    const drop = v.querySelector("#drop");
+    ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("sobre"); }));
+    ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("sobre"); }));
+    drop.addEventListener("drop", e => agregarFotos(e.dataTransfer.files));
+    v.querySelector("#fotos").addEventListener("change", e => { agregarFotos(e.target.files); });
+    v.querySelector("#excel").addEventListener("change", e => { if (e.target.files[0]) importarArchivo(e.target.files[0]); });
+    const vac = v.querySelector("#vaciar");
+    if (vac) vac.addEventListener("click", () => { if (confirm("¿Vaciar la tabla? Se pierde lo que no hayas publicado.")) { filas.forEach(r => r.url && URL.revokeObjectURL(r.url)); filas = []; pintar(); } });
+    v.querySelector("#lote-aplicar").addEventListener("click", () => {
+      filas.forEach(r => Object.keys(lote).forEach(k => { if (lote[k] !== "" || k === "regalo") r[k] = lote[k]; }));
+      pintar(); C.toast("Valores aplicados a todas las piezas.");
+    });
+    // cambios en el lote
+    v.querySelectorAll(".carga-lote [data-c]").forEach(el => el.addEventListener("change", () => {
+      lote[el.dataset.c] = el.type === "checkbox" ? el.checked : (el.type === "number" ? numero(el.value) : el.value);
+    }));
+    // cambios en la tabla (sin volver a pintar para no perder el foco)
+    v.querySelectorAll("tbody [data-c]").forEach(el => el.addEventListener(el.tagName === "INPUT" && el.type !== "checkbox" ? "input" : "change", () => {
+      const r = filas.find(x => x.id === +el.dataset.id);
+      if (!r) return;
+      r[el.dataset.c] = el.type === "checkbox" ? el.checked : (el.type === "number" ? numero(el.value) : el.value);
+      const estado = v.querySelector("#carga-estado");
+      const listas = filas.filter(x => x.foto && x.nombre.trim().length > 1 && x.tipo).length;
+      if (estado) estado.firstChild.textContent = `${listas} de ${filas.length} ${filas.length === 1 ? "pieza lista" : "piezas listas"}. Si dejas el stock vacío, la pieza no entra al inventario.`;
+    }));
+    v.querySelectorAll("[data-quitar]").forEach(b => b.addEventListener("click", () => {
+      const i = filas.findIndex(x => x.id === +b.dataset.quitar);
+      if (i >= 0) { if (filas[i].url) URL.revokeObjectURL(filas[i].url); filas.splice(i, 1); pintar(); }
+    }));
+    v.querySelectorAll("[data-foto]").forEach(inpF => inpF.addEventListener("change", () => {
+      const r = filas.find(x => x.id === +inpF.dataset.foto), f = inpF.files[0];
+      if (!r || !f) return;
+      if (!/^image\/(jpeg|png|webp)$/i.test(f.type)) return C.toast("Usa JPG, PNG o WebP.", true);
+      r.foto = f; r.url = URL.createObjectURL(f); if (!r.archivo) r.archivo = f.name; pintar();
+    }));
+    const pub = v.querySelector("#publicar");
+    if (pub) pub.addEventListener("click", publicar);
+  }
+
+  /* ---------- publicar: un solo commit en GitHub ---------- */
+  async function gh(ruta, opciones) {
+    const r = await fetch("https://api.github.com/repos/" + C.E.datos.repo + ruta, Object.assign({}, opciones, {
+      headers: Object.assign({ Authorization: "Bearer " + C.token(), Accept: "application/vnd.github+json" }, opciones && opciones.body ? { "Content-Type": "application/json" } : {})
+    }));
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.message || ("GitHub respondió " + r.status)), { status: r.status });
+    return d;
+  }
+  async function publicar() {
+    if (ocupado) return;
+    if (!validar()) { pintar(); C.toast("Revisa las filas marcadas en rojo.", true); return; }
+    if (!confirm(`¿Publicar ${filas.length} ${filas.length === 1 ? "producto" : "productos"}? Aparecerán en la página en uno o dos minutos.`)) return;
+    ocupado = true;
+    let publicado = false;
+    const btn = C.vista.querySelector("#publicar"), estado = C.vista.querySelector("#carga-estado");
+    const paso = t => { estado.textContent = t; };
+    btn.disabled = true;
+    try {
+      paso("Revisando el catálogo…");
+      let existentes = new Set();
+      try { existentes = new Set((await gh("/contents/content/productos?ref=main")).map(f => f.name.replace(/\.json$/, ""))); } catch (e) { if (e.status !== 404) throw e; }
+      const usados = new Set(existentes);
+      filas.forEach(r => {
+        let s = slugify(r.nombre) || "pieza", k = 2;
+        while (usados.has(s)) s = `${slugify(r.nombre) || "pieza"}-${k++}`;
+        usados.add(s); r.slug = s;
+      });
+
+      const arbol = [];
+      for (let i = 0; i < filas.length; i++) {
+        const r = filas[i];
+        paso(`Optimizando y subiendo fotos… ${i + 1} de ${filas.length}`);
+        const blob = await optimizar(r.foto);
+        const b = await gh("/git/blobs", { method: "POST", body: JSON.stringify({ content: await aBase64(blob), encoding: "base64" }) });
+        const foto = `/images/productos/${r.slug}.webp`;
+        arbol.push({ path: "public" + foto, mode: "100644", type: "blob", sha: b.sha });
+        const ficha = { nombre: r.nombre.trim(), tipo: r.tipo, para: r.para, material: r.material, image: foto, galeria: [],
+          agotado: false, destacado: !!r.destacado, regalo: !!r.regalo, orden: 100 };
+        arbol.push({ path: `content/productos/${r.slug}.json`, mode: "100644", type: "blob", content: JSON.stringify(ficha, null, 2) + "\n" });
+      }
+
+      paso("Publicando…");
+      for (let intento = 0; intento < 2; intento++) {
+        const ref = await gh("/git/ref/heads/main");
+        const base = await gh("/git/commits/" + ref.object.sha);
+        const tree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: base.tree.sha, tree: arbol }) });
+        const commit = await gh("/git/commits", { method: "POST", body: JSON.stringify({
+          message: `Carga rápida: ${filas.length} ${filas.length === 1 ? "producto" : "productos"}`, tree: tree.sha, parents: [ref.object.sha] }) });
+        try {
+          await gh("/git/refs/heads/main", { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
+          publicado = true;
+          break;
+        } catch (e) { if (intento || e.status !== 422) throw e; }   // alguien publicó en ese instante: se reintenta una vez
+      }
+
+      // inventario
+      const conStock = filas.filter(r => r.stock !== "" && r.stock !== "x");
+      for (let i = 0; i < conStock.length; i++) {
+        const r = conStock[i];
+        paso(`Registrando inventario… ${i + 1} de ${conStock.length}`);
+        await C.api("movimiento", { slug: r.slug, tipo: +r.stock > 0 ? "compra" : "ajuste", cant: r.stock, costo: r.costo, precio: r.precio, minimo: r.minimo, nota: "Carga rápida" });
+      }
+      const n = filas.length;
+      filas.forEach(r => r.url && URL.revokeObjectURL(r.url));
+      filas = [];
+      ocupado = false;
+      await C.cargar();
+      C.irA("carga");
+      C.toast(`Listo: ${n} ${n === 1 ? "producto publicado" : "productos publicados"}. Se verán en la página en uno o dos minutos.`);
+    } catch (e) {
+      ocupado = false;
+      btn.disabled = false;
+      if (publicado) {
+        // las piezas ya están publicadas; solo falló el inventario
+        filas.forEach(r => r.url && URL.revokeObjectURL(r.url));
+        filas = [];
+        await C.cargar().catch(() => {});
+        C.irA("inventario");
+        C.toast("Los productos se publicaron, pero no se pudo registrar todo su inventario. Complétalo en Inventario.", true);
+        return;
+      }
+      paso("No se publicó nada. " + (e.status === 401 || e.status === 403 ? "Tu sesión venció: vuelve a entrar al panel." : e.message));
+      C.toast("No se pudo publicar: " + e.message, true);
+    }
+  }
+
+  window.JohaCarga = { vista(ctx) { C = ctx; pintar(); }, pendientes: () => filas.length };
+})();
