@@ -227,7 +227,7 @@ collections:
               - { name: giro, label: "¿Dónde cuelga el dije? (% desde arriba)", widget: number, value_type: float, min: 0, max: 90, required: false, hint: "Para que el dije se balancee al pasar el mouse mientras la cadena queda quieta: altura del punto donde el dije se une a la cadena, en % de la foto (ej.: 30). Déjalo vacío para que se mueva la joya completa." }
               - { name: ancho, label: "Ancho del enganche (% de la foto)", widget: number, value_type: float, min: 4, max: 40, required: false, hint: "Opcional. Ancho de la argolla que une el dije con la cadena (por defecto 14)." }
               - { name: pieza, label: "Pieza del catálogo (opcional)", widget: relation, collection: productos, value_field: "{{slug}}", search_fields: ["nombre"], display_fields: ["nombre"], required: false, hint: "Si la eliges, la tarjeta de la derecha muestra esa pieza mientras esta joya está en pantalla." }
-          - { name: segundos_joyas, label: "Segundos por joya", widget: number, value_type: int, min: 3, max: 12, default: 5, required: false }
+          - { name: segundos_joyas, label: "Segundos por joya", widget: number, value_type: int, min: 4, max: 20, default: 10, required: false }
           - { name: tarjeta_titulo, label: "Etiqueta de la tarjeta de pieza (opcional)", widget: string, required: false, hint: "Por defecto: «Pieza destacada», «Nuevo» o «Línea Premium» según la pieza." }
           - name: datos
             label: "Datos de abajo a la derecha"
