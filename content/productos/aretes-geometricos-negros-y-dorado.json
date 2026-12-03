@@ -1,0 +1,13 @@
+{
+  "nombre": "ARETES GEOMETRICOS NEGROS Y DORADO",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/aretes-geometricos-negros-y-dorado.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

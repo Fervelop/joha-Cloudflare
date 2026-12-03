@@ -1,0 +1,13 @@
+{
+  "nombre": "SET 10 ARETES COLOR PLATA",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "plata",
+  "image": "/images/productos/set-10-aretes-color-plata.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

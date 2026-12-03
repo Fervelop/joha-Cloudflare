@@ -1,0 +1,13 @@
+{
+  "nombre": "PULSERA CADENA BRILLANTE PLATA GRUESA",
+  "tipo": "pulseras",
+  "para": "hombre",
+  "material": "plata",
+  "image": "/images/productos/pulsera-cadena-brillante-plata-gruesa.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

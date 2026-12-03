@@ -1,0 +1,13 @@
+{
+  "nombre": "CADENA CRUZ PLATA",
+  "tipo": "cadenas",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/cadena-cruz-plata.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

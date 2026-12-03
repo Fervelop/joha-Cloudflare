@@ -1,0 +1,13 @@
+{
+  "nombre": "PULSERA CORAZONES ROSA",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/pulsera-corazones-rosa.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

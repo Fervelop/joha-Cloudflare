@@ -1,0 +1,13 @@
+{
+  "nombre": "SET CADENA Y PULSERA PLATA TRENZA",
+  "tipo": "sets",
+  "para": "hombre",
+  "material": "plata",
+  "image": "/images/productos/set-cadena-y-pulsera-plata-trenza.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

@@ -1,0 +1,13 @@
+{
+  "nombre": "SET 2 PULSERAS PLATA CRUZ",
+  "tipo": "pulseras",
+  "para": "hombre",
+  "material": "plata",
+  "image": "/images/productos/set-2-pulseras-plata-cruz.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

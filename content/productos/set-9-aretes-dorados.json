@@ -1,0 +1,13 @@
+{
+  "nombre": "SET 9 ARETES DORADOS",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/set-9-aretes-dorados.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

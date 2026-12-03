@@ -1,0 +1,13 @@
+{
+  "nombre": "SET CANDONGAS DORADAS",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/set-candongas-doradas.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

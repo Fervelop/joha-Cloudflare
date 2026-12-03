@@ -1,0 +1,13 @@
+{
+  "nombre": "PULSERA CEREZAS",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/pulsera-cerezas.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}

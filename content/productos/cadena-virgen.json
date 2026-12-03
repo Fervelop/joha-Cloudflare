@@ -1,0 +1,13 @@
+{
+  "nombre": "CADENA VIRGEN",
+  "tipo": "cadenas",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/cadena-virgen.webp",
+  "galeria": [],
+  "agotado": false,
+  "destacado": true,
+  "regalo": true,
+  "orden": 100,
+  "fecha": "2026-12-03"
+}
