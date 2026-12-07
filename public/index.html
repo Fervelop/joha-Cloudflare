@@ -630,10 +630,14 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
   column-gap:24px;row-gap:12px;padding:14px 0 26px;height:auto;min-height:calc(100svh - 64px);box-sizing:border-box;align-items:start}
 
 /* palabra gigante */
-:root[data-estilo="vitrina"] .palabra{display:block;grid-area:pal;position:relative;z-index:0;margin:0;text-align:center;
-  font-family:var(--serif);font-weight:500;font-size:clamp(5.5rem,min(23vw,36svh),19.5rem);line-height:.8;letter-spacing:-.02em;
+:root[data-estilo="vitrina"] .palabra{display:block;grid-area:pal;position:relative;z-index:0;margin:0;text-align:center;user-select:none;pointer-events:none}
+/* las letras JOHA del logo, en vector, con degradado translúcido */
+.pal-logo{display:block;margin:6px auto 0;width:min(88vw,1180px,calc(29svh * 4.08));height:auto}
+/* si en el panel se escribe otra palabra, se usa texto */
+.pal-txt{display:block;font-family:var(--serif);font-weight:500;font-size:clamp(5.5rem,min(23vw,36svh),19.5rem);line-height:.8;letter-spacing:-.02em;
   background:linear-gradient(180deg,var(--ink) 18%,color-mix(in srgb,var(--ink) 25%,transparent) 72%,transparent 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;user-select:none;pointer-events:none}
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.pal-txt[hidden]{display:none}
 
 /* texto de la izquierda */
 :root[data-estilo="vitrina"] .hero .copy{grid-area:copy;align-self:start;position:relative;z-index:3;max-width:34ch;padding-top:12px}
@@ -769,7 +773,8 @@ body{overflow-x:clip}
   :root[data-estilo="vitrina"] .hero .wrap{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"pal" "esc" "copy";height:calc(100svh - 64px);min-height:520px;padding:10px 0 74px;row-gap:14px}
   /* en celular, la portada cabe en una pantalla: JOHA, la joya, la frase y el botón */
   :root[data-estilo="vitrina"] :is(.pieza-card,.datos-v){display:none!important}
-  :root[data-estilo="vitrina"] .palabra{font-size:31vw;letter-spacing:-.03em}
+  .pal-logo{width:94vw;margin-top:4px}
+  .pal-txt{font-size:31vw;letter-spacing:-.03em}
   :root[data-estilo="vitrina"] .escena{grid-column:1;grid-row:auto;grid-area:esc;min-height:240px;margin-top:-20vw}
   .joyas{inset:-10px 0 96px 0}
   :root[data-estilo="vitrina"] .hero .copy{max-width:none;text-align:center;padding-top:0}
@@ -902,7 +907,8 @@ html:has(dialog[open]){overflow:hidden}
 }
 /* portada en pantallas de poca altura (portátiles con zoom, ventanas bajas): todo más compacto */
 @media (min-width:901px) and (max-height:720px){
-  :root[data-estilo="vitrina"] .palabra{font-size:clamp(5rem,min(20vw,30svh),17rem)}
+  .pal-logo{width:min(84vw,1000px,calc(20svh * 4.08))}
+  .pal-txt{font-size:clamp(5rem,min(20vw,30svh),17rem)}
   :root[data-estilo="vitrina"] .pieza-card:not([hidden]){width:min(240px,100%);padding:8px}
   .pc-foto{aspect-ratio:16/9}
   .pc-txt{padding:8px 6px 4px}
@@ -1039,7 +1045,7 @@ html:has(dialog[open]){overflow:hidden}
 <main id="inicio">
   <section class="hero" id="hero">
     <div class="wrap">
-      <p class="palabra" id="palabra" aria-hidden="true">JOHA</p>
+      <div class="palabra" id="palabra" aria-hidden="true"><svg class="pal-logo" viewBox="58 92 332.5 81.5" focusable="false"><defs><linearGradient id="pal-g" x1="0" y1="0" x2="0" y2="1"><stop offset=".15" style="stop-color:var(--ink);stop-opacity:1"/><stop offset=".72" style="stop-color:var(--ink);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--ink);stop-opacity:0"/></linearGradient></defs><g fill="url(#pal-g)"><path d="M109.11 95.5Q109.5 95.5 109.5 96.02Q109.5 96.54 109.11 96.54Q105.24 96.54 103.25 97.07Q101.26 97.59 100.63 98.89Q100 100.2 100 102.72V150.96Q100 160.23 92.61 165.61Q85.21 171 71.62 171Q66.47 171 63.23 169.76Q60 168.52 60 166.3Q60 164.83 61.55 163.61Q63.1 162.39 66.51 162.39Q69.65 162.39 71.32 163.41Q73 164.43 74.01 165.79Q75.02 167.16 76.02 168.19Q77.03 169.22 78.89 169.22Q82.55 169.22 84.39 166.09Q86.22 162.96 86.22 155.59V102.55Q86.22 100.03 85.31 98.76Q84.39 97.5 81.69 97.02Q78.99 96.54 73.55 96.54Q73.27 96.54 73.27 96.02Q73.27 95.5 73.55 95.5Q77.89 95.5 82.76 95.63Q87.62 95.76 92.92 95.76Q97.79 95.76 101.85 95.63Q105.91 95.5 109.11 95.5Z"/><path d="M160.25 171.5Q151.79 171.5 144.92 168.45Q138.04 165.4 133.17 160.02Q128.29 154.64 125.64 147.64Q123 140.64 123 132.75Q123 123.06 126.7 115.77Q130.4 108.47 136.51 103.63Q142.62 98.78 149.91 96.39Q157.2 94 164.37 94Q173.06 94 179.94 97.17Q186.81 100.34 191.63 105.72Q196.45 111.1 198.97 117.92Q201.5 124.74 201.5 131.91Q201.5 140.28 198.21 147.46Q194.92 154.64 189.22 160.02Q183.52 165.4 176.06 168.45Q168.6 171.5 160.25 171.5ZM164.23 168.67Q171.26 168.67 176.85 164.83Q182.44 160.99 185.7 153.52Q188.95 146.06 188.95 135.35Q188.95 124.25 185.39 115.62Q181.82 106.99 175.26 102.03Q168.7 97.06 159.6 97.06Q148.1 97.06 141.82 105.42Q135.55 113.77 135.55 128.42Q135.55 137.06 137.66 144.41Q139.77 151.77 143.61 157.24Q147.45 162.72 152.7 165.69Q157.95 168.67 164.23 168.67Z"/><path d="M275.48 105.33Q275.48 101.89 274.84 100.12Q274.2 98.34 272.18 97.63Q270.16 96.92 266.01 96.92Q265.68 96.92 265.68 96.21Q265.68 95.5 266.01 95.5Q268.83 95.5 272.45 95.68Q276.07 95.86 280.85 95.86Q284.75 95.86 288.55 95.68Q292.35 95.5 295.16 95.5Q295.5 95.5 295.5 96.21Q295.5 96.92 295.16 96.92Q291.33 96.92 289.36 97.57Q287.39 98.22 286.73 99.94Q286.07 101.66 286.07 105.09V159.91Q286.07 163.34 286.73 165.12Q287.39 166.9 289.36 167.49Q291.33 168.08 295.16 168.08Q295.5 168.08 295.5 168.79Q295.5 169.5 295.16 169.5Q292.35 169.5 288.55 169.38Q284.75 169.26 280.85 169.26Q276.07 169.26 272.45 169.38Q268.83 169.5 266.01 169.5Q265.68 169.5 265.68 168.79Q265.68 168.08 266.01 168.08Q270.16 168.08 272.18 167.49Q274.2 166.9 274.84 165.12Q275.48 163.34 275.48 159.91ZM231.35 132.51V129.49H280.29V132.51ZM226.4 159.91V105.09Q226.4 101.66 225.74 99.94Q225.08 98.22 223.17 97.57Q221.25 96.92 217.42 96.92Q217.11 96.92 217.11 96.21Q217.11 95.5 217.42 95.5Q220.26 95.5 223.85 95.68Q227.44 95.86 231.33 95.86Q236.13 95.86 239.84 95.68Q243.55 95.5 246.49 95.5Q246.71 95.5 246.71 96.21Q246.71 96.92 246.49 96.92Q242.45 96.92 240.43 97.63Q238.41 98.34 237.71 100.12Q237.02 101.89 237.02 105.33V159.91Q237.02 163.34 237.69 165.12Q238.37 166.9 240.42 167.49Q242.48 168.08 246.49 168.08Q246.71 168.08 246.71 168.79Q246.71 169.5 246.49 169.5Q243.42 169.5 239.78 169.38Q236.13 169.26 231.33 169.26Q227.41 169.26 223.74 169.38Q220.07 169.5 217.22 169.5Q217 169.5 217 168.79Q217 168.08 217.22 168.08Q221.15 168.08 223.09 167.49Q225.02 166.9 225.71 165.12Q226.4 163.34 226.4 159.91Z"/><path d="M329.41 140.33 330.88 137.33H361.73L362.5 140.33ZM387.98 168.07Q388.5 168.07 388.5 168.79Q388.5 169.5 387.98 169.5Q384.74 169.5 381.25 169.26Q377.76 169.02 374.54 169.02Q370.89 169.02 368.21 169.26Q365.53 169.5 362.24 169.5Q361.8 169.5 361.8 168.79Q361.8 168.07 362.24 168.07Q367.21 168.07 368.17 166.16Q369.13 164.24 366.56 158.63L343.5 108.1L347.99 100.12L326.25 153.21Q323.34 160.39 326.05 164.23Q328.76 168.07 335.29 168.07Q335.84 168.07 335.84 168.79Q335.84 169.5 335.29 169.5Q331.99 169.5 329.23 169.26Q326.48 169.02 322.29 169.02Q318.12 169.02 315.59 169.26Q313.06 169.5 309.44 169.5Q309 169.5 309 168.79Q309 168.07 309.44 168.07Q312.41 168.07 314.58 166.75Q316.74 165.43 318.83 161.95Q320.92 158.46 323.52 152.06L347.18 94.4Q347.32 94.05 348.09 94Q348.87 93.96 348.98 94.4L375.97 153.19Q378.58 158.88 380.53 162.16Q382.47 165.43 384.25 166.75Q386.04 168.07 387.98 168.07Z"/></g></svg><span class="pal-txt" hidden></span></div>
       <div class="copy">
         <h1><svg class="logo-full" viewBox="0 0 449 282" role="img" aria-label="JOHA, brilla con tu esencia"><use href="#logo-full" width="449" height="282"/></svg><span class="titulo-v" id="titulo-v"><span class="sr">JOHA, </span>Brilla con <em>tu esencia</em></span></h1>
         <p class="temp-tag" id="temp-tag" hidden></p>

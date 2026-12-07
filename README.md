@@ -94,7 +94,7 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 ### Diseño «Vitrina» (se puede volver al anterior)
 - **Ajustes generales → Diseño de la página:** «Vitrina» (nuevo) o «Clásico» (como era antes). Con
   Clásico todo lo de esta sección se desactiva y la página vuelve a verse igual que antes.
-- **Portada:** palabra **JOHA** gigante con degradado y la **joya al centro** encima de la palabra
+- **Portada:** **JOHA** gigante con las mismas letras del logo (en vector) y degradado translúcido y la **joya al centro** encima de la palabra
   (fotos PNG sin fondo que se van turnando: la que sale sube y se oculta detrás del menú y la siguiente
   cae desde arriba), botón
   «Ver el catálogo» y WhatsApp, tarjeta de pieza a la derecha y tres datos cortos abajo a la derecha.

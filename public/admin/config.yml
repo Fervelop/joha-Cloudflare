@@ -211,7 +211,7 @@ collections:
         file: public/data/portada.json
         description: "Lo primero que se ve al entrar: la frase y las tarjetas que giran."
         fields:
-          - { name: palabra, label: "Palabra gigante (diseño Vitrina)", widget: string, required: false, default: "JOHA", pattern: ['^.{0,12}$', 'Máximo 12 letras'], hint: "La palabra grande detrás de la joya." }
+          - { name: palabra, label: "Palabra gigante (diseño Vitrina)", widget: string, required: false, default: "JOHA", pattern: ['^.{0,12}$', 'Máximo 12 letras'], hint: "Por defecto JOHA, con las letras del logo. Si escribes otra palabra, se muestra en la tipografía de títulos." }
           - name: joyas
             label: "Joyas de la portada (diseño Vitrina)"
             label_singular: joya

@@ -1089,7 +1089,12 @@ function fotoLista(box, maxMs) {
 const PORTADA_DATOS = ["**3 líneas:** Mujer, Hombre y Premium", "**Rodio, plata** y baño en oro", "**Pedidos** por WhatsApp"];
 function aplicarPortadaVitrina(pt, productos) {
   pt = pt || {};
-  if (typeof pt.palabra === "string" && pt.palabra.trim()) $("palabra").textContent = pt.palabra.trim().slice(0, 12);
+  // por defecto, las letras JOHA del logo; si en el panel se escribe otra palabra, va como texto
+  const pal = typeof pt.palabra === "string" ? pt.palabra.trim().slice(0, 12) : "";
+  if (pal && pal.toUpperCase() !== "JOHA") {
+    $("palabra").querySelector(".pal-logo").remove();
+    const t = $("palabra").querySelector(".pal-txt"); t.textContent = pal; t.hidden = false;
+  }
   const porId = new Map(productos.map(p => [p.id, p]));
   const disponibles = productos.filter(p => !p.agotado);
 
