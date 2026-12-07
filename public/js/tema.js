@@ -10,3 +10,11 @@ try {
   var l = new URLSearchParams(location.search).get("para");
   if (l === "hombre" || l === "premium") document.documentElement.dataset.linea = l;
 } catch (e) {}
+
+/* Loader: la rosa se dibuja completa solo la primera vez de cada visita; al cambiar de página,
+   volver atrás o recargar, aparece ya dibujada y se retira rápido. */
+try {
+  if (sessionStorage.getItem("joha-trans") || sessionStorage.getItem("joha-visto")) document.documentElement.classList.add("cg-ya");
+  sessionStorage.removeItem("joha-trans");
+  sessionStorage.setItem("joha-visto", "1");
+} catch (e) {}

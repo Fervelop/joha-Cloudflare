@@ -78,6 +78,83 @@ async function cargar(ruta, porDefecto) {
   }
 }
 
+/* ---------- Loader con la rosa de JOHA: al abrir el sitio y al cambiar de página ---------- */
+const reduceMov = matchMedia("(prefers-reduced-motion: reduce)");
+const Cargador = (() => {
+  const el = document.getElementById("cargador"), root = document.documentElement;
+  const t0 = performance.now();
+  // al abrir el sitio la rosa se dibuja completa; en un cambio de página ya viene dibujada
+  const minimo = root.classList.contains("cg-ya") ? 200 : 1100;
+  const esperas = [], cbs = [];
+  let oculto = !el, saliendo = false;
+  if (el) el.classList.add("activo");
+  function ocultar() {
+    if (oculto) return;
+    oculto = true;
+    el.classList.remove("sin-trans");
+    el.classList.add("fuera");
+    cbs.splice(0).forEach(f => { try { f(); } catch (e) {} });
+  }
+  setTimeout(ocultar, 4500);   // seguro, por si algo no carga
+  // al volver con «atrás» desde la memoria del navegador, nunca queda tapada la página
+  addEventListener("pageshow", e => {
+    if (!e.persisted || !el) return;
+    el.getAnimations().forEach(a => a.cancel());
+    el.style.clipPath = ""; el.classList.add("fuera"); saliendo = false;
+    document.querySelectorAll(".cta-pill.revelando").forEach(b => b.classList.remove("revelando"));
+  });
+  function ir(url, boton) {
+    if (saliendo) return;
+    saliendo = true;
+    try { sessionStorage.setItem("joha-trans", "1"); } catch (e) {}
+    const salir = () => location.assign(url);
+    if (!el) return salir();
+    root.classList.remove("cg-ya");
+    el.classList.remove("dibuja"); void el.offsetWidth; el.classList.add("dibuja");   // la rosa se vuelve a dibujar
+    if (boton && !reduceMov.matches && el.animate) {
+      // el círculo dorado de la flecha crece y se convierte en el loader
+      const f = boton.querySelector(".cta-flecha") || boton, r = f.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const fondo = getComputedStyle(el).backgroundColor;
+      boton.classList.add("revelando");
+      el.classList.add("sin-trans"); el.classList.remove("fuera");
+      el.animate([
+        { clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)`, backgroundColor: "#BD8A42" },
+        { clipPath: `circle(${Math.max(60, r.width)}px at ${x}px ${y}px)`, backgroundColor: "#BD8A42", offset: .25 },
+        { clipPath: `circle(${R}px at ${x}px ${y}px)`, backgroundColor: fondo }
+      ], { duration: 800, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
+      setTimeout(salir, 1000);
+    } else {
+      el.classList.remove("sin-trans");
+      el.classList.remove("fuera");
+      setTimeout(salir, reduceMov.matches ? 150 : 420);
+    }
+  }
+  // enlaces a otra página del sitio: loader antes de salir (los botones con flecha hacen el «reveal»)
+  document.addEventListener("click", e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+    let u;
+    try { u = new URL(a.href, location.href); } catch (er) { return; }
+    if (u.origin !== location.origin || u.pathname === location.pathname) return;   // otra web, o anclas de esta misma página
+    if (/^\/(admin|api)\//.test(u.pathname)) return;
+    e.preventDefault();
+    ir(u.href, a.classList.contains("cta-pill") ? a : null);
+  });
+  return {
+    esperar(p) { esperas.push(p); },
+    alOcultar(f) { if (oculto) f(); else cbs.push(f); },
+    // la página ya armó su contenido: se retira cuando terminen las esperas (máx. 2,5 s) y pasó el mínimo
+    terminar() {
+      Promise.race([Promise.all(esperas), new Promise(r => setTimeout(r, 2500))])
+        .then(() => setTimeout(ocultar, Math.max(0, minimo - (performance.now() - t0))));
+    },
+    ir
+  };
+})();
+
 /* Inventario público: piezas sin existencias y precios (si no responde a tiempo, se ignora). */
 async function sinExistencias() {
   const vacio = { agotados: new Set(), precios: {} };
@@ -955,7 +1032,6 @@ function aplicarAjustes(a) {
 }
 
 /* ---------- diseño «Vitrina» o «Clásico» (Ajustes generales) ---------- */
-const reduceMov = matchMedia("(prefers-reduced-motion: reduce)");
 function aplicarEstilo(estilo) {
   const root = document.documentElement;
   const vitrina = estilo !== "clasico";
@@ -1000,6 +1076,15 @@ function balanceo(zona, activa) {
   return { empujar: v => { vel += v; } };
 }
 
+/* promesa: la foto (o fotos) de esta joya ya cargó, o se acabó el tiempo */
+function fotoLista(box, maxMs) {
+  const ims = [...box.querySelectorAll("img")];
+  ims.forEach(im => { if (im.loading === "lazy") im.loading = "eager"; });
+  const una = im => im.complete && im.naturalWidth ? Promise.resolve() :
+    new Promise(r => { im.addEventListener("load", r, { once: true }); im.addEventListener("error", r, { once: true }); });
+  return Promise.race([Promise.all(ims.map(una)), new Promise(r => setTimeout(r, maxMs))]);
+}
+
 /* ---------- portada Vitrina: joyas que se van cambiando, tarjeta de pieza, cifra y datos ---------- */
 const PORTADA_DATOS = ["**3 líneas:** Mujer, Hombre y Premium", "**Rodio, plata** y baño en oro", "**Pedidos** por WhatsApp"];
 function aplicarPortadaVitrina(pt, productos) {
@@ -1041,7 +1126,7 @@ function aplicarPortadaVitrina(pt, productos) {
     const ajustar = () => {
       if (!ref.naturalWidth) return;
       const r = ref.naturalWidth / ref.naturalHeight;
-      const W = caja.clientWidth * (r > 1 ? 1.45 : 1), H = caja.clientHeight;
+      const W = caja.clientWidth * (r > 1 && innerWidth > 900 ? 1.45 : 1), H = caja.clientHeight;
       const h = Math.min(H, W / r), w = h * r;
       box.style.width = w + "px"; box.style.height = h + "px";
       // la parte de arriba de la cadena siempre queda oculta detrás del menú
@@ -1056,8 +1141,10 @@ function aplicarPortadaVitrina(pt, productos) {
   if (imgs.length) {
     $("escena").classList.add("con-fotos");
     caja.classList.add("flota");
-    imgs[0].classList.add("on");
     pendulo = balanceo(caja, () => imgs[actual]);
+    // la primera joya cae cuando se retira el loader
+    Cargador.esperar(fotoLista(imgs[0], 2500));
+    Cargador.alOcultar(() => { imgs[0].classList.add("on"); precargar(1); });
   }
 
   // tarjeta de la derecha: la pieza de la joya actual o una destacada disponible
@@ -1086,20 +1173,41 @@ function aplicarPortadaVitrina(pt, productos) {
   const cardDe = i => (joyas[i] && joyas[i].pieza) || siguiente();
   pintarCard(cardDe(0));
 
+  /* un solo cambio a la vez: cada cambio cancela lo pendiente del anterior,
+     y la joya nueva solo cae cuando su foto ya cargó */
+  let pendientes = [], turno = 0;
+  const despues = (fn, ms) => pendientes.push(setTimeout(fn, ms));
+  function precargar(k) {
+    const b = imgs[(k + imgs.length) % imgs.length];
+    if (b) b.querySelectorAll("img").forEach(im => { if (im.loading === "lazy") im.loading = "eager"; });
+  }
   function ir(i) {
     if (!imgs.length) return;
+    const destino = (i + imgs.length) % imgs.length;
+    if (destino === actual && imgs[actual].classList.contains("on")) return;
+    pendientes.forEach(clearTimeout); pendientes = [];
+    const mio = ++turno;
+    // ninguna otra joya queda a medio camino
+    imgs.forEach((b, k) => { if (k !== actual) b.classList.remove("on", "sale"); });
     const vieja = imgs[actual];
-    vieja.classList.remove("on"); vieja.classList.add("sale");
-    setTimeout(() => vieja.classList.remove("sale"), 900);
-    actual = (i + imgs.length) % imgs.length;
+    if (vieja.classList.contains("on")) { vieja.classList.remove("on"); vieja.classList.add("sale"); }
+    despues(() => vieja.classList.remove("sale"), 900);
+    actual = destino;
     const nueva = imgs[actual];
-    // cae desde arriba cuando la anterior ya subió; al llegar, el dije se balancea
-    setTimeout(() => {
-      nueva.classList.add("on");
-      if (pendulo) setTimeout(() => pendulo.empujar((Math.random() < .5 ? -1 : 1) * 0.045), 820);
-    }, reduceMov.matches ? 0 : 420);
     puntos.querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-current", k === actual));
     pintarCard(cardDe(actual));
+    precargar(actual);
+    // cae desde arriba cuando la anterior ya subió y su foto está lista; al llegar, el dije se balancea
+    const t0 = performance.now();
+    fotoLista(nueva, 4000).then(() => {
+      if (mio !== turno) return;
+      const falta = Math.max(0, (reduceMov.matches ? 0 : 420) - (performance.now() - t0));
+      despues(() => {
+        nueva.classList.add("on");
+        precargar(actual + 1);
+        if (pendulo) despues(() => pendulo.empujar((Math.random() < .5 ? -1 : 1) * 0.045), 820);
+      }, falta);
+    });
   }
   const ms = Math.min(20, Math.max(4, Number(pt.segundos_joyas) || 10)) * 1000;
   let timerCard = null;
@@ -1115,7 +1223,7 @@ function aplicarPortadaVitrina(pt, productos) {
     puntos.hidden = false;
   }
   document.addEventListener("visibilitychange", play);
-  play();
+  Cargador.alOcultar(play);
 
   // datos de la derecha (editables; **negrita**)
   const datos = (Array.isArray(pt.datos) && pt.datos.length ? pt.datos : PORTADA_DATOS)
@@ -1396,4 +1504,5 @@ function aplicarTextos(t) {
   aplicarPortadaVitrina(portada, productos);
   aplicarEstilo((ajustes || {}).estilo);   // al final: así la animación de entrada ve todo el contenido
   abrirPiezaDeEnlace();
+  Cargador.terminar();
 })();

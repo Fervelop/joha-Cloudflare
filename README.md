@@ -98,7 +98,8 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   (fotos PNG sin fondo que se van turnando: la que sale sube y se oculta detrás del menú y la siguiente
   cae desde arriba), botón
   «Ver el catálogo» y WhatsApp, tarjeta de pieza a la derecha y tres datos cortos abajo a la derecha.
-  La portada ocupa exactamente una pantalla. Todo se edita en **Página → Portada**.
+  La portada ocupa una pantalla (en pantallas bajas se compacta; en celular muestra solo JOHA, la joya, la frase
+  y el botón). Las joyas cambian de a una, y cada una cae cuando su foto ya cargó. Todo se edita en **Página → Portada**.
 - **Fotos de la portada:** PNG sin fondo (transparente), de frente, bien iluminadas y recortadas al
   borde de la joya. El panel las convierte a WebP conservando la transparencia.
 - **Dije mini bajo el logo del menú:** medalla dorada con la rosa de JOHA que se balancea y da un
@@ -138,6 +139,14 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   línea y preferiblemente del mismo material.
 - **Es para regalo:** casilla en «Mi cotización» con mensaje opcional; va en el WhatsApp y queda en la
   nota del pedido en Gestión.
+
+### Loader y transiciones
+- **Loader con la rosa de JOHA:** al abrir el sitio la rosa se dibuja en dorado y aparece «JOHA» (solo la primera vez
+  de cada visita); al cambiar de página, volver atrás o recargar, aparece ya dibujada y se retira enseguida.
+  Espera a que la primera joya de la portada esté lista (máximo 2,5 s) y se retira solo si algo falla.
+- **Botones con flecha** («Ver el catálogo» y «Ver catálogo completo»): al tocarlos, el círculo dorado crece y se
+  convierte en el loader antes de pasar al catálogo. Los demás enlaces entre páginas muestran el loader con un fundido.
+- Con «reducir movimiento» activado en el dispositivo, todo es un fundido corto, sin animaciones.
 
 ### Inicio y página del catálogo
 - **Inicio:** portada, piezas destacadas y **«Regalos que brillan»** siempre visible como abrebocas (primero las
