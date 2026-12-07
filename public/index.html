@@ -786,6 +786,26 @@ body{overflow-x:clip}
   .galeria-grid img{border-radius:18px}
 }
 
+/* ---------- Precios (antes / ahora) ---------- */
+.precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:8px 0 0;font-variant-numeric:tabular-nums}
+.precio .ahora{font-weight:600;font-size:1.08rem;color:var(--ink)}
+.precio .antes{font-size:.9rem;color:var(--ink-soft);text-decoration:line-through;text-decoration-thickness:1px}
+.precio .dto{font-size:.74rem;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:var(--vino,#5B2937);color:#FFF9F7}
+:root[data-linea] .precio .dto{background:var(--dorado);color:#15120e}
+.precio .consultar{font-size:.9rem;color:var(--ink-soft)}
+.item.agotado .precio{opacity:.6}
+.lb-precio{margin:14px 0 4px}
+.lb-precio .ahora{font-size:1.6rem;font-family:var(--serif);font-weight:400}
+.lb-precio .antes{font-size:1.05rem}
+.pc-precio{margin-top:2px}
+.pc-precio .ahora{color:#2a141b;font-size:1rem}
+.pc-precio .antes{color:#7d4d5a}
+.linea .precio{margin-top:4px}
+.linea .precio .ahora{font-size:.98rem}
+.cart-subtotal{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 6px;font-size:1.05rem}
+.cart-subtotal b{font-size:1.2rem;font-variant-numeric:tabular-nums}
+.cart-subtotal small{display:block;font-size:.8rem;color:var(--ink-soft);font-weight:400}
+
 /* ---------- Responsive ---------- */
 @media (max-width:900px){
   .cuidado .head{grid-template-columns:1fr;gap:16px}
@@ -944,7 +964,7 @@ body{overflow-x:clip}
       </div>
       <button type="button" class="pieza-card" id="pieza-card" hidden>
         <span class="pc-foto"><img id="pc-img" src="" alt=""></span>
-        <span class="pc-txt"><span class="pc-et" id="pc-et">Pieza destacada</span><span class="pc-nom" id="pc-nom"></span><span class="pc-ver">Ver pieza <svg aria-hidden="true"><use href="#i-flecha"/></svg></span></span>
+        <span class="pc-txt"><span class="pc-et" id="pc-et">Pieza destacada</span><span class="pc-nom" id="pc-nom"></span><span class="precio pc-precio" id="pc-precio" hidden></span><span class="pc-ver">Ver pieza <svg aria-hidden="true"><use href="#i-flecha"/></svg></span></span>
       </button>
       <ul class="datos-v" id="datos-v" hidden></ul>
       <div class="showcase" aria-label="Piezas destacadas" role="region">
@@ -1103,6 +1123,7 @@ body{overflow-x:clip}
       <h3 id="lb-t"></h3>
       <p class="cat" id="lb-c"></p>
       <p class="material"><svg aria-hidden="true"><use href="#i-shine"/></svg><span id="lb-mat">Baño de rodio con acabado en espejo</span></p>
+      <p class="precio lb-precio" id="lb-precio" hidden></p>
       <p class="note" id="lb-n">Escríbenos y te confirmamos precio y disponibilidad de esta pieza.</p>
       <div class="acciones">
         <div class="cot cart-ui" id="lb-cot"></div>
@@ -1177,6 +1198,7 @@ body{overflow-x:clip}
       </form>
     </div>
     <footer id="cart-pie">
+      <div class="cart-subtotal" id="cart-subtotal" hidden><span>Subtotal<small id="cart-ahorro"></small></span><b id="cart-sub"></b></div>
       <p class="resumen" id="cart-resumen" aria-live="polite"></p>
       <a class="btn btn-fill" id="cart-enviar" href="#" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Enviar mi cotización por WhatsApp</a>
       <button class="vaciar" type="button" id="cart-vaciar">Vaciar cotización</button>

@@ -78,14 +78,36 @@ async function cargar(ruta, porDefecto) {
   }
 }
 
-/* Piezas sin existencias según el inventario (si no responde a tiempo, se ignora). */
+/* Inventario público: piezas sin existencias y precios (si no responde a tiempo, se ignora). */
 async function sinExistencias() {
+  const vacio = { agotados: new Set(), precios: {} };
   try {
     const r = await fetch("/api/stock", { signal: AbortSignal.timeout(2500) });
-    if (!r.ok) return new Set();
+    if (!r.ok) return vacio;
     const d = await r.json();
-    return new Set(Array.isArray(d.agotados) ? d.agotados : []);
-  } catch (e) { return new Set(); }
+    return { agotados: new Set(Array.isArray(d.agotados) ? d.agotados : []), precios: d.precios && typeof d.precios === "object" ? d.precios : {} };
+  } catch (e) { return vacio; }
+}
+
+/* ---------- precios: el de venta sale del inventario; el «antes» es fijo, automático (% de Ajustes) o ninguno ---------- */
+let MOSTRAR_PRECIOS = false, DTO_DEFECTO = 30;
+const pesos = n => "$" + Math.round(n).toLocaleString("es-CO");
+const redondearMil = n => Math.round(n / 1000) * 1000;
+function precioDe(p) {
+  if (!MOSTRAR_PRECIOS || !p || !(p.precio > 0)) return null;
+  let antes = null;
+  if (p.precio_antes > 0) antes = p.precio_antes;
+  else if (p.precio_antes == null && DTO_DEFECTO > 0) antes = redondearMil(p.precio / (1 - DTO_DEFECTO / 100));
+  if (!(antes > p.precio)) antes = null;
+  return { ahora: p.precio, antes, pct: antes ? Math.round((1 - p.precio / antes) * 100) : 0 };
+}
+function htmlPrecio(p) {
+  if (!MOSTRAR_PRECIOS) return "";
+  const x = precioDe(p);
+  if (!x) return '<span class="consultar">Consultar precio</span>';
+  return (x.antes ? `<span class="antes"><span class="sr">Antes </span>${pesos(x.antes)}</span>` : "") +
+    `<span class="ahora">${x.antes ? '<span class="sr">Ahora </span>' : ""}${pesos(x.ahora)}</span>` +
+    (x.antes ? `<span class="dto">−${x.pct}%</span>` : "");
 }
 
 /* ---------- modo claro / oscuro (oscuro por defecto) ---------- */
@@ -177,9 +199,12 @@ function abrir(p) {
   $("lb-t").textContent = p.nombre;
   $("lb-c").textContent = CAT[p.tipo] || "";
   lb.querySelector(".lb").classList.toggle("agotado", !!p.agotado);
+  const conPrecio = !!precioDe(p);
+  $("lb-precio").innerHTML = htmlPrecio(p);
+  $("lb-precio").hidden = !MOSTRAR_PRECIOS;
   $("lb-n").textContent = p.agotado
     ? "Esta pieza está agotada por ahora. Escríbenos y te avisamos cuando vuelva."
-    : "Escríbenos y te confirmamos precio y disponibilidad de esta pieza.";
+    : conPrecio ? "Escríbenos y te confirmamos disponibilidad y envío de esta pieza." : "Escríbenos y te confirmamos precio y disponibilidad de esta pieza.";
   $("lb-mat").textContent = (p.premium ? "Línea Premium" + (p.material ? " · " : "") : "") +
     ({ rodio: "Baño de rodio con acabado en espejo", plata: "Plata", oro: "Baño en oro" }[p.material] || "");
   // pieza agotada: el botón de WhatsApp pide que le avisen cuando vuelva
@@ -188,7 +213,8 @@ function abrir(p) {
     wa.href = waLink(msgAviso(p)); $("lb-wa-t").textContent = "Avísame cuando vuelva";
     wa.onclick = () => registrarAviso(p);
   } else {
-    wa.href = waLink(`${MSG}\nPieza: ${p.nombre}\n${enlacePieza(p)}`); $("lb-wa-t").textContent = "Consultar por WhatsApp";
+    const pp = precioDe(p);
+    wa.href = waLink(`${MSG}\nPieza: ${p.nombre}${pp ? ` (${pesos(pp.ahora)})` : ""}\n${enlacePieza(p)}`); $("lb-wa-t").textContent = "Consultar por WhatsApp";
     wa.onclick = null;
   }
   const lc = $("lb-cot");
@@ -409,15 +435,29 @@ const Carrito = (() => {
     } catch (e) {}
   }
 
+  function subtotal() {
+    let total = 0, antes = 0, sinPrecio = 0;
+    items.forEach(i => {
+      const x = precioDe(porNombre.get(i.nombre));
+      if (!x) { sinPrecio++; return; }
+      total += x.ahora * i.cant; antes += (x.antes || x.ahora) * i.cant;
+    });
+    return { total, ahorro: antes - total, sinPrecio };
+  }
   function mensaje() {
-    const lineas = items.map(i => `• ${i.cant} × ${i.nombre}`);
+    const sub = subtotal();
+    const lineas = items.map(i => {
+      const x = precioDe(porNombre.get(i.nombre));
+      return `• ${i.cant} × ${i.nombre}` + (x ? ` — ${pesos(x.ahora * i.cant)}` : "");
+    });
     const nota = campo("cart-nota"), nombre = campo("cli-nombre"), ciudad = campo("cli-ciudad");
     return `${MSG}\nQuiero cotizar:\n${lineas.join("\n")}` +
       (nombre ? `\n\nNombre: ${nombre}` : "") + (ciudad ? `\nCiudad: ${ciudad}` : "") +
       (nota ? `\nNota: ${nota}` : "") +
       ($("cli-regalo").checked ? "\n🎁 Es para regalo" + (campo("regalo-msg") ? `\nMensaje: «${campo("regalo-msg")}»` : "") : "") +
+      (sub.total ? `\n\nSubtotal: ${pesos(sub.total)}${sub.sinPrecio ? " (más las piezas por cotizar)" : ""}` : "") +
       (ref ? `\nPedido: ${ref}` : "") +
-      "\n\n¿Me cuentas precio y disponibilidad?";
+      (sub.total && !sub.sinPrecio ? "\n\n¿Me confirmas disponibilidad y envío?" : "\n\n¿Me cuentas precio y disponibilidad?");
   }
   function actualizarEnlace() { $("cart-enviar").href = waLink(mensaje()); }
 
@@ -444,7 +484,7 @@ const Carrito = (() => {
       const li = document.createElement("li");
       li.className = "linea";
       li.innerHTML = `<div class="mini"><img src="${esc(imgUrl(p.foto, 160))}" alt=""></div>
-        <div><h3>${esc(p.nombre)}</h3><span class="cat">${esc(CAT[p.tipo] || "")}</span></div>
+        <div><h3>${esc(p.nombre)}</h3><span class="cat">${esc(CAT[p.tipo] || "")}</span>${precioDe(p) ? `<p class="precio">${htmlPrecio(p)}</p>` : ""}</div>
         <div class="der">
           <div class="cant" role="group" aria-label="Cantidad de ${esc(p.nombre)}">
             <button type="button" class="menos" aria-label="Quitar una" ${i.cant <= 1 ? "disabled" : ""}>−</button><output>${i.cant}</output><button type="button" class="mas" aria-label="Añadir una" ${i.cant >= MAX ? "disabled" : ""}>+</button></div>
@@ -459,7 +499,13 @@ const Carrito = (() => {
     $("cart-vacia").hidden = !vacia;
     $("cart-nota-box").hidden = vacia;
     $("cart-pie").hidden = vacia;
-    $("cart-resumen").textContent = vacia ? "" : `${piezas(n)} en tu cotización. Te confirmamos precio y disponibilidad por WhatsApp.`;
+    const sub = subtotal();
+    $("cart-subtotal").hidden = vacia || !sub.total;
+    $("cart-sub").textContent = pesos(sub.total);
+    $("cart-ahorro").textContent = sub.ahorro > 0 ? `Ahorras ${pesos(sub.ahorro)}` : "";
+    $("cart-resumen").textContent = vacia ? "" : !sub.total ? `${piezas(n)} en tu cotización. Te confirmamos precio y disponibilidad por WhatsApp.`
+      : sub.sinPrecio ? `${piezas(n)} en tu cotización. ${sub.sinPrecio === 1 ? "Una pieza no tiene" : `${sub.sinPrecio} piezas no tienen`} precio publicado: te lo confirmamos por WhatsApp, junto con la disponibilidad y el envío.`
+      : `${piezas(n)} en tu cotización. Te confirmamos disponibilidad y envío por WhatsApp.`;
     actualizarEnlace();
   }
 
@@ -523,7 +569,7 @@ function itemCatalogo(p) {
   li.dataset.c = p.tipo;
   li.innerHTML = `<button type="button" class="open" aria-label="Ver ${esc(p.nombre)}${p.agotado ? ", agotado" : ""}">
     <div class="tarjeta">${p.agotado ? '<span class="badge">Agotado</span>' : esNuevo(p) ? '<span class="badge nuevo">Nuevo</span>' : ""}${p.premium ? `<span class="badge-prem${p.material === "plata" ? " plata" : ""}">${esc(etiquetaPremium(p))}</span>` : ""}${ph(p.foto, p.nombre + ", JOHA", 700, true)}${(p.fotos || []).length > 1 ? `<span class="mas-fotos">${p.fotos.length} fotos</span>` : ""}</div>
-    <h3>${esc(p.nombre)}</h3><span class="cat">${esc(subtitulo(p))}</span></button>`;
+    <h3>${esc(p.nombre)}</h3><span class="cat">${esc(subtitulo(p))}</span>${MOSTRAR_PRECIOS ? `<p class="precio">${htmlPrecio(p)}</p>` : ""}</button>`;
   li.querySelector(".open").addEventListener("click", () => abrir(p));
   if (!p.agotado) {
     const cot = document.createElement("div");
@@ -597,6 +643,11 @@ function ordenar(lista) {
   const o = Catalogo.orden, ag = p => (p.agotado ? 1 : 0);
   return lista.slice().sort((a, b) => {
     if (o === "nombre") return ag(a) - ag(b) || a.nombre.localeCompare(b.nombre, "es");
+    if (o === "precio-asc" || o === "precio-desc") {
+      const pa = a.precio > 0 ? a.precio : null, pb = b.precio > 0 ? b.precio : null;
+      if (pa === null || pb === null) return (pa === null) - (pb === null) || a._i - b._i;   // sin precio al final
+      return ag(a) - ag(b) || (o === "precio-asc" ? pa - pb : pb - pa);
+    }
     if (o === "nuevos") return ag(a) - ag(b) || (b.fecha || "").localeCompare(a.fecha || "") || a._i - b._i;
     // recomendados: disponibles primero, luego las nuevas, luego el orden del panel
     return ag(a) - ag(b) || (esNuevo(b) ? 1 : 0) - (esNuevo(a) ? 1 : 0) || a._i - b._i;
@@ -985,6 +1036,8 @@ function aplicarPortadaVitrina(pt, productos) {
     img.style.opacity = 0;
     setTimeout(() => { img.src = imgUrl(p.foto, 600); img.alt = ""; img.onload = () => { img.style.opacity = 1; }; }, 180);
     $("pc-nom").textContent = p.nombre;
+    $("pc-precio").innerHTML = precioDe(p) && !p.agotado ? htmlPrecio(p) : "";
+    $("pc-precio").hidden = !(precioDe(p) && !p.agotado);
     $("pc-et").textContent = p.agotado ? "Agotada por ahora" : (pt.tarjeta_titulo || (esNuevo(p) ? "Nuevo" : p.premium ? "Línea Premium" : "Pieza destacada"));
     card.classList.toggle("agotada", !!p.agotado);
     card.setAttribute("aria-label", `Ver ${p.nombre}`);
@@ -1268,7 +1321,17 @@ function aplicarTextos(t) {
   const productos = (Array.isArray(datos.productos) ? datos.productos : [])
     .filter(p => p && p.nombre && p.foto && CAT[p.tipo]);
   // el inventario del panel marca «Agotado» las piezas que llegaron a cero
-  productos.forEach(p => { if (stock.has(p.id)) p.agotado = true; });
+  productos.forEach(p => {
+    if (stock.agotados.has(p.id)) p.agotado = true;
+    const pr = stock.precios[p.id];
+    if (Array.isArray(pr) && pr[0] > 0) { p.precio = pr[0]; p.precio_antes = pr[1] == null ? null : Number(pr[1]); }
+  });
+  MOSTRAR_PRECIOS = (ajustes || {}).mostrar_precios === true;
+  const dd = Number((ajustes || {}).descuento_defecto);
+  if (Number.isFinite(dd) && dd >= 0 && dd < 90) DTO_DEFECTO = dd;
+  if (MOSTRAR_PRECIOS && productos.some(p => p.precio > 0)) {
+    $("orden").insertAdjacentHTML("beforeend", '<option value="precio-asc">Precio: menor a mayor</option><option value="precio-desc">Precio: mayor a menor</option>');
+  }
   const dn = Number((ajustes || {}).dias_nuevo);
   if (Number.isFinite(dn) && dn >= 0) DIAS_NUEVO = Math.min(120, dn);
   aplicarAjustes(ajustes || {});

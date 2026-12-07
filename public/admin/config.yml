@@ -489,6 +489,21 @@ collections:
             widget: boolean
             default: true
             hint: "El botón «Añadir a mi cotización» en cada pieza y la bolsa de arriba. La clienta arma su lista (máximo 5 por pieza) y la envía completa por WhatsApp."
+          - name: mostrar_precios
+            label: "Mostrar precios en la página"
+            widget: boolean
+            default: true
+            required: false
+            hint: "El precio de venta sale del inventario (Gestión → Inventario). Las piezas sin precio dicen «Consultar precio»."
+          - name: descuento_defecto
+            label: "% de descuento automático"
+            widget: number
+            value_type: int
+            min: 0
+            max: 80
+            default: 30
+            required: false
+            hint: "Para las piezas en modo «Automático», el precio antes (tachado) se calcula para que el precio de venta sea este % menos. Pon 0 para no mostrar precio antes en esas piezas."
           - name: dias_nuevo
             label: "Días que una pieza se muestra como «Nuevo»"
             widget: number

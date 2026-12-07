@@ -4,6 +4,8 @@
   "instagram": "nitaaa_ortiz",
   "tema_inicial": "oscuro",
   "carrito_activo": true,
+  "mostrar_precios": true,
+  "descuento_defecto": 30,
   "dias_nuevo": 21,
   "secciones": {
     "calidad": true,

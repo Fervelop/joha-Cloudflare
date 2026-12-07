@@ -163,3 +163,14 @@ tr.con-error td{background:#fff6f5}
 .carga-pie{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px;padding:14px 18px;background:#fff;border:1px solid var(--borde);border-radius:18px;box-shadow:0 -10px 30px -24px rgba(43,26,31,.5)}
 .carga-pie p{margin:0;color:var(--suave)}
 @media (max-width:900px){.lote-campos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* precio antes (descuento) */
+.antes-inv{font-size:.8rem;color:var(--suave);white-space:nowrap;margin-top:2px}
+.dto-caja{border:1px solid var(--borde,#e6d3d6);border-radius:12px;padding:12px 14px 14px;margin:14px 0 0}
+.dto-caja legend{font-weight:700;padding:0 6px}
+.dto-modos{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 0 8px}
+.dto-modos label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:36px}
+.dto-vista{margin-top:8px;font-size:.95rem}
+.dto-vista s{color:var(--suave)}
+.dto-tag{display:inline-block;background:#5B2937;color:#fff;border-radius:999px;padding:1px 8px;font-size:.8rem;font-weight:700}
+#f-fijo[hidden]{display:none}

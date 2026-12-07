@@ -4,6 +4,14 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  /* «precio antes» que verá la página: fijo, automático con el % de Ajustes, o ninguno */
+  const redondear = n => Math.round(n / 1000) * 1000;
+  function antesDe(i) {
+    if (!i || !i.precio) return null;
+    if (i.precio_antes === 0) return null;
+    const a = i.precio_antes > 0 ? i.precio_antes : (E.dto > 0 ? redondear(i.precio / (1 - E.dto / 100)) : 0);
+    return a > i.precio ? { antes: a, pct: Math.round((1 - i.precio / a) * 100), auto: !(i.precio_antes > 0) } : null;
+  }
   const pesos = n => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n || 0);
   const fecha = iso => { try { return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)); } catch (e) { return iso || ""; } };
   const DIAS30 = 30 * 86400000;
@@ -36,11 +44,14 @@
   /* ---------- carga ---------- */
   async function cargar() {
     try {
-      const [cat, tipos, datos] = await Promise.all([
+      const [cat, tipos, datos, ajustes] = await Promise.all([
         fetch("/data/productos.json", { cache: "no-cache" }).then(r => r.json()),
         fetch("/data/tipos.json", { cache: "no-cache" }).then(r => r.json()).catch(() => ({ tipos: [] })),
-        api("datos")
+        api("datos"),
+        fetch("/data/ajustes.json", { cache: "no-cache" }).then(r => r.json()).catch(() => ({}))
       ]);
+      const dto = Number(ajustes.descuento_defecto);
+      E.dto = Number.isFinite(dto) && dto >= 0 && dto < 90 ? dto : 30;
       E.productos = new Map((cat.productos || []).map(p => [p.id, p]));
       E.tipos = Object.fromEntries((tipos.tipos || []).map(t => [t.slug, t.nombre]));
       E.datos = datos;
@@ -179,7 +190,7 @@
     return `<tr><td>${celdaPieza(p)}</td>
       <td class="num"><span class="stock ${cls}">${i.stock}</span></td>
       <td class="num">${i.minimo}</td><td class="num">${t.compradas || 0}</td><td class="num">${Math.max(0, t.vendidas || 0)}</td>
-      <td class="num">${i.costo ? pesos(i.costo) : "—"}</td><td class="num">${i.precio ? pesos(i.precio) : "—"}</td>
+      <td class="num">${i.costo ? pesos(i.costo) : "—"}</td><td class="num">${i.precio ? pesos(i.precio) : "—"}${(a => a ? `<div class="antes-inv"><s>${pesos(a.antes)}</s> −${a.pct}%${a.auto ? " · auto" : ""}</div>` : (i.precio && i.precio_antes === 0 ? '<div class="antes-inv">sin descuento</div>' : ""))(antesDe(i))}</td>
       <td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="compra" data-slug="${esc(p.id)}">Compra</button>
         <button type="button" class="btn-min" data-dlg="ajuste" data-slug="${esc(p.id)}">Contar</button>
         <button type="button" class="btn-min" data-dlg="editar" data-slug="${esc(p.id)}">Editar</button></div></td></tr>`;
@@ -247,10 +258,43 @@
       enviar = () => api("movimiento", { slug, tipo: Number(val("f-cant")) > 0 ? "compra" : "ajuste", cant: val("f-cant"), costo: val("f-costo"), precio: val("f-precio"), minimo: val("f-min"), nota: "Inventario inicial" });
     } else {
       $("dlg-t").textContent = "Editar pieza";
-      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-costo", "Costo por unidad", "number", i.costo, "", num)}${campo("f-precio", "Precio de venta", "number", i.precio, "", num)}</div>` +
+      const modo0 = i.precio_antes > 0 ? "fijo" : i.precio_antes === 0 ? "no" : "auto";
+      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-costo", "Costo por unidad", "number", i.costo, "Solo para ti: no se ve en la página.", num)}${campo("f-precio", "Precio de venta (lo que cobras)", "number", i.precio, "Es el precio que se ve en la página.", num)}</div>` +
+        `<fieldset class="dto-caja"><legend>Precio «antes» (tachado, como descuento)</legend>
+          <div class="dto-modos" role="radiogroup">
+            <label><input type="radio" name="f-modo" value="auto" ${modo0 === "auto" ? "checked" : ""}> Automático (${E.dto}%)</label>
+            <label><input type="radio" name="f-modo" value="fijo" ${modo0 === "fijo" ? "checked" : ""}> Personalizado</label>
+            <label><input type="radio" name="f-modo" value="no" ${modo0 === "no" ? "checked" : ""}> Sin descuento</label>
+          </div>
+          <div class="campo-2" id="f-fijo">${campo("f-antes", "Precio antes", "number", i.precio_antes > 0 ? i.precio_antes : "", "", num)}${campo("f-pct", "o el % de descuento", "number", "", "", 'min="1" max="89" inputmode="numeric"')}</div>
+          <div class="dto-vista" id="f-vista" aria-live="polite"></div>
+        </fieldset>` +
         campo("f-min", "Stock mínimo", "number", i.minimo, "Cuando baje de aquí, se sugiere comprar.", num) +
         `<div class="dlg-extra"><button type="button" class="btn-min peligro" id="f-quitar">Dejar de controlar esta pieza</button><div class="ayuda" style="margin-top:6px;color:var(--suave);font-size:.88rem">Sale del inventario y ya no se marca agotada sola. El historial se conserva.</div></div>`;
-      enviar = () => api("pieza", { slug, costo: val("f-costo") || 0, precio: val("f-precio") || 0, minimo: val("f-min") || 0 });
+      // vista previa de cómo se verá el precio, y % ↔ precio antes enlazados
+      const modo = () => (document.querySelector('input[name="f-modo"]:checked') || {}).value || "auto";
+      const vista = () => {
+        const precio = Number(val("f-precio")) || 0, m = modo();
+        $("f-fijo").hidden = m !== "fijo";
+        const a = m === "no" ? null : antesDe({ precio, precio_antes: m === "fijo" ? (Number(val("f-antes")) || -1) : null });
+        $("f-vista").innerHTML = !precio ? "Sin precio de venta: la página dirá «Consultar precio»."
+          : a ? `Así se verá: <s>${pesos(a.antes)}</s> <b>${pesos(precio)}</b> <span class="dto-tag">−${a.pct}%</span>`
+          : m === "fijo" ? "El precio antes debe ser mayor que el precio de venta." : `Así se verá: <b>${pesos(precio)}</b>`;
+      };
+      $("f-pct").addEventListener("input", () => {
+        const pct = Number(val("f-pct")), precio = Number(val("f-precio")) || 0;
+        if (pct > 0 && pct < 90 && precio) $("f-antes").value = redondear(precio / (1 - pct / 100));
+        vista();
+      });
+      $("f-antes").addEventListener("input", () => { $("f-pct").value = ""; vista(); });
+      $("f-precio").addEventListener("input", vista);
+      document.querySelectorAll('input[name="f-modo"]').forEach(r => r.addEventListener("change", vista));
+      vista();
+      enviar = () => {
+        if (modo() === "fijo" && !(Number(val("f-antes")) > (Number(val("f-precio")) || 0))) throw new Error("Escribe un precio antes mayor que el precio de venta, o elige «Automático».");
+        return api("pieza", { slug, costo: val("f-costo") || 0, precio: val("f-precio") || 0, minimo: val("f-min") || 0,
+        precio_antes: modo() === "auto" ? "" : modo() === "no" ? 0 : (val("f-antes") || "") });
+      };
       $("f-quitar").addEventListener("click", () => ejecutar(() => api("pieza", { slug, quitar: true })));
     }
     $("dlg").showModal();

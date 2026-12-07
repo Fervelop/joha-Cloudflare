@@ -139,6 +139,18 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Es para regalo:** casilla en «Mi cotización» con mensaje opcional; va en el WhatsApp y queda en la
   nota del pedido en Gestión.
 
+### Precios con descuento (antes / ahora)
+- **Ajustes generales → Mostrar precios** los enciende o apaga en toda la página.
+- El **precio de venta** (lo que se cobra) es el de **Gestión → Inventario** (o la columna Precio de la carga rápida).
+- El **precio antes** (tachado) de cada pieza, en **Inventario → Editar**:
+  - **Automático:** se calcula con el **% de descuento automático** de Ajustes generales (30 % por defecto),
+    redondeado al mil. Es el que usan todas las piezas a las que no se les pone nada.
+  - **Personalizado:** se escribe el precio antes o el % y se ve una vista previa.
+  - **Sin descuento:** solo se muestra el precio de venta.
+- Se ve en tarjetas, vista ampliada, tarjeta de la portada y «Mi cotización» (con subtotal y «Ahorras»), y va en
+  el mensaje de WhatsApp. Las piezas sin precio de venta dicen «Consultar precio». Orden por precio en el catálogo.
+- Los cambios de precio se ven en la página en menos de un minuto, sin publicar.
+
 ### Pedidos e inventario
 - **Pedidos:** al enviar «Mi cotización» se piden nombre, celular y ciudad (con autorización de datos) y
   la cotización queda registrada en **Gestión → Pedidos** con un código (por ejemplo `JH-7K2MD`) que
@@ -232,7 +244,6 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 - [ ] **Colecciones** con nombre propio, cuando se definan.
 
 ### Comercial
-- [ ] **Precios**: decidir si se muestran en la página o se siguen dando por WhatsApp.
 - [ ] **Información práctica**: envíos (ciudades y tiempos), formas de pago y cambios, en una sección de preguntas frecuentes.
 - [ ] **Recomendaciones de cuidado** confirmadas por JOHA (las actuales son las habituales para baño de rodio).
 
