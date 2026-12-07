@@ -29,7 +29,8 @@ let WHATSAPP = "573183623168";
 /* ---------- utilidades ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const waLink = msg => `https://wa.me/${WHATSAPP}?text=` + encodeURIComponent(msg);
+/* api.whatsapp.com/send en vez de wa.me: el redireccionamiento de wa.me daña los emojis (salen como �) en WhatsApp Web y de escritorio */
+const waLink = msg => `https://api.whatsapp.com/send?phone=${WHATSAPP}&text=` + encodeURIComponent(msg);
 const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 let DIAS_NUEVO = 21;
 /* «Nuevo»: piezas cuya fecha de llegada está dentro de los últimos DIAS_NUEVO días */

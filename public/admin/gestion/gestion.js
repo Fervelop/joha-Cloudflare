@@ -232,7 +232,7 @@
       return `<li><span><b>${i.cant} ×</b> ${esc(i.nombre)}</span>${stk}</li>`;
     }).join("");
     const cot = p.estado !== "cancelada" && wa
-      ? `<a class="btn-min wa" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(cotizacion(p))}" target="_blank" rel="noopener">Enviar cotización por WhatsApp</a>` : "";
+      ? `<a class="btn-min wa" href="https://api.whatsapp.com/send?phone=${esc(wa)}&amp;text=${encodeURIComponent(cotizacion(p))}" target="_blank" rel="noopener">Enviar cotización por WhatsApp</a>` : "";
     const acc = cot + (p.estado === "nueva"
       ? `<button type="button" class="btn-min pri" data-ped="${p.id}" data-est="vendida">Marcar vendida</button><button type="button" class="btn-min" data-ped="${p.id}" data-est="cancelada">Cancelar</button>`
       : p.estado === "vendida"
