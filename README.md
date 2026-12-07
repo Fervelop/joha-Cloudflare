@@ -139,6 +139,12 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Es para regalo:** casilla en «Mi cotización» con mensaje opcional; va en el WhatsApp y queda en la
   nota del pedido en Gestión.
 
+### Catálogo y vista ampliada
+- El catálogo muestra 12 piezas y el botón **«Ver N piezas más»** agrega las siguientes debajo, sin saltar de
+  página, con el contador «Viste X de Y piezas». Al final, «Volver al inicio del catálogo».
+- La vista ampliada tiene alto fijo: la foto queda quieta y solo se desplaza la información; la página de atrás
+  no se mueve. En celular se abre como una hoja desde abajo, con el botón de cerrar siempre visible.
+
 ### Precios con descuento (antes / ahora)
 - **Ajustes generales → Mostrar precios** los enciende o apaga en toda la página.
 - El **precio de venta** (lo que se cobra) es el de **Gestión → Inventario** (o la columna Precio de la carga rápida).

@@ -226,7 +226,7 @@ function abrir(p) {
   marcarUrlPieza(p);
   Carrito.pintar(false);
   if (!lb.open) lb.showModal();
-  lb.scrollTop = 0; lb.querySelector(".info").scrollTop = 0;
+  lb.scrollTop = 0; $("lb-info").scrollTop = 0; lb.querySelector(".lb").scrollTop = 0;
 }
 /* «Completa el look»: piezas disponibles de otro tipo, de la misma línea, con preferencia por el mismo material */
 function completaLook(p) {
@@ -661,12 +661,23 @@ function visibles() {
     (!Catalogo.solo || !p.agotado) && coincide(p, q)));
 }
 
-function pintarCatalogo(direccion) {
+/* catálogo: se muestran 12 piezas y «Ver más» agrega las siguientes debajo (sin saltos de página) */
+function pintarCatalogo(direccion, soloAgregar) {
   const grid = $("grid");
   const lista = visibles();
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   Catalogo.pagina = Math.min(Math.max(1, Catalogo.pagina), paginas);
-  const desde = (Catalogo.pagina - 1) * POR_PAGINA;
+  const hasta = Catalogo.pagina * POR_PAGINA;
+  if (soloAgregar) {
+    const ya = grid.querySelectorAll(":scope > .item").length;
+    const nuevos = lista.slice(ya, hasta).map(itemCatalogo);
+    nuevos.forEach((li, k) => { li.classList.add("llega"); li.style.setProperty("--k", k); grid.appendChild(li); });
+    pintarPaginas(paginas, lista.length);
+    if (typeof Carrito !== "undefined" && Carrito.activo()) Carrito.pintar(false);
+    // el foco pasa a la primera pieza nueva (para teclado y lectores de pantalla), sin mover la página
+    if (nuevos[0]) nuevos[0].querySelector(".open").focus({ preventScroll: true });
+    return;
+  }
 
   document.querySelector(".catalog").dataset.para = Catalogo.para;
   grid.textContent = "";
@@ -676,7 +687,7 @@ function pintarCatalogo(direccion) {
     grid.innerHTML = `<li class="vacio"></li>`;
     pintarVacio(grid.firstChild);
   } else {
-    lista.slice(desde, desde + POR_PAGINA).forEach(p => grid.appendChild(itemCatalogo(p)));
+    lista.slice(0, hasta).forEach(p => grid.appendChild(itemCatalogo(p)));
   }
   if (direccion) {
     grid.classList.remove("ent-izq", "ent-der");
@@ -713,31 +724,29 @@ function pintarVacio(li) {
 
 function pintarPaginas(paginas, total) {
   const nav = $("paginas");
-  nav.hidden = paginas < 2;
   const disp = visiblesDisp;
   $("cat-cuenta").textContent = total ? `${total} ${total === 1 ? "pieza" : "piezas"}` + (disp < total ? ` · ${disp} ${disp === 1 ? "disponible" : "disponibles"}` : "") : "";
-  if (paginas < 2) { nav.innerHTML = ""; return; }
-  const a = Catalogo.pagina;
-  // números visibles: 1 … a-1 a a+1 … última
-  const nums = [...new Set([1, a - 1, a, a + 1, paginas])].filter(n => n >= 1 && n <= paginas).sort((x, y) => x - y);
-  let html = `<button type="button" class="pg-flecha" data-p="${a - 1}" aria-label="Página anterior" ${a === 1 ? "disabled" : ""}>‹</button>`;
-  nums.forEach((n, k) => {
-    if (k && n - nums[k - 1] > 1) html += `<span class="pg-sep" aria-hidden="true">…</span>`;
-    html += `<button type="button" data-p="${n}" aria-label="Página ${n}"${n === a ? ' aria-current="page"' : ""}>${n}</button>`;
+  const vistas = Math.min(total, Catalogo.pagina * POR_PAGINA);
+  nav.hidden = total <= POR_PAGINA;
+  if (nav.hidden) { nav.innerHTML = ""; return; }
+  const faltan = total - vistas;
+  nav.innerHTML = `<p class="mas-cuenta">Viste <b>${vistas}</b> de ${total} piezas</p>
+    <div class="mas-barra" role="progressbar" aria-label="Piezas vistas" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${vistas}"><span style="width:${(vistas / total * 100).toFixed(1)}%"></span></div>
+    ${faltan > 0
+      ? `<button type="button" class="btn btn-line mas-btn" id="ver-mas">Ver ${Math.min(POR_PAGINA, faltan)} piezas más</button>`
+      : `<button type="button" class="mas-arriba" id="cat-arriba">Volver al inicio del catálogo ↑</button>`}`;
+  const mas = $("ver-mas");
+  if (mas) mas.addEventListener("click", verMas);
+  const up = $("cat-arriba");
+  if (up) up.addEventListener("click", () => {
+    const top = $("catalogo").getBoundingClientRect().top + window.scrollY - 70;
+    window.scrollTo({ top, behavior: reduceMov.matches ? "auto" : "smooth" });
   });
-  html += `<button type="button" class="pg-flecha" data-p="${a + 1}" aria-label="Página siguiente" ${a === paginas ? "disabled" : ""}>›</button>`;
-  nav.innerHTML = html;
-  nav.querySelectorAll("button").forEach(b => b.addEventListener("click", () => irAPagina(+b.dataset.p)));
 }
 
-function irAPagina(n) {
-  const antes = Catalogo.pagina;
-  Catalogo.pagina = n;
-  pintarCatalogo(n > antes ? 1 : -1);
-  const top = $("catalogo").getBoundingClientRect().top + window.scrollY - 70;
-  window.scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  const actual = $("paginas").querySelector('[aria-current="page"]');
-  if (actual) actual.focus({ preventScroll: true });
+function verMas() {
+  Catalogo.pagina += 1;
+  pintarCatalogo(0, true);
 }
 
 function cambiarLinea(linea) {

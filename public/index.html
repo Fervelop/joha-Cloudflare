@@ -583,7 +583,6 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
 .zoom-tip{position:absolute;z-index:3;top:14px;left:14px;display:flex;align-items:center;gap:6px;font-size:.78rem;line-height:1;padding:7px 11px;border-radius:999px;background:rgba(255,249,247,.9);color:#5B2937;transition:opacity .2s ease;pointer-events:none}
 .zoom-tip svg{width:15px;height:15px}
 
-@media (min-width:621px){.lb .media{aspect-ratio:auto;min-height:min(560px,80vh)}}
 
 /* completa el look */
 .look{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
@@ -785,6 +784,45 @@ body{overflow-x:clip}
   .galeria-grid li{margin-bottom:12px}
   .galeria-grid img{border-radius:18px}
 }
+
+/* ---------- Vista ampliada: alto fijo, la foto quieta y solo la información se desplaza ---------- */
+html{scrollbar-gutter:stable}
+html:has(dialog[open]){overflow:hidden}
+#lb{max-height:calc(100svh - 32px);overflow:visible}
+#lb .lb{position:relative;height:min(680px,calc(100svh - 32px))}
+#lb .lb>.close{z-index:6;background:var(--bg)}
+#lb .media{aspect-ratio:auto;height:100%;min-height:0}
+#lb .info{display:flex;flex-direction:column;justify-content:flex-start;padding:0 34px;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#lb .info-in{margin:auto 0;padding:56px 0 34px}
+#lb .info{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent)}
+@media (max-width:620px){
+  /* en celular: hoja que sube desde abajo, todo se desplaza junto y el botón de cerrar queda visible */
+  #lb{margin:auto 0 0;width:100%;max-width:100%;max-height:94svh}
+  #lb .lb{display:block;height:auto;max-height:94svh;overflow-y:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0}
+  #lb .lb>.close{position:sticky;top:12px;display:block;margin:12px 12px -52px auto;box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
+  #lb .media{aspect-ratio:1/1;height:auto}
+  #lb .info{overflow:visible;padding:0 22px;-webkit-mask-image:none;mask-image:none}
+  #lb .info-in{padding:22px 0 calc(28px + env(safe-area-inset-bottom))}
+  @media (prefers-reduced-motion:no-preference){dialog#lb[open] .lb{animation:subir .38s cubic-bezier(.2,.8,.2,1)}}
+}
+@keyframes subir{from{transform:translateY(40px);opacity:.4}}
+
+/* ---------- Catálogo: «Ver más piezas» ---------- */
+.paginas{flex-direction:column;gap:12px;margin-top:48px}
+.mas-cuenta{margin:0;font-size:.95rem;color:var(--ink-soft)}
+.mas-cuenta b{color:var(--ink);font-weight:600}
+.mas-barra{width:min(260px,70%);height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.mas-barra span{display:block;height:100%;border-radius:inherit;background:var(--dorado);transition:width .5s var(--ease-out)}
+.paginas .mas-btn{all:revert;font:inherit;cursor:pointer;margin-top:6px;min-width:min(320px,100%);min-height:52px;padding:0 30px;border-radius:999px;
+  border:1px solid var(--dorado);background:transparent;color:var(--ink);font-weight:500;font-size:1rem;transition:background-color .2s ease,color .2s ease}
+.paginas .mas-btn:hover{background:var(--dorado);color:#15120e}
+.paginas .mas-btn:focus-visible,.paginas .mas-arriba:focus-visible{outline:2px solid var(--dorado);outline-offset:3px}
+.paginas .mas-arriba{all:revert;font:inherit;cursor:pointer;background:none;border:0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 10px}
+@media (prefers-reduced-motion:no-preference){
+  .grid>.item.llega{animation:llega .5s var(--ease-out) both;animation-delay:calc(var(--k,0) * 45ms)}
+}
+@keyframes llega{from{opacity:0;transform:translateY(16px)}}
 
 /* ---------- Precios (antes / ahora) ---------- */
 .precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:8px 0 0;font-variant-numeric:tabular-nums}
@@ -1026,7 +1064,7 @@ body{overflow-x:clip}
         <span class="cat-cuenta" id="cat-cuenta" aria-live="polite"></span>
       </div>
       <ul class="grid" id="grid"></ul>
-      <nav class="paginas" id="paginas" aria-label="Páginas del catálogo" hidden></nav>
+      <div class="paginas" id="paginas" aria-live="polite" hidden></div>
     </div>
   </section>
 
@@ -1114,11 +1152,11 @@ body{overflow-x:clip}
 
 <dialog id="lb" aria-labelledby="lb-t">
   <div class="lb">
+    <button class="close" type="button" aria-label="Cerrar" id="lb-x">×</button>
     <div class="media" id="lb-media"><div class="ph"><img class="fill" id="lb-fill" src="" alt=""><img class="main" id="lb-img" src="" alt=""></div>
       <span class="zoom-tip" aria-hidden="true"><svg><use href="#i-zoom"/></svg><span class="zt-t">Toca para acercar</span></span>
       <div class="thumbs" id="lb-thumbs" role="group" aria-label="Fotos de la pieza" hidden></div></div>
-    <div class="info">
-      <button class="close" type="button" aria-label="Cerrar" id="lb-x">×</button>
+    <div class="info" id="lb-info"><div class="info-in">
       <span class="badge">Agotado</span>
       <h3 id="lb-t"></h3>
       <p class="cat" id="lb-c"></p>
@@ -1134,7 +1172,7 @@ body{overflow-x:clip}
         <h4 id="look-t">Completa el look</h4>
         <ul id="look-lista"></ul>
       </section>
-    </div>
+    </div></div>
   </div>
 </dialog>
 
