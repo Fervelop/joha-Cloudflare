@@ -99,12 +99,15 @@
     E.datos.pedidos.filter(p => p.estado === "nueva").forEach(p => p.items.forEach(i => m.set(i.slug, (m.get(i.slug) || 0) + i.cant)));
     return m;
   }
+  /* pieza retirada del catálogo: marcada «No se vuelve a traer» o agotada hace más de los días de Ajustes */
+  const retirada = slug => { const p = E.productos.get(slug); return !!(p && p.descontinuada) || (E.datos && (E.datos.retiradas || []).includes(slug)); };
   function sugerencias() {
     const pend = pendientes(), out = [];
     // piezas con «Avísame cuando vuelva» aunque no lleven inventario
     const todas = new Map(E.inv);
     (E.avisos || new Map()).forEach((n, slug) => { if (!todas.has(slug) && E.productos.has(slug)) todas.set(slug, { slug, stock: 0, minimo: 0, costo: 0, sinInv: true }); });
     todas.forEach((i, slug) => {
+      if (retirada(slug)) return;   // no se vuelve a traer: no se sugiere comprarla
       const avisos = (E.avisos && E.avisos.get(slug)) || 0;
       const v30 = Math.max(0, (E.tot.get(slug) || {}).vendidas30 || 0);
       const ritmo = v30 / 30;
@@ -290,7 +293,7 @@
         <button type="button" class="btn-min" data-dlg="ajuste" data-slug="${esc(p.id)}">Contar</button>
         <button type="button" class="btn-min" data-dlg="editar" data-slug="${esc(p.id)}">Editar</button></div></td></tr>`;
   }
-  const celdaPieza = p => `<div class="pieza">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ""}<div><div class="nom">${esc(p.nombre)}</div><div class="tipo">${esc(E.tipos[p.tipo] || "")}${p.premium ? " · Premium" : ""}</div></div></div>`;
+  const celdaPieza = p => `<div class="pieza">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ""}<div><div class="nom">${esc(p.nombre)}</div><div class="tipo">${esc(E.tipos[p.tipo] || "")}${p.premium ? " · Premium" : ""}${retirada(p.id) ? ` <span class="ret" title="${p.descontinuada ? "Marcada «No se vuelve a traer»" : `Más de ${(E.datos && E.datos.dias_retiro) || 30} días agotada`}">Retirada del catálogo</span>` : ""}</div></div></div>`;
 
   function vInventario() {
     const prods = [...E.productos.values()];

@@ -1,12 +1,6 @@
-/* Acceso del panel a «Gestión» (pedidos e inventario): botón flotante (computador)
-   y enlace en la barra lateral de colecciones, junto a Tipos, Productos y Página. */
+/* Acceso del panel a «Gestión» (pedidos e inventario): enlace en la barra lateral de
+   colecciones, junto a Tipos, Productos y Página. */
 (function () {
-  var a = document.createElement("a");
-  a.href = "/admin/gestion/";
-  a.className = "joha-gestion";
-  a.textContent = "Pedidos e inventario";
-  document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(a); });
-
   function lateral() {
     var lista = document.querySelector('[class*="SidebarNavList"]');
     if (!lista || lista.querySelector(".joha-side")) return;

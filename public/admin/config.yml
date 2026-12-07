@@ -86,7 +86,7 @@ collections:
     delete: true
     slug: "{{nombre}}"
     identifier_field: nombre
-    summary: "{{nombre}}  ·  {{tipo}}{{agotado | ternary('  ·  AGOTADO', '')}}{{destacado | ternary('  ·  en portada', '')}}"
+    summary: "{{nombre}}  ·  {{tipo}}{{agotado | ternary('  ·  AGOTADO', '')}}{{destacado | ternary('  ·  en portada', '')}}{{descontinuada | ternary('  ·  RETIRADA', '')}}"
     sortable_fields:
       - field: orden
         label: Orden en la página
@@ -104,6 +104,7 @@ collections:
       - { label: "Plata", field: material, pattern: "plata" }
       - { label: "Baño en oro", field: material, pattern: "oro" }
       - { label: "Regalo de temporada", field: regalo, pattern: true }
+      - { label: "No se vuelven a traer", field: descontinuada, pattern: true }
     view_groups:
       - { label: "Tipo", field: tipo }
       - { label: "Para quién", field: para }
@@ -186,6 +187,12 @@ collections:
         widget: boolean
         default: false
         hint: "Actívalo cuando no haya unidades. La pieza sigue en el catálogo con la etiqueta «Agotado»."
+      - name: descontinuada
+        label: "¿No se vuelve a traer?"
+        widget: boolean
+        default: false
+        required: false
+        hint: "Márcala si ya no la vas a reponer: sale del catálogo y de las vitrinas, pero su página sigue funcionando (para los enlaces ya compartidos) y sugiere piezas parecidas. Puede salir en «Ya encontraron dueña». Las piezas que llevan más de un mes agotadas en el inventario se retiran solas (ver Ajustes generales)."
       - name: destacado
         label: "¿Mostrar en la portada?"
         widget: boolean
@@ -543,6 +550,16 @@ collections:
                       - { label: "Rosa suave", value: "suave" }
                   - { name: desde, label: "Mostrar desde (opcional)", widget: datetime, required: false, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true }
                   - { name: hasta, label: "Mostrar hasta (opcional)", widget: datetime, required: false, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true, hint: "Después de esta fecha el anuncio desaparece solo." }
+              - name: duena
+                label: "Nueva: «Ya encontraron dueña» (piezas vendidas)"
+                widget: object
+                summary: "{{fields.titulo}}  —  {{fields.visible | ternary('se muestra', 'OCULTA')}}"
+                fields:
+                  - { name: visible, label: "¿Mostrar?", widget: boolean, default: true }
+                  - { name: frase, label: "Frase manuscrita (opcional)", widget: string, required: false }
+                  - { name: titulo, label: "Título", widget: string, default: "Ya encontraron dueña" }
+                  - { name: texto, label: "Texto (opcional)", widget: string, required: false }
+                  - { name: cantidad, label: "¿Cuántas piezas mostrar?", widget: number, value_type: int, min: 2, max: 16, default: 8, hint: "Salen las piezas marcadas «No se vuelve a traer» y las que se retiraron solas por llevar mucho tiempo agotadas. Si no hay ninguna, la sección no aparece." }
               - name: vitrina
                 label: "Nueva: vitrina de piezas"
                 widget: object
@@ -736,6 +753,15 @@ collections:
             widget: text
             required: false
             hint: "Ejemplo: Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente."
+          - name: dias_retirar
+            label: "Días agotada antes de retirarla del catálogo"
+            widget: number
+            value_type: int
+            min: 0
+            max: 365
+            default: 30
+            required: false
+            hint: "Si una pieza del inventario lleva estos días sin existencias, sale sola del catálogo (su página sigue y sugiere parecidas). Si registras una compra, vuelve sola. Pon 0 para no retirar ninguna automáticamente."
           - name: dias_nuevo
             label: "Días que una pieza se muestra como «Nuevo»"
             widget: number

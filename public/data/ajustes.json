@@ -24,5 +24,6 @@
     }
   ],
   "pago_texto": "Una vez realizado el pago, envíanos el comprobante por WhatsApp para confirmar tu pedido.",
-  "entrega_texto": "Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente."
+  "entrega_texto": "Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente.",
+  "dias_retirar": 30
 }

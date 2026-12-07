@@ -41,17 +41,20 @@ function esNuevo(p) {
   const dias = (Date.now() - t) / 864e5;
   return dias >= -1 && dias < DIAS_NUEVO;
 }
-/* enlace directo a una pieza: ?pieza=<id> abre su vista ampliada */
-function enlacePieza(p) {
-  const u = new URL(location.origin + location.pathname);
-  u.searchParams.set("pieza", p.id);
-  return u.href;
-}
+/* cada pieza tiene su página: /catalogo/<id>/ */
+const PIEZA_PAGINA = document.documentElement.dataset.pieza || "";
+function enlacePieza(p) { return `${location.origin}/catalogo/${encodeURIComponent(p.id)}/`; }
+// mientras la vista ampliada está abierta, la dirección es la de la pieza; al cerrar vuelve la de antes
+let urlAntesDePieza = null;
 function marcarUrlPieza(p) {
   try {
-    const u = new URL(location.href);
-    if (p) u.searchParams.set("pieza", p.id); else u.searchParams.delete("pieza");
-    history.replaceState(null, "", u);
+    if (p) {
+      if (urlAntesDePieza == null) urlAntesDePieza = location.href;
+      if (/^[a-z0-9-]+$/.test(p.id)) history.replaceState(null, "", `/catalogo/${p.id}/`);
+    } else if (urlAntesDePieza != null) {
+      const u = new URL(urlAntesDePieza); u.searchParams.delete("pieza");
+      history.replaceState(null, "", u); urlAntesDePieza = null;
+    }
   } catch (e) {}
 }
 /* «Avísame cuando vuelva»: mensaje de WhatsApp y registro del interés para Gestión */
@@ -207,12 +210,12 @@ const Cargador = (() => {
 
 /* Inventario público: piezas sin existencias y precios (si no responde a tiempo, se ignora). */
 async function sinExistencias() {
-  const vacio = { agotados: new Set(), precios: {} };
+  const vacio = { agotados: new Set(), retiradas: new Set(), precios: {} };
   try {
     const r = await fetch("/api/stock", { signal: AbortSignal.timeout(2500) });
     if (!r.ok) return vacio;
     const d = await r.json();
-    return { agotados: new Set(Array.isArray(d.agotados) ? d.agotados : []), precios: d.precios && typeof d.precios === "object" ? d.precios : {} };
+    return { agotados: new Set(Array.isArray(d.agotados) ? d.agotados : []), retiradas: new Set(Array.isArray(d.retiradas) ? d.retiradas : []), precios: d.precios && typeof d.precios === "object" ? d.precios : {} };
   } catch (e) { return vacio; }
 }
 
@@ -336,7 +339,10 @@ function abrir(p) {
     ({ rodio: "Baño de rodio con acabado en espejo", plata: "Plata", oro: "Baño en oro" }[p.material] || "");
   // pieza agotada: el botón de WhatsApp pide que le avisen cuando vuelva
   const wa = $("lb-wa");
-  if (p.agotado) {
+  if (p.retirada) {
+    wa.href = waLink(`Hola JOHA 🌷 Vi «${p.nombre}», que ya no está disponible. ¿Tienes algo parecido?\n${enlacePieza(p)}`); $("lb-wa-t").textContent = "Preguntar por algo parecido";
+    wa.onclick = null;
+  } else if (p.agotado) {
     wa.href = waLink(msgAviso(p)); $("lb-wa-t").textContent = "Avísame cuando vuelva";
     wa.onclick = () => registrarAviso(p);
   } else {
@@ -1546,7 +1552,7 @@ function piezasVitrina(s, productos) {
   else l = l.slice().sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
   return l.slice(0, Math.min(12, Math.max(2, Number(s.cantidad) || 4)));
 }
-function seccionNueva(s, n, productos) {
+function seccionNueva(s, n, productos, retiradas) {
   const el = document.createElement("section");
   el.id = "sx-" + n; el.className = "sx";
   const frase = s.frase ? `<p class="script">${esc(s.frase)}</p>` : "";
@@ -1570,10 +1576,18 @@ function seccionNueva(s, n, productos) {
     const ul = el.querySelector("ul");
     ul.style.setProperty("--cols", lista.length >= 4 ? 4 : lista.length);
     lista.forEach(p => ul.appendChild(itemCatalogo(p)));
+  } else if (s.type === "duena") {
+    // «Ya encontraron dueña»: piezas que no se vuelven a traer (las más recientes primero)
+    const lista = (retiradas || []).slice().sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")))
+      .slice(0, Math.min(16, Math.max(2, Number(s.cantidad) || 8)));
+    if (!lista.length) return null;
+    el.classList.add("sx-duena");
+    el.innerHTML = `<div class="wrap"><div class="regalos-head">${frase}<h2>${esc(s.titulo || "Ya encontraron dueña")}</h2>${s.texto ? `<p>${esc(s.texto)}</p>` : ""}</div>
+      <ul class="duena-grid">${lista.map(p => `<li><a href="/catalogo/${encodeURIComponent(p.id)}/"><span class="duena-foto"><img src="${esc(imgUrl(p.foto, 400))}" alt="" loading="lazy" decoding="async"><span class="duena-et">Encontró dueña</span></span><span class="duena-nom">${esc(p.nombre)}</span></a></li>`).join("")}</ul></div>`;
   } else return null;
   return el;
 }
-function aplicarSecciones(sec, productos) {
+function aplicarSecciones(sec, productos, retiradas) {
   if (EN_CATALOGO || !sec || !Array.isArray(sec.lista) || !sec.lista.length) return false;
   const main = $("inicio"), cat = $("catalogo"), menu = document.querySelector(".nav nav ul");
   const usados = new Set();
@@ -1592,7 +1606,7 @@ function aplicarSecciones(sec, productos) {
       return;
     }
     if (s.visible === false) return;
-    const el = seccionNueva(s, ++n, productos);
+    const el = seccionNueva(s, ++n, productos, retiradas);
     if (!el) return;
     poner(el);
     const nombre = String(s.menu || "").trim().slice(0, 18);
@@ -1603,6 +1617,50 @@ function aplicarSecciones(sec, productos) {
   if (menu) Object.keys(FIJAS).forEach(k => { if (!usados.has(FIJAS[k])) { const li = menu.querySelector(`[data-sec="${k}"]`); if (li) menu.appendChild(li); } });
   if (cat) main.appendChild(cat);
   return true;
+}
+
+/* ---------- página propia de cada pieza (/catalogo/<id>/) ---------- */
+function parecidas(p, lista, n) {
+  const libres = lista.filter(x => x.id !== p.id && !x.agotado && enLinea(x, Catalogo.para));
+  const puntos = x => (x.tipo === p.tipo ? 0 : 4) + (x.material === p.material ? 0 : 2) + (x.destacado ? 0 : 1);
+  return libres.sort((a, b) => puntos(a) - puntos(b) || a._i - b._i).slice(0, n);
+}
+function aplicarFicha(todos, visibles) {
+  if (!PIEZA_PAGINA || !$("ficha")) return;
+  const p = todos.find(x => x.id === PIEZA_PAGINA);
+  const estado = $("ficha-estado"), acc = $("ficha-acc");
+  if (!p) {   // la pieza se borró del panel: la página queda con un aviso y el catálogo
+    estado.textContent = "Esta pieza ya no está en el catálogo. Mira lo que tenemos disponible:"; estado.hidden = false;
+    return;
+  }
+  // si la pieza es de otra línea (Hombre o Premium), el catálogo de abajo se muestra en esa línea
+  if (!p.retirada && !enLinea(p, Catalogo.para)) {
+    const l = p.premium && LINEAS.some(x => x.slug === "premium") ? "premium" : paraDe(p) === "hombre" ? "hombre" : "mujer";
+    if (LINEAS.some(x => x.slug === l)) cambiarLinea(l);
+  }
+  $("ficha-foto").addEventListener("click", () => abrir(p));
+  if (MOSTRAR_PRECIOS && !p.retirada) { $("ficha-precio").classList.add("precio"); $("ficha-precio").innerHTML = htmlPrecio(p); }
+  const boton = (html, clase, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = clase; b.innerHTML = html; b.addEventListener("click", fn); acc.appendChild(b); };
+  if (p.retirada) {
+    $("ficha").classList.add("retirada");
+    estado.innerHTML = "<strong>Esta pieza ya encontró dueña</strong> y no se volverá a traer. Estas se le parecen:"; estado.hidden = false;
+    $("ficha-pare-t").textContent = "Piezas parecidas disponibles";
+  } else if (p.agotado) {
+    estado.textContent = "Agotada por ahora."; estado.hidden = false;
+    const a = document.createElement("a");
+    a.className = "btn btn-fill"; a.href = waLink(msgAviso(p)); a.target = "_blank"; a.rel = "noopener";
+    a.innerHTML = '<svg aria-hidden="true"><use href="#i-bell"/></svg>Avísame cuando vuelva';
+    a.addEventListener("click", () => registrarAviso(p)); acc.appendChild(a);
+  } else {
+    const cot = document.createElement("div"); cot.className = "cot cart-ui ficha-cot"; cot.dataset.n = p.nombre; acc.appendChild(cot);
+    const a = document.createElement("a");
+    a.className = "btn btn-line"; a.target = "_blank"; a.rel = "noopener";
+    a.href = waLink(`🌸✨ *JOHA* ✨🌸\n\n¡Hola, JOHA! 💕 Me interesa esta pieza:\n\n${emojiPieza(p.nombre)} *${p.nombre}*${precioDe(p) ? ` — ${pesos(precioDe(p).ahora)}` : ""}\n${enlacePieza(p)}\n\n¿Me confirmas disponibilidad? 💕\n\n🌹 *JOHA – Brilla con tu esencia.*`);
+    a.innerHTML = '<svg aria-hidden="true"><use href="#i-wa"/></svg>Consultar por WhatsApp'; acc.appendChild(a);
+  }
+  boton((p.fotos || []).length > 1 ? `Ver las ${p.fotos.length} fotos` : "Ver de cerca", "btn btn-line ficha-ver", () => abrir(p));
+  const lista = parecidas(p, visibles, 4);
+  if (lista.length) { const ul = $("ficha-grid"); lista.forEach(x => ul.appendChild(itemCatalogo(x))); $("ficha-pare").hidden = false; }
 }
 
 /* ---------- arranque ---------- */
@@ -1633,14 +1691,18 @@ function aplicarSecciones(sec, productos) {
     const w = portada.titulo.trim().split(/\s+/), corte = Math.max(1, w.length - 2);
     $("titulo-v").innerHTML = `<span class="sr">JOHA, </span>${esc(w.slice(0, corte).join(" "))} <em>${esc(w.slice(corte).join(" "))}</em>`;
   }
-  const productos = (Array.isArray(datos.productos) ? datos.productos : [])
+  const todos = (Array.isArray(datos.productos) ? datos.productos : [])
     .filter(p => p && p.nombre && p.foto && CAT[p.tipo]);
   // el inventario del panel marca «Agotado» las piezas que llegaron a cero
-  productos.forEach(p => {
+  todos.forEach(p => {
     if (stock.agotados.has(p.id)) p.agotado = true;
+    // retirada: «No se vuelve a traer» o agotada más tiempo del indicado en Ajustes (la decide el servidor)
+    if (p.descontinuada || stock.retiradas.has(p.id)) { p.retirada = true; p.agotado = true; }
     const pr = stock.precios[p.id];
     if (Array.isArray(pr) && pr[0] > 0) { p.precio = pr[0]; p.precio_antes = pr[1] == null ? null : Number(pr[1]); }
   });
+  // las retiradas salen del catálogo, las vitrinas y la portada; su página sigue existiendo
+  const productos = todos.filter(p => !p.retirada);
   MOSTRAR_PRECIOS = (ajustes || {}).mostrar_precios === true;
   const dd = Number((ajustes || {}).descuento_defecto);
   if (Number.isFinite(dd) && dd >= 0 && dd < 90) DTO_DEFECTO = dd;
@@ -1655,8 +1717,9 @@ function aplicarSecciones(sec, productos) {
   aplicarTemporada(temporada, productos);
   aplicarRegalos(productos);
   iniciarCatalogo(productos);
-  aplicarSecciones(secciones, productos);   // antes del carrito: así las vitrinas nuevas tienen su botón «Añadir»
-  Carrito.iniciar(productos, (ajustes || {}).carrito_activo);
+  aplicarSecciones(secciones, productos, todos.filter(p => p.retirada));
+  aplicarFicha(todos, productos);   // antes del carrito: así las vitrinas nuevas tienen su botón «Añadir»
+  Carrito.iniciar(todos, (ajustes || {}).carrito_activo);
   pintarRuleta(productos, (portada || {}).ruleta, Catalogo.para);
   aplicarPortadaVitrina(portada, productos);
   aplicarEstilo((ajustes || {}).estilo);   // al final: así la animación de entrada ve todo el contenido

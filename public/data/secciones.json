@@ -1,11 +1,47 @@
 {
   "lista": [
-    { "type": "fija", "seccion": "destacadas", "visible": true },
-    { "type": "fija", "seccion": "regalos", "visible": true },
-    { "type": "fija", "seccion": "galeria", "visible": true },
-    { "type": "fija", "seccion": "calidad", "visible": true },
-    { "type": "fija", "seccion": "cuidado", "visible": true },
-    { "type": "fija", "seccion": "esencia", "visible": true },
-    { "type": "fija", "seccion": "pedir", "visible": true }
+    {
+      "type": "fija",
+      "seccion": "destacadas",
+      "visible": true
+    },
+    {
+      "type": "fija",
+      "seccion": "regalos",
+      "visible": true
+    },
+    {
+      "type": "fija",
+      "seccion": "galeria",
+      "visible": true
+    },
+    {
+      "type": "duena",
+      "visible": true,
+      "frase": "Gracias por elegirnos",
+      "titulo": "Ya encontraron dueña",
+      "texto": "Piezas que ya brillan con alguien más. Pregúntanos por algo parecido.",
+      "cantidad": 8
+    },
+    {
+      "type": "fija",
+      "seccion": "calidad",
+      "visible": true
+    },
+    {
+      "type": "fija",
+      "seccion": "cuidado",
+      "visible": true
+    },
+    {
+      "type": "fija",
+      "seccion": "esencia",
+      "visible": true
+    },
+    {
+      "type": "fija",
+      "seccion": "pedir",
+      "visible": true
+    }
   ]
 }

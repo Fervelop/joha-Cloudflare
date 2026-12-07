@@ -64,6 +64,8 @@ for (const { slug, datos: p } of leerCarpeta("content/productos")) {
     foto: p.image,
     fotos: [p.image, ...extra].slice(0, 6),
     agotado: p.agotado === true,
+    // «No se vuelve a traer»: sale del catálogo; su página sigue y sugiere piezas parecidas
+    descontinuada: p.descontinuada === true,
     destacado: p.destacado === true,
     orden: num(p.orden, 999)
   });

@@ -131,9 +131,18 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   rápida pone la fecha del día sola.
 - **Avísame cuando vuelva:** en piezas agotadas (tarjeta y vista ampliada) abre WhatsApp con el mensaje
   y el enlace de la pieza, y registra el interés (sin datos personales) en **Gestión → Por comprar**.
-- **Enlace por pieza:** `?pieza=<nombre-de-archivo>` abre directo la vista ampliada. Botón
-  **«Compartir esta pieza»** (menú de compartir del celular o copia el enlace). El mensaje de WhatsApp
-  de cada pieza incluye su enlace.
+- **Página propia por pieza:** `/catalogo/<nombre-de-archivo>/` (por ejemplo `/catalogo/aretes-de-cruces/`).
+  Se crea al publicar, con su título, descripción, foto para compartir (WhatsApp, Instagram, Facebook) y datos
+  de producto para Google; todas van en el `sitemap.xml`. Muestra precio, «Añadir a mi cotización», WhatsApp,
+  «Ver de cerca» y «También te puede gustar» (mismo tipo y material), y debajo el catálogo completo.
+  Al abrir la vista ampliada, la dirección cambia a la de la pieza; «Compartir esta pieza» y los mensajes de
+  WhatsApp usan esa dirección. Los enlaces viejos `?pieza=…` siguen funcionando.
+- **Piezas que no se vuelven a traer:** casilla «¿No se vuelve a traer?» en cada producto. Además, las piezas
+  del inventario que llevan más de 30 días agotadas (Ajustes generales → «Días agotada antes de retirarla») se
+  retiran solas; si registras una compra, vuelven solas. Las retiradas salen del catálogo, las vitrinas, la
+  portada y «Por comprar» (en Inventario dicen «Retirada del catálogo»). Su página sigue funcionando: dice
+  «Esta pieza ya encontró dueña» y sugiere piezas parecidas disponibles.
+- **«Ya encontraron dueña»:** sección (Secciones del inicio) con las piezas retiradas; se oculta sola si no hay.
 - **Zoom:** clic o toque en la foto para acercar; mover el mouse o el dedo recorre los detalles.
 - **Completa el look:** en la vista ampliada sugiere 3 piezas disponibles de otro tipo, de la misma
   línea y preferiblemente del mismo material.

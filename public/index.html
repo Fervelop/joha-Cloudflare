@@ -825,6 +825,46 @@ html:has(dialog[open]){overflow:hidden}
   .cta-wa{width:52px;height:52px;flex:none}
   .cta-catalogo{max-width:100%}
 }
+/* ---------- página propia de cada pieza (/catalogo/<pieza>/) ---------- */
+:root[data-pieza] .catalog > .wrap > .migas{display:none}
+.ficha{margin:0 0 70px}
+.ficha-migas{flex-wrap:wrap;row-gap:4px}
+.ficha-migas span[aria-current]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.ficha-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.ficha-foto{display:block;width:100%;max-width:520px;justify-self:center;aspect-ratio:1/1.08;padding:0;border:0;cursor:zoom-in;border-radius:34px 34px 22px 22px;overflow:hidden;background:var(--rosa-suave);box-shadow:0 34px 70px -40px rgba(0,0,0,.55)}
+.ficha-foto img{width:100%;height:100%;object-fit:cover}
+.ficha.retirada .ficha-foto img{filter:grayscale(.35) opacity(.85)}
+.ficha-txt{min-width:0;overflow-wrap:anywhere}
+.ficha-cat{margin:0 0 6px;color:var(--ink-soft);font-size:.95rem;letter-spacing:.04em}
+.ficha h1{font-family:var(--serif);font-weight:400;font-size:clamp(2rem,4.2vw,3.2rem);line-height:1.08;margin:0 0 16px}
+.ficha-precio{margin:0 0 14px;font-size:1.25rem}
+.ficha-precio:empty{display:none}
+.ficha-estado{margin:0 0 18px;color:var(--ink-soft);max-width:44ch}
+.ficha-estado strong{color:var(--ink);font-weight:500}
+.ficha-acc{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ficha-acc .cot{flex:1 1 220px;max-width:320px;margin:0}
+.ficha-pare{margin-top:64px}
+.ficha-pare h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.7rem,3.4vw,2.4rem);margin:0 0 28px}
+.ficha-pare .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+:root[data-pieza] .catalog .sec-head h2::after{content:" completo"}
+@media (max-width:900px){
+  .ficha-in{grid-template-columns:1fr;gap:26px}
+  .ficha-foto{max-width:min(340px,82vw);aspect-ratio:1/1}
+  :root[data-pagina][data-pieza] .catalog{padding-top:56px}
+  .ficha-pare .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ficha-acc > *{flex:1 1 100%;max-width:none;justify-content:center}
+}
+/* «Ya encontraron dueña» */
+.sx-duena{padding:84px 0 30px}
+.duena-grid{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
+.duena-grid li{width:180px;min-width:0}
+.duena-grid a{display:block;text-decoration:none;color:inherit}
+.duena-foto{position:relative;display:block;aspect-ratio:1/1.05;border-radius:22px;overflow:hidden;background:var(--rosa-suave)}
+.duena-foto img{width:100%;height:100%;object-fit:cover;filter:grayscale(.3);transition:filter .3s ease,transform .5s var(--ease-out)}
+.duena-grid a:hover img{filter:none;transform:scale(1.04)}
+.duena-et{position:absolute;left:10px;bottom:10px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);font-size:.78rem;font-weight:500}
+.duena-nom{display:block;margin-top:10px;font-size:.95rem;overflow-wrap:anywhere}
+@media (max-width:560px){.duena-grid{gap:14px}.duena-grid li{width:calc(50% - 7px)}}
 /* ---------- secciones nuevas del panel (Página → Secciones del inicio) ---------- */
 .sec-off{display:none!important}
 :root[data-pagina="catalogo"] .sx{display:none!important}
