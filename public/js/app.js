@@ -488,7 +488,7 @@ const Carrito = (() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
     const capa = boton.closest("dialog[open]") || document.body;
     const enDialogo = capa !== document.body;
-    const vis = [$("cart-fab"), $("cart-open")].find(x => x && x.offsetParent !== null && x.getBoundingClientRect().width && !(enDialogo && x === $("cart-fab")));
+    const vis = [$("cart-fab"), $("cart-open")].find(x => seVe(x) && !(enDialogo && x === $("cart-fab")));
     const W = innerWidth, H = innerHeight;
     // destino: la bolsa visible; en el celular (o con la vista ampliada abierta) la esquina donde vive la bolsa
     const d = vis && !(enDialogo && W <= 900) ? vis.getBoundingClientRect() : { left: W - 74, top: H - 74, width: 58, height: 58 };
@@ -671,6 +671,40 @@ const Carrito = (() => {
       `\n\n🌹 *JOHA – Brilla con tu esencia.*`;
   }
   function actualizarEnlace() { $("cart-enviar").href = waLink(mensaje()); }
+
+  // ¿el elemento se ve? (offsetParent no sirve con position:fixed, como la bolsa flotante)
+  const seVe = x => !!x && x.getClientRects().length > 0 && getComputedStyle(x).visibility !== "hidden" && x.getBoundingClientRect().width > 0;
+  /* recordatorio: si hay piezas en la cotización, la bolsa hace un «pop» de vez en cuando
+     (cada ~25 s, solo con la página a la vista, sin ventanas abiertas y si no se está tocando nada).
+     Una vez por visita sale además una burbuja «Tu cotización te espera». */
+  let ultimoToque = Date.now(), burbujaVista = false;
+  try { burbujaVista = sessionStorage.getItem("joha-burbuja") === "1"; } catch (e) {}
+  ["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => addEventListener(ev, () => { ultimoToque = Date.now(); }, { passive: true }));
+  function recordar() {
+    if (!activo || !total() || document.hidden || Date.now() - ultimoToque < 4000) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const b = [$("cart-fab"), $("cart-open")].find(x => seVe(x));
+    if (!b) return;
+    b.classList.remove("recuerda"); void b.offsetWidth; b.classList.add("recuerda");
+    setTimeout(() => b.classList.remove("recuerda"), 1300);
+    if (!burbujaVista && Date.now() - inicioPagina > 40000) {
+      burbujaVista = true;
+      try { sessionStorage.setItem("joha-burbuja", "1"); } catch (e) {}
+      const r = b.getBoundingClientRect(), n = total();
+      const t = document.createElement("button");
+      t.type = "button"; t.className = "burbuja-cot";
+      t.innerHTML = `Tu cotización te espera <b>${piezas(n)}</b>`;
+      const abajo = r.top < innerHeight / 2;
+      t.style.cssText = abajo ? `top:${r.bottom + 12}px;right:${Math.max(12, innerWidth - r.right - 8)}px` : `bottom:${innerHeight - r.top + 12}px;right:${Math.max(12, innerWidth - r.right - 8)}px`;
+      t.classList.add(abajo ? "abajo" : "arriba");
+      t.addEventListener("click", () => { t.remove(); abrirCajon(); });
+      document.body.appendChild(t);
+      setTimeout(() => { t.classList.add("fuera"); setTimeout(() => t.remove(), 400); }, 5200);
+    }
+  }
+  const inicioPagina = Date.now();
+  setInterval(recordar, 25000);
 
   function pintar(animar) {
     if (!activo) return;

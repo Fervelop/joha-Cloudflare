@@ -218,6 +218,18 @@ a{color:inherit}
 .cart-count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--dorado);color:#fff;font-size:.75rem;font-weight:500;line-height:20px;text-align:center}
 .cart-count.pop{animation:pop-count .35s var(--ease-out)}
 @keyframes pop-count{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+/* recordatorio de la cotización: la bolsa late y brilla de vez en cuando */
+.recuerda{animation:recuerda 1.2s var(--ease-out)}
+.recuerda .cart-count{animation:pop-count .5s .25s var(--ease-out)}
+@keyframes recuerda{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(226,194,122,.8)}18%{transform:scale(1.14) rotate(-6deg)}32%{transform:scale(.96) rotate(5deg)}46%{transform:scale(1.06) rotate(-2deg)}62%{transform:scale(1);box-shadow:0 0 0 16px rgba(226,194,122,0)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(226,194,122,0)}}
+.burbuja-cot{position:fixed;z-index:60;max-width:min(280px,calc(100vw - 24px));padding:11px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--dorado) 45%,transparent);background:var(--surface);color:var(--ink);font:inherit;font-size:.92rem;text-align:left;cursor:pointer;box-shadow:0 18px 40px -16px rgba(0,0,0,.5);animation:burbuja .45s var(--ease-out)}
+.burbuja-cot b{display:block;font-weight:600;color:var(--dorado)}
+.burbuja-cot::after{content:"";position:absolute;right:22px;width:12px;height:12px;background:var(--surface);border:inherit;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.burbuja-cot.arriba::after{bottom:-7px}
+.burbuja-cot.abajo::after{top:-7px;transform:rotate(225deg)}
+.burbuja-cot.fuera{opacity:0;transform:translateY(6px);transition:opacity .35s ease,transform .35s ease}
+@keyframes burbuja{from{opacity:0;transform:translateY(8px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){.recuerda,.recuerda .cart-count,.burbuja-cot{animation:none}}
 /* control de cotización en cada tarjeta y en el detalle */
 .cot{margin-top:14px}
 .cot-add{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:10px 16px;

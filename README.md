@@ -153,6 +153,9 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   en arco hasta la bolsa dejando destellos; la bolsa brilla al recibirla. Sale siempre desde algo visible (si la
   foto quedó fuera de la pantalla, sale del botón) y también se ve con la vista ampliada abierta. Mientras carga el catálogo se ven
   tarjetas que brillan suavemente.
+- **Recordatorio de la cotización:** si hay piezas en «Mi cotización», la bolsa late y brilla cada ~25 segundos
+  (solo con la página a la vista, sin ventanas abiertas y si la clienta no está tocando nada). Una vez por visita,
+  pasados 40 segundos, aparece además la burbuja «Tu cotización te espera · N piezas», que abre la cotización.
 - **«Así llega tu pedido»** (Secciones del inicio): fotos del empaque (hasta 3), texto y detalles cortos.
   Viene apagada: actívala con «¿Mostrar?» cuando tengas las fotos.
 - **Pie de página:** Tienda, Contacto (WhatsApp con número, Instagram, horario de Ajustes generales) y Entregas
