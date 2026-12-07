@@ -52,6 +52,7 @@
       ]);
       const dto = Number(ajustes.descuento_defecto);
       E.dto = Number.isFinite(dto) && dto >= 0 && dto < 90 ? dto : 30;
+      E.ajustes = ajustes || {};
       E.productos = new Map((cat.productos || []).map(p => [p.id, p]));
       E.tipos = Object.fromEntries((tipos.tipos || []).map(t => [t.slug, t.nombre]));
       E.datos = datos;
@@ -159,6 +160,67 @@
     const b = $("buscar");
     b.addEventListener("input", () => { E.buscar = b.value; clearTimeout(vPedidos.t); vPedidos.t = setTimeout(() => { vPedidos(); const n = $("buscar"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
   }
+  /* cotización para la clienta, con el formato JOHA (formas de pago y entrega salen de Ajustes generales) */
+  function emojiPieza(nombre) {
+    const n = String(nombre || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    if (/negr/.test(n)) return "🖤";
+    if (/coraz/.test(n)) return "💖";
+    if (/rosa|rosad|fucsia/.test(n)) return "🌸";
+    if (/flor|margarit|tulip/.test(n)) return "🌷";
+    if (/perla|blanc|plata|rodio/.test(n)) return "🤍";
+    if (/mariposa/.test(n)) return "🦋";
+    if (/estrella|luna|sol\b/.test(n)) return "⭐";
+    if (/oro|dorad/.test(n)) return "✨";
+    return "🌷";
+  }
+  const PAGOS_DEF = [{ medio: "Daviplata", dato: "3183623168" }, { medio: "Llave Bre-B", dato: "1014255102" }];
+  function iconoPago(medio) {
+    const m = String(medio || "").toLowerCase();
+    return /llave|bre-?b/.test(m) ? "🔑" : /banco|bancolombia|cuenta|davivienda|bbva|ahorro/.test(m) ? "🏦" : "📱";
+  }
+  const pesosWa = n => "$" + Math.round(n || 0).toLocaleString("es-CO");
+  function cotizacion(p) {
+    const A = E.ajustes || {};
+    const pagos = (Array.isArray(A.pagos) && A.pagos.filter(x => x && x.medio && x.dato).length ? A.pagos.filter(x => x && x.medio && x.dato) : PAGOS_DEF);
+    const pagoTxt = (A.pago_texto || "Una vez realizado el pago, envíanos el comprobante por WhatsApp para confirmar tu pedido.").trim();
+    const entrega = (A.entrega_texto || "Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente.").trim();
+    const nombre = String(p.nombre || "").trim().split(/\s+/)[0] || "";
+    let total = 0, faltan = false;
+    const lineas = p.items.map(i => {
+      const inv = E.inv.get(i.slug);
+      const precio = p.estado === "vendida" ? i.precio : (inv ? inv.precio : 0);
+      if (precio) total += precio * i.cant; else faltan = true;
+      return `${emojiPieza(i.nombre)} ${i.cant} × ${i.nombre} — ${precio ? pesosWa(precio * i.cant) : "por confirmar"}`;
+    });
+    const raya = "━━━━━━━━━━━━━━━━━━";
+    return [
+      "🌸✨ *JOHA – COTIZACIÓN DE TU PEDIDO* ✨🌸",
+      "",
+      `¡Hola${nombre ? ", " + nombre : ""}! 💕`,
+      faltan ? "¡Gracias por tu pedido! Esta es tu cotización:" : "¡Tus accesorios están disponibles!",
+      "",
+      `*PEDIDO: ${p.ref}*`,
+      "",
+      ...lineas,
+      "",
+      raya,
+      `*TOTAL: ${pesosWa(total)} COP*` + (faltan ? "\n_(más las piezas por confirmar)_" : ""),
+      raya,
+      "",
+      "💳 *FORMAS DE PAGO*",
+      "Puedes realizar tu pago por cualquiera de estos medios:",
+      "",
+      ...pagos.flatMap((x, n) => [`*${n + 1}. ${String(x.medio).trim()}*`, `${iconoPago(x.medio)} ${String(x.dato).trim()}`, ""]),
+      pagoTxt,
+      "",
+      "📦 *ENTREGA*",
+      entrega,
+      "",
+      "💕 ¡Gracias por elegir JOHA!",
+      "",
+      "🌹 *JOHA – Brilla con tu esencia.*"
+    ].join("\n");
+  }
   function tarjetaPedido(p) {
     const dig = p.celular.replace(/\D/g, ""), wa = dig.length === 10 ? "57" + dig : dig;
     let total = 0, conPrecio = true;
@@ -169,11 +231,13 @@
       const stk = !inv || p.estado !== "nueva" ? "" : `<span class="stk${inv.stock < i.cant ? " falta" : ""}">${inv.stock < i.cant ? "solo " + inv.stock + " en stock" : inv.stock + " en stock"}</span>`;
       return `<li><span><b>${i.cant} ×</b> ${esc(i.nombre)}</span>${stk}</li>`;
     }).join("");
-    const acc = p.estado === "nueva"
+    const cot = p.estado !== "cancelada" && wa
+      ? `<a class="btn-min wa" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(cotizacion(p))}" target="_blank" rel="noopener">Enviar cotización por WhatsApp</a>` : "";
+    const acc = cot + (p.estado === "nueva"
       ? `<button type="button" class="btn-min pri" data-ped="${p.id}" data-est="vendida">Marcar vendida</button><button type="button" class="btn-min" data-ped="${p.id}" data-est="cancelada">Cancelar</button>`
       : p.estado === "vendida"
         ? `<button type="button" class="btn-min" data-ped="${p.id}" data-est="nueva">Deshacer venta</button>`
-        : `<button type="button" class="btn-min" data-ped="${p.id}" data-est="nueva">Reabrir</button><button type="button" class="btn-min peligro" data-borrar="${p.id}">Eliminar</button>`;
+        : `<button type="button" class="btn-min" data-ped="${p.id}" data-est="nueva">Reabrir</button><button type="button" class="btn-min peligro" data-borrar="${p.id}">Eliminar</button>`);
     return `<article class="pedido">
       <div><span class="ref">${esc(p.ref)}</span><span class="estado ${p.estado}">${{ nueva: "Nueva", vendida: "Vendida", cancelada: "Cancelada" }[p.estado]}</span>
         <div class="fecha">${fecha(p.creado)}</div>

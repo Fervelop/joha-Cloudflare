@@ -176,6 +176,12 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Pedidos:** al enviar «Mi cotización» se piden nombre, celular y ciudad (con autorización de datos) y
   la cotización queda registrada en **Gestión → Pedidos** con un código (por ejemplo `JH-7K2MD`) que
   también va en el mensaje de WhatsApp. Estados: Nueva → Vendida / Cancelada.
+- **Mensajes de WhatsApp con estilo JOHA:** la clienta envía su cotización con encabezado, código de pedido,
+  cada pieza con su emoji y precio, total en COP, nota y regalo. En cada pedido de Gestión, el botón verde
+  **«Enviar cotización por WhatsApp»** abre el chat de la clienta con la respuesta lista: saludo con su
+  primer nombre, piezas y precios del inventario, TOTAL, formas de pago y entrega.
+  Las formas de pago (medio y número/llave), el texto después de los pagos y el texto de entrega se editan en
+  **Página → Ajustes generales**.
 - **Inventario:** compradas, vendidas, en stock, mínimo, costo y precio por pieza. Las compras suman;
   marcar un pedido como **vendido** descuenta; deshacer la venta devuelve las existencias.
 - **Agotado automático:** una pieza del inventario que llega a 0 se muestra «Agotado» en la página y

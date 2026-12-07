@@ -12,5 +12,17 @@
     "cuidado": true,
     "esencia": true,
     "pedir": true
-  }
+  },
+  "pagos": [
+    {
+      "medio": "Daviplata",
+      "dato": "3183623168"
+    },
+    {
+      "medio": "Llave Bre-B",
+      "dato": "1014255102"
+    }
+  ],
+  "pago_texto": "Una vez realizado el pago, envíanos el comprobante por WhatsApp para confirmar tu pedido.",
+  "entrega_texto": "Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente."
 }

@@ -504,6 +504,26 @@ collections:
             default: 30
             required: false
             hint: "Para las piezas en modo «Automático», el precio antes (tachado) se calcula para que el precio de venta sea este % menos. Pon 0 para no mostrar precio antes en esas piezas."
+          - name: pagos
+            label: "Formas de pago (mensaje de cotización)"
+            label_singular: forma de pago
+            widget: list
+            required: false
+            max: 6
+            summary: "{{fields.medio}}: {{fields.dato}}"
+            hint: "Salen en la cotización que envías desde Gestión → Pedidos. Ejemplo: Daviplata · 3183623168."
+            fields:
+              - { name: medio, label: "Medio (Daviplata, Nequi, Llave Bre-B, Bancolombia…)", widget: string }
+              - { name: dato, label: "Número, llave o cuenta", widget: string }
+          - name: pago_texto
+            label: "Texto después de las formas de pago"
+            widget: text
+            required: false
+          - name: entrega_texto
+            label: "Texto de entrega"
+            widget: text
+            required: false
+            hint: "Ejemplo: Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente."
           - name: dias_nuevo
             label: "Días que una pieza se muestra como «Nuevo»"
             widget: number

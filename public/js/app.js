@@ -10,6 +10,19 @@ const MATERIAL = { rodio: "Rodio", plata: "Plata", oro: "Baño en oro" };
 let TIPOS = [
   { slug: "aretes", nombre: "Aretes" }, { slug: "sets", nombre: "Sets" }, { slug: "collares", nombre: "Collares y pulseras" }
 ];
+/* emoji para cada pieza en los mensajes de WhatsApp, según su nombre */
+function emojiPieza(nombre) {
+  const n = String(nombre || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  if (/negr/.test(n)) return "🖤";
+  if (/coraz/.test(n)) return "💖";
+  if (/rosa|rosad|fucsia/.test(n)) return "🌸";
+  if (/flor|margarit|tulip/.test(n)) return "🌷";
+  if (/perla|blanc|plata|rodio/.test(n)) return "🤍";
+  if (/mariposa/.test(n)) return "🦋";
+  if (/estrella|luna|sol\b/.test(n)) return "⭐";
+  if (/oro|dorad/.test(n)) return "✨";
+  return "🌷";
+}
 const MSG = "Hola JOHA, me interesa saber más sobre tus accesorios 🌷";
 let WHATSAPP = "573183623168";
 
@@ -327,7 +340,7 @@ function abrir(p) {
     wa.onclick = () => registrarAviso(p);
   } else {
     const pp = precioDe(p);
-    wa.href = waLink(`${MSG}\nPieza: ${p.nombre}${pp ? ` (${pesos(pp.ahora)})` : ""}\n${enlacePieza(p)}`); $("lb-wa-t").textContent = "Consultar por WhatsApp";
+    wa.href = waLink(`🌸✨ *JOHA* ✨🌸\n\n¡Hola, JOHA! 💕 Me interesa esta pieza:\n\n${emojiPieza(p.nombre)} *${p.nombre}*${pp ? ` — ${pesos(pp.ahora)}` : ""}\n${enlacePieza(p)}\n\n¿Me confirmas disponibilidad? 💕\n\n🌹 *JOHA – Brilla con tu esencia.*`); $("lb-wa-t").textContent = "Consultar por WhatsApp";
     wa.onclick = null;
   }
   const lc = $("lb-cot");
@@ -557,20 +570,25 @@ const Carrito = (() => {
     });
     return { total, ahorro: antes - total, sinPrecio };
   }
+  /* mensaje de WhatsApp con el estilo JOHA, en la voz de la clienta */
   function mensaje() {
     const sub = subtotal();
     const lineas = items.map(i => {
-      const x = precioDe(porNombre.get(i.nombre));
-      return `• ${i.cant} × ${i.nombre}` + (x ? ` — ${pesos(x.ahora * i.cant)}` : "");
+      const p = porNombre.get(i.nombre), x = precioDe(p);
+      return `${emojiPieza(i.nombre)} ${i.cant} × ${i.nombre}` + (x ? ` — ${pesos(x.ahora * i.cant)}` : " — por cotizar");
     });
     const nota = campo("cart-nota"), nombre = campo("cli-nombre"), ciudad = campo("cli-ciudad");
-    return `${MSG}\nQuiero cotizar:\n${lineas.join("\n")}` +
-      (nombre ? `\n\nNombre: ${nombre}` : "") + (ciudad ? `\nCiudad: ${ciudad}` : "") +
-      (nota ? `\nNota: ${nota}` : "") +
-      ($("cli-regalo").checked ? "\n🎁 Es para regalo" + (campo("regalo-msg") ? `\nMensaje: «${campo("regalo-msg")}»` : "") : "") +
-      (sub.total ? `\n\nSubtotal: ${pesos(sub.total)}${sub.sinPrecio ? " (más las piezas por cotizar)" : ""}` : "") +
-      (ref ? `\nPedido: ${ref}` : "") +
-      (sub.total && !sub.sinPrecio ? "\n\n¿Me confirmas disponibilidad y envío?" : "\n\n¿Me cuentas precio y disponibilidad?");
+    const raya = "━━━━━━━━━━━━━━━━━━";
+    const total = !sub.total ? ""
+      : `\n\n${raya}\n*${sub.sinPrecio ? "SUBTOTAL" : "TOTAL"}: ${pesos(sub.total)} COP*${sub.sinPrecio ? "\n_(más las piezas por cotizar)_" : ""}\n${raya}`;
+    const regalo = $("cli-regalo").checked ? `\n\n🎁 *Es para regalo*` + (campo("regalo-msg") ? `\nMensaje: «${campo("regalo-msg")}»` : "") : "";
+    return `🌸✨ *JOHA – NUEVA COTIZACIÓN* ✨🌸\n\n¡Hola, JOHA! 💕\n` +
+      (nombre ? `Soy *${nombre}*${ciudad ? ` (${ciudad})` : ""}. ` : "") + "Me gustaría cotizar estas piezas:" +
+      (ref ? `\n\n*PEDIDO: ${ref}*` : "") +
+      `\n\n${lineas.join("\n")}` + total +
+      (nota ? `\n\n📝 *Nota:* ${nota}` : "") + regalo +
+      `\n\n${sub.total && !sub.sinPrecio ? "¿Me confirmas disponibilidad, formas de pago y entrega? 💕" : "¿Me confirmas precio, disponibilidad y entrega? 💕"}` +
+      `\n\n🌹 *JOHA – Brilla con tu esencia.*`;
   }
   function actualizarEnlace() { $("cart-enviar").href = waLink(mensaje()); }
 
