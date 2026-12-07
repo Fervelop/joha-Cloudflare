@@ -23,8 +23,20 @@ const reemplazar = f => {
   fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/%%SITE_URL%%/g, SITE_URL));
 };
 reemplazar("index.html");
+// /catalogo/: la misma página mostrando solo el catálogo completo (paginación, filtros y búsqueda en la dirección)
+{
+  const inicio = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  const cat = inicio
+    .replace(/<html([^>]*)>/, '<html$1 data-pagina="catalogo">')
+    .replace(/<title>[^<]*<\/title>/, "<title>Catálogo · JOHA Joyería</title>")
+    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${SITE_URL}/catalogo/"`)
+    .replace(/(<meta property="og:title" content=")[^"]*"/, "$1Catálogo · JOHA Joyería\"");
+  if (!cat.includes('data-pagina="catalogo"')) throw new Error("No se pudo crear /catalogo/");
+  fs.mkdirSync(path.join(DIST, "catalogo"), { recursive: true });
+  fs.writeFileSync(path.join(DIST, "catalogo", "index.html"), cat);
+}
 fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nDisallow: /admin/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE_URL}/</loc></url></urlset>\n`);
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE_URL}/</loc></url><url><loc>${SITE_URL}/catalogo/</loc></url></urlset>\n`);
 
 console.log(`Sitio listo en dist/ para ${SITE_URL}`);

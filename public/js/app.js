@@ -661,23 +661,14 @@ function visibles() {
     (!Catalogo.solo || !p.agotado) && coincide(p, q)));
 }
 
-/* catálogo: se muestran 12 piezas y «Ver más» agrega las siguientes debajo (sin saltos de página) */
-function pintarCatalogo(direccion, soloAgregar) {
+/* catálogo con paginación numerada; en /catalogo/ el estado (línea, filtros, búsqueda, página) va en la dirección */
+const EN_CATALOGO = document.documentElement.dataset.pagina === "catalogo";
+function pintarCatalogo(direccion, historial) {
   const grid = $("grid");
   const lista = visibles();
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   Catalogo.pagina = Math.min(Math.max(1, Catalogo.pagina), paginas);
-  const hasta = Catalogo.pagina * POR_PAGINA;
-  if (soloAgregar) {
-    const ya = grid.querySelectorAll(":scope > .item").length;
-    const nuevos = lista.slice(ya, hasta).map(itemCatalogo);
-    nuevos.forEach((li, k) => { li.classList.add("llega"); li.style.setProperty("--k", k); grid.appendChild(li); });
-    pintarPaginas(paginas, lista.length);
-    if (typeof Carrito !== "undefined" && Carrito.activo()) Carrito.pintar(false);
-    // el foco pasa a la primera pieza nueva (para teclado y lectores de pantalla), sin mover la página
-    if (nuevos[0]) nuevos[0].querySelector(".open").focus({ preventScroll: true });
-    return;
-  }
+  const desde = (Catalogo.pagina - 1) * POR_PAGINA, hasta = desde + POR_PAGINA;
 
   document.querySelector(".catalog").dataset.para = Catalogo.para;
   grid.textContent = "";
@@ -687,7 +678,7 @@ function pintarCatalogo(direccion, soloAgregar) {
     grid.innerHTML = `<li class="vacio"></li>`;
     pintarVacio(grid.firstChild);
   } else {
-    lista.slice(0, hasta).forEach(p => grid.appendChild(itemCatalogo(p)));
+    lista.slice(desde, hasta).forEach(p => grid.appendChild(itemCatalogo(p)));
   }
   if (direccion) {
     grid.classList.remove("ent-izq", "ent-der");
@@ -696,6 +687,7 @@ function pintarCatalogo(direccion, soloAgregar) {
   }
   visiblesDisp = lista.filter(p => !p.agotado).length;
   pintarPaginas(paginas, lista.length);
+  guardarURL(historial === "push");
   if (typeof Carrito !== "undefined" && Carrito.activo()) Carrito.pintar(false);
 }
 
@@ -724,30 +716,66 @@ function pintarVacio(li) {
 
 function pintarPaginas(paginas, total) {
   const nav = $("paginas");
-  const disp = visiblesDisp;
-  $("cat-cuenta").textContent = total ? `${total} ${total === 1 ? "pieza" : "piezas"}` + (disp < total ? ` · ${disp} ${disp === 1 ? "disponible" : "disponibles"}` : "") : "";
-  const vistas = Math.min(total, Catalogo.pagina * POR_PAGINA);
-  nav.hidden = total <= POR_PAGINA;
-  if (nav.hidden) { nav.innerHTML = ""; return; }
-  const faltan = total - vistas;
-  nav.innerHTML = `<p class="mas-cuenta">Viste <b>${vistas}</b> de ${total} piezas</p>
-    <div class="mas-barra" role="progressbar" aria-label="Piezas vistas" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${vistas}"><span style="width:${(vistas / total * 100).toFixed(1)}%"></span></div>
-    ${faltan > 0
-      ? `<button type="button" class="btn btn-line mas-btn" id="ver-mas">Ver ${Math.min(POR_PAGINA, faltan)} piezas más</button>`
-      : `<button type="button" class="mas-arriba" id="cat-arriba">Volver al inicio del catálogo ↑</button>`}`;
-  const mas = $("ver-mas");
-  if (mas) mas.addEventListener("click", verMas);
-  const up = $("cat-arriba");
-  if (up) up.addEventListener("click", () => {
-    const top = $("catalogo").getBoundingClientRect().top + window.scrollY - 70;
-    window.scrollTo({ top, behavior: reduceMov.matches ? "auto" : "smooth" });
+  const disp = visiblesDisp, a = Catalogo.pagina;
+  const desde = total ? (a - 1) * POR_PAGINA + 1 : 0, hasta = Math.min(total, a * POR_PAGINA);
+  $("cat-cuenta").textContent = !total ? "" : paginas > 1
+    ? `${desde}–${hasta} de ${total} piezas · página ${a} de ${paginas}`
+    : `${total} ${total === 1 ? "pieza" : "piezas"}` + (disp < total ? ` · ${disp} ${disp === 1 ? "disponible" : "disponibles"}` : "");
+  nav.hidden = paginas < 2;
+  if (paginas < 2) { nav.innerHTML = ""; return; }
+  // números visibles: 1 … a-1 a a+1 … última (en celular, menos)
+  const corto = innerWidth < 520;
+  const nums = [...new Set([1, corto ? a : a - 1, a, corto ? a : a + 1, paginas])].filter(n => n >= 1 && n <= paginas).sort((x, y) => x - y);
+  let html = `<button type="button" class="pg-flecha pg-ant" data-p="${a - 1}" ${a === 1 ? "disabled" : ""}><span aria-hidden="true">‹</span> Anterior</button><div class="pg-nums">`;
+  nums.forEach((n, k) => {
+    if (k && n - nums[k - 1] > 1) html += `<span class="pg-sep" aria-hidden="true">…</span>`;
+    html += `<button type="button" data-p="${n}" aria-label="Página ${n}"${n === a ? ' aria-current="page"' : ""}>${n}</button>`;
   });
+  html += `</div><button type="button" class="pg-flecha pg-sig" data-p="${a + 1}" ${a === paginas ? "disabled" : ""}>Siguiente <span aria-hidden="true">›</span></button>`;
+  nav.innerHTML = html;
+  nav.querySelectorAll("button").forEach(b => b.addEventListener("click", () => irAPagina(+b.dataset.p)));
 }
 
-function verMas() {
-  Catalogo.pagina += 1;
-  pintarCatalogo(0, true);
+function irAPagina(n) {
+  const antes = Catalogo.pagina;
+  if (n === antes) return;
+  Catalogo.pagina = n;
+  pintarCatalogo(n > antes ? 1 : -1, "push");
+  // al cambiar de página, se vuelve al inicio de la lista (justo debajo de los filtros)
+  const ancla = document.querySelector(".cat-bar") || $("catalogo");
+  const top = ancla.getBoundingClientRect().top + window.scrollY - 84;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: reduceMov.matches ? "auto" : "smooth" });
+  const actual = $("paginas").querySelector('[aria-current="page"]');
+  if (actual) actual.focus({ preventScroll: true });
 }
+
+/* dirección de /catalogo/: ?para=hombre&tipo=aretes&material=oro&q=cruz&orden=nuevos&solo=1&pagina=2 */
+function guardarURL(nuevaEntrada) {
+  if (!EN_CATALOGO) return;
+  const u = new URL(location.href);
+  const poner = (k, v, def) => { if (v && v !== def) u.searchParams.set(k, v); else u.searchParams.delete(k); };
+  poner("para", Catalogo.para, "mujer"); poner("tipo", Catalogo.tipo, "todo"); poner("material", Catalogo.material, "todo");
+  poner("q", (Catalogo.busca || "").trim(), ""); poner("orden", Catalogo.orden, "recomendado");
+  poner("solo", Catalogo.solo ? "1" : "", ""); poner("pagina", String(Catalogo.pagina), "1");
+  if (u.href === location.href) return;
+  try { history[nuevaEntrada ? "pushState" : "replaceState"](null, "", u); } catch (e) {}
+}
+function leerURL() {
+  if (!EN_CATALOGO) return;
+  const q = new URL(location.href).searchParams;
+  Catalogo.tipo = q.get("tipo") || "todo";
+  Catalogo.material = q.get("material") || "todo";
+  Catalogo.busca = (q.get("q") || "").slice(0, 40); $("buscar").value = Catalogo.busca;
+  const o = q.get("orden"); Catalogo.orden = o && $("orden").querySelector(`option[value="${CSS.escape(o)}"]`) ? o : "recomendado"; $("orden").value = Catalogo.orden;
+  if (q.has("solo")) { Catalogo.solo = q.get("solo") === "1"; $("solo-disp").checked = Catalogo.solo; }
+  Catalogo.pagina = Math.max(1, parseInt(q.get("pagina"), 10) || 1);
+}
+addEventListener("popstate", () => {
+  if (!EN_CATALOGO || !Catalogo.todos.length) return;
+  const para = new URL(location.href).searchParams.get("para") || "mujer";
+  if (para !== Catalogo.para && LINEAS.some(l => l.slug === para)) { Catalogo.para = para; aplicarLinea(para); marcarLinea(); }
+  leerURL(); pintarFiltros(); pintarCatalogo(0, "nada");
+});
 
 function cambiarLinea(linea) {
   if (linea === Catalogo.para || !LINEAS.some(l => l.slug === linea)) return;
@@ -813,8 +841,9 @@ function iniciarCatalogo(productos) {
   pintarLineas();                      // si esa línea no tiene piezas, vuelve a Mujer
   aplicarLinea(Catalogo.para);
   marcarLinea();
+  leerURL();
   pintarFiltros();
-  pintarCatalogo();
+  pintarCatalogo(0, "nada");
   gestoLineas();
 }
 
@@ -1190,17 +1219,10 @@ function aplicarTemporada(tp, productos) {
     $("franja").hidden = false;
   }
   if (txt(tp.etiqueta)) { $("temp-tag").textContent = tp.etiqueta; $("temp-tag").hidden = false; }
-  // regalos sugeridos (piezas marcadas «regalo» que no estén agotadas)
-  const regalos = productos.filter(p => p.regalo && !p.agotado).slice(0, 8);
-  if (regalos.length) {
-    $("regalos-t").textContent = tp.regalos_titulo || "Regalos que brillan";
-    $("regalos-frase").textContent = tp.regalos_frase || "";
-    $("regalos-txt").textContent = tp.regalos_texto || "";
-    regalos.forEach(p => $("regalos-grid").appendChild(itemCatalogo(p)));
-    $("regalos").hidden = false;
-  } else if ($("franja-btn").isConnected) {
-    $("franja-btn").href = "#catalogo";
-  }
+  // textos de temporada para «Regalos que brillan» (la sección se arma siempre en aplicarRegalos)
+  if (txt(tp.regalos_titulo)) $("regalos-t").textContent = tp.regalos_titulo;
+  if (txt(tp.regalos_frase)) $("regalos-frase").textContent = tp.regalos_frase;
+  if (txt(tp.regalos_texto)) $("regalos-txt").textContent = tp.regalos_texto;
   // destellos que caen en la portada
   if (tp.destellos !== false && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const capa = document.createElement("div");
@@ -1221,8 +1243,28 @@ function aplicarTemporada(tp, productos) {
   return true;
 }
 
+/* «Regalos que brillan»: siempre en el inicio, como abrebocas del catálogo.
+   Primero las piezas marcadas «regalo», luego destacadas y nuevas; solo disponibles; hasta 8. */
+function aplicarRegalos(productos) {
+  if (EN_CATALOGO) return;
+  const disp = productos.filter(p => !p.agotado);
+  const vistos = new Set(), lista = [];
+  const sumar = arr => arr.forEach(p => { if (lista.length < 8 && !vistos.has(p.id)) { vistos.add(p.id); lista.push(p); } });
+  sumar(disp.filter(p => p.regalo)); sumar(disp.filter(p => p.destacado)); sumar(disp.filter(esNuevo)); sumar(disp);
+  if (!$("regalos-t").textContent.trim()) $("regalos-t").textContent = "Regalos que brillan";
+  if (!$("regalos-frase").textContent.trim()) $("regalos-frase").textContent = "Para alguien especial";
+  if (!$("regalos-txt").textContent.trim()) $("regalos-txt").textContent = "Una selección de piezas para regalar, o para regalarte.";
+  const grid = $("regalos-grid");
+  grid.textContent = "";
+  // en computador, filas completas de 4
+  const n = lista.length >= 8 ? 8 : lista.length >= 4 ? 4 : lista.length;
+  lista.slice(0, n).forEach(p => grid.appendChild(itemCatalogo(p)));
+  $("regalos").hidden = false;
+}
+
 /* ---------- ventana de bienvenida ---------- */
 function aplicarPromo(pr, ajustesViejos, tp) {
+  if (EN_CATALOGO) return;   // la bienvenida solo en el inicio
   // compatibilidad con la versión anterior (promo dentro de ajustes)
   if (!pr || typeof pr !== "object") pr = {
     activa: ajustesViejos.promo_activa, titulo: ajustesViejos.promo_titulo, texto: ajustesViejos.promo_texto
@@ -1304,15 +1346,15 @@ function aplicarTextos(t) {
 (async () => {
   document.querySelectorAll(".wa").forEach(el => el.href = waLink(el.dataset.msg));
   const [datos, ajustes, textos, portada, promo, tipos, stock, temporada, galeria] = await Promise.all([
-    cargar("data/productos.json", { productos: [] }),
-    cargar("data/ajustes.json", {}),
-    cargar("data/textos.json", {}),
-    cargar("data/portada.json", {}),
-    cargar("data/promo.json", null),
-    cargar("data/tipos.json", null),
+    cargar("/data/productos.json", { productos: [] }),
+    cargar("/data/ajustes.json", {}),
+    cargar("/data/textos.json", {}),
+    cargar("/data/portada.json", {}),
+    cargar("/data/promo.json", null),
+    cargar("/data/tipos.json", null),
     sinExistencias(),
-    cargar("data/temporada.json", null),
-    cargar("data/galeria.json", null)
+    cargar("/data/temporada.json", null),
+    cargar("/data/galeria.json", null)
   ]);
   if (tipos && Array.isArray(tipos.tipos) && tipos.tipos.length) {
     TIPOS = tipos.tipos.filter(t => t && t.slug && t.nombre);
@@ -1347,6 +1389,7 @@ function aplicarTextos(t) {
   aplicarGaleria(galeria, $("ig") && $("ig").isConnected ? $("ig").href : "");
   aplicarPromo(promo, ajustes || {}, temporada);
   aplicarTemporada(temporada, productos);
+  aplicarRegalos(productos);
   iniciarCatalogo(productos);
   Carrito.iniciar(productos, (ajustes || {}).carrito_activo);
   pintarRuleta(productos, (portada || {}).ruleta, Catalogo.para);

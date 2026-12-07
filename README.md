@@ -139,9 +139,14 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Es para regalo:** casilla en «Mi cotización» con mensaje opcional; va en el WhatsApp y queda en la
   nota del pedido en Gestión.
 
-### Catálogo y vista ampliada
-- El catálogo muestra 12 piezas y el botón **«Ver N piezas más»** agrega las siguientes debajo, sin saltar de
-  página, con el contador «Viste X de Y piezas». Al final, «Volver al inicio del catálogo».
+### Inicio y página del catálogo
+- **Inicio:** portada, piezas destacadas y **«Regalos que brillan»** siempre visible como abrebocas (primero las
+  piezas marcadas «regalo», luego destacadas, nuevas y disponibles; hasta 8), con el botón **«Ver catálogo completo»**.
+  En temporada, sus textos salen de Página → Temporada.
+- **Catálogo completo en `/catalogo/`** (página propia, se genera al publicar): Mujer | Hombre | Premium, buscador,
+  filtros, orden y **paginación numerada** (12 por página, «Anterior / Siguiente»). La página, la línea, los
+  filtros y la búsqueda quedan en la dirección: se pueden compartir (ej. `/catalogo/?para=hombre&tipo=cadenas`)
+  y el botón «atrás» del navegador funciona.
 - La vista ampliada tiene alto fijo: la foto queda quieta y solo se desplaza la información; la página de atrás
   no se mueve. En celular se abre como una hoja desde abajo, con el botón de cerrar siempre visible.
 
@@ -286,7 +291,7 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 
 | Ruta | Contenido |
 | --- | --- |
-| `public/index.html` | La página (estructura y estilos) |
+| `public/index.html` | La página (estructura y estilos). Al publicar se copia también como `/catalogo/`, que muestra solo el catálogo |
 | `public/js/app.js` | Catálogo, ruleta, ventana de bienvenida, «Mi cotización», textos y ajustes |
 | `public/js/tema.js` | Modo oscuro por defecto y elección guardada |
 | `public/data/*.json` | Portada, ventana de bienvenida, textos, ajustes y temporada (los edita el panel) |

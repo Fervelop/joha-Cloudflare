@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
-<script src="js/tema.js"></script>
+<script src="/js/tema.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JOHA Joyería</title>
 <meta name="description" content="JOHA, accesorios y joyería femenina con baño de rodio. Brilla con tu esencia.">
 <meta name="theme-color" content="#2a141b">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JOHA">
 <meta property="og:title" content="JOHA · Brilla con tu esencia">
@@ -808,21 +808,31 @@ html:has(dialog[open]){overflow:hidden}
 }
 @keyframes subir{from{transform:translateY(40px);opacity:.4}}
 
-/* ---------- Catálogo: «Ver más piezas» ---------- */
-.paginas{flex-direction:column;gap:12px;margin-top:48px}
-.mas-cuenta{margin:0;font-size:.95rem;color:var(--ink-soft)}
-.mas-cuenta b{color:var(--ink);font-weight:600}
-.mas-barra{width:min(260px,70%);height:4px;border-radius:99px;background:var(--line);overflow:hidden}
-.mas-barra span{display:block;height:100%;border-radius:inherit;background:var(--dorado);transition:width .5s var(--ease-out)}
-.paginas .mas-btn{all:revert;font:inherit;cursor:pointer;margin-top:6px;min-width:min(320px,100%);min-height:52px;padding:0 30px;border-radius:999px;
-  border:1px solid var(--dorado);background:transparent;color:var(--ink);font-weight:500;font-size:1rem;transition:background-color .2s ease,color .2s ease}
-.paginas .mas-btn:hover{background:var(--dorado);color:#15120e}
-.paginas .mas-btn:focus-visible,.paginas .mas-arriba:focus-visible{outline:2px solid var(--dorado);outline-offset:3px}
-.paginas .mas-arriba{all:revert;font:inherit;cursor:pointer;background:none;border:0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 10px}
-@media (prefers-reduced-motion:no-preference){
-  .grid>.item.llega{animation:llega .5s var(--ease-out) both;animation-delay:calc(var(--k,0) * 45ms)}
+/* ---------- Páginas: inicio (con «Regalos que brillan») y /catalogo/ (catálogo completo) ---------- */
+:root:not([data-pagina="catalogo"]) .catalog{display:none}
+:root[data-pagina="catalogo"] :is(#franja,.hero,.destacadas,.regalos,.galeria,.calidad,.cuidado,.band){display:none!important}
+:root[data-pagina="catalogo"] .catalog{padding-top:84px;min-height:calc(100svh - 64px)}
+.migas{display:none}
+:root[data-pagina="catalogo"] .migas{display:flex;align-items:center;gap:10px;margin:0 0 22px;font-size:.9rem;color:var(--ink-soft)}
+.migas a{color:var(--ink-soft);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.migas a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.migas [aria-current]{color:var(--ink)}
+:root[data-pagina="catalogo"] .nav a[data-nav="catalogo"]{color:var(--dorado)}
+.regalos:not([hidden]){display:block}
+.regalos-pie{display:flex;justify-content:center;margin:48px 0 0}
+.cta-catalogo{border:1px solid color-mix(in srgb,var(--dorado) 55%,transparent);font-size:1rem}
+
+/* paginación numerada */
+.paginas{gap:10px;margin-top:56px}
+.paginas .pg-nums{display:flex;align-items:center;gap:6px}
+.paginas .pg-flecha{min-width:0;padding:0 18px;font-size:.95rem;gap:6px;display:inline-flex}
+.paginas .pg-flecha span{font-size:1.3rem;line-height:1}
+.paginas .pg-sep{color:var(--ink-soft);padding:0 2px}
+@media (max-width:520px){
+  .paginas{display:grid;grid-template-columns:1fr 1fr;justify-items:stretch}
+  .paginas .pg-nums{grid-column:1 / -1;grid-row:1;justify-content:center}
+  .paginas .pg-flecha{justify-content:center}
 }
-@keyframes llega{from{opacity:0;transform:translateY(16px)}}
 
 /* ---------- Precios (antes / ahora) ---------- */
 .precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:8px 0 0;font-variant-numeric:tabular-nums}
@@ -956,13 +966,13 @@ html:has(dialog[open]){overflow:hidden}
       </g></g>
     </svg>
   </div>
-    <a class="mark" href="#inicio" aria-label="JOHA, inicio"><svg viewBox="0 0 341 180" width="84" height="44" aria-hidden="true"><use href="#logo-mark" width="341" height="180"/></svg></a>
+    <a class="mark" href="/" aria-label="JOHA, inicio"><svg viewBox="0 0 341 180" width="84" height="44" aria-hidden="true"><use href="#logo-mark" width="341" height="180"/></svg></a>
     <nav aria-label="Principal"><ul>
-      <li><a href="#catalogo">Catálogo</a></li>
-      <li data-sec="calidad"><a href="#calidad">Calidad</a></li>
-      <li data-sec="cuidado"><a href="#cuidado">Cuidado</a></li>
-      <li data-sec="esencia"><a href="#esencia">Nuestra esencia</a></li>
-      <li data-sec="pedir"><a href="#pedido">Cómo pedir</a></li>
+      <li><a href="/catalogo/" data-nav="catalogo">Catálogo</a></li>
+      <li data-sec="calidad"><a href="/#calidad">Calidad</a></li>
+      <li data-sec="cuidado"><a href="/#cuidado">Cuidado</a></li>
+      <li data-sec="esencia"><a href="/#esencia">Nuestra esencia</a></li>
+      <li data-sec="pedir"><a href="/#pedido">Cómo pedir</a></li>
     </ul></nav>
     <div class="nav-actions">
       <button class="cart-btn cart-ui" id="cart-open" type="button" aria-label="Mi cotización: vacía">
@@ -988,14 +998,14 @@ html:has(dialog[open]){overflow:hidden}
         <p class="lede" data-t="portada.texto">Accesorios y joyería femenina para los pequeños detalles que cuentan tu historia.</p>
         <p class="rodio"><svg aria-hidden="true"><use href="#i-shine"/></svg><span data-t="portada.rodio">Con baño de rodio: no se oxida ni se mancha.</span></p>
         <div class="actions">
-          <a class="btn btn-fill" href="#catalogo">Ver el catálogo</a>
+          <a class="btn btn-fill" href="/catalogo/">Ver el catálogo</a>
           <a class="btn btn-line wa" data-msg="Hola JOHA, me interesa saber más sobre tus accesorios 🌷" href="#" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Pedir por WhatsApp</a>
         </div>
       </div>
       <div class="escena" id="escena">
         <div class="joyas" id="joyas" aria-live="off"></div>
         <div class="cta-v">
-          <a class="cta-pill" href="#catalogo"><span>Ver el catálogo</span><span class="cta-flecha" aria-hidden="true"><svg><use href="#i-flecha"/></svg></span></a>
+          <a class="cta-pill" href="/catalogo/"><span>Ver el catálogo</span><span class="cta-flecha" aria-hidden="true"><svg><use href="#i-flecha"/></svg></span></a>
           <a class="cta-wa wa" data-msg="Hola JOHA, me interesa saber más sobre tus accesorios 🌷" href="#" target="_blank" rel="noopener" aria-label="Pedir por WhatsApp"><svg aria-hidden="true"><use href="#i-wa"/></svg></a>
         </div>
         <div class="joyas-puntos" id="joyas-puntos" hidden></div>
@@ -1021,7 +1031,7 @@ html:has(dialog[open]){overflow:hidden}
         <p class="script">Las favoritas</p>
         <h2 id="dest-t">Piezas destacadas</h2>
         <p>Una selección de lo que más brilla en JOHA.</p>
-        <a class="btn btn-line" href="#catalogo">Ver todo el catálogo</a>
+        <a class="btn btn-line" href="/catalogo/">Ver todo el catálogo</a>
       </div>
       <div class="dest-slot" id="dest-slot"></div>
     </div>
@@ -1035,11 +1045,13 @@ html:has(dialog[open]){overflow:hidden}
         <p id="regalos-txt"></p>
       </div>
       <ul class="grid regalos-grid" id="regalos-grid"></ul>
+      <p class="regalos-pie"><a class="cta-pill cta-catalogo" href="/catalogo/"><span>Ver catálogo completo</span><span class="cta-flecha" aria-hidden="true"><svg><use href="#i-flecha"/></svg></span></a></p>
     </div>
   </section>
 
   <section class="catalog" id="catalogo">
     <div class="wrap">
+      <nav class="migas" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><span aria-current="page">Catálogo</span></nav>
       <div class="sec-head">
         <div>
           <h2>Catálogo</h2>
@@ -1083,7 +1095,7 @@ html:has(dialog[open]){overflow:hidden}
   <section class="calidad" id="calidad" data-sec="calidad">
     <div class="wrap">
       <div class="tarjeta">
-        <div class="ph"><img class="fill" id="cal-fill" src="images/productos/aretes-flor-dorada.webp" alt="" aria-hidden="true" loading="lazy"><img class="main" id="cal-img" src="images/productos/aretes-flor-dorada.webp" alt="Pieza JOHA con acabado en espejo" loading="lazy"></div>
+        <div class="ph"><img class="fill" id="cal-fill" src="/images/productos/aretes-flor-dorada.webp" alt="" aria-hidden="true" loading="lazy"><img class="main" id="cal-img" src="/images/productos/aretes-flor-dorada.webp" alt="Pieza JOHA con acabado en espejo" loading="lazy"></div>
       </div>
       <div>
         <h2 data-t="calidad.titulo">Calidad que perdura</h2>
@@ -1244,6 +1256,6 @@ html:has(dialog[open]){overflow:hidden}
   </div>
 </dialog>
 
-<script src="js/app.js" defer></script>
+<script src="/js/app.js" defer></script>
 </body>
 </html>
