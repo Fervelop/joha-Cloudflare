@@ -149,7 +149,9 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Página de la pieza:** miniaturas de todas las fotos, los tres puntos de «Calidad que perdura» en piezas de
   rodio, botón «Compartir» y, en el celular, una barra fija abajo con foto, precio y «Añadir a mi cotización»
   cuando los botones quedan fuera de la pantalla.
-- **Al añadir a la cotización** la foto de la pieza vuela hasta la bolsa. Mientras carga el catálogo se ven
+- **Al añadir a la cotización** la tarjeta se convierte en una joya (dije con aro dorado y argolla) y viaja
+  en arco hasta la bolsa dejando destellos; la bolsa brilla al recibirla. Sale siempre desde algo visible (si la
+  foto quedó fuera de la pantalla, sale del botón) y también se ve con la vista ampliada abierta. Mientras carga el catálogo se ven
   tarjetas que brillan suavemente.
 - **«Así llega tu pedido»** (Secciones del inicio): fotos del empaque (hasta 3), texto y detalles cortos.
   Viene apagada: actívala con «¿Mostrar?» cuando tengas las fotos.

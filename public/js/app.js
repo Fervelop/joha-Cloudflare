@@ -481,30 +481,72 @@ const Carrito = (() => {
   }
   function quitar(nombre) { items = items.filter(i => i.nombre !== nombre); guardar(); pintar(false); }
 
-  /* la foto de la pieza «vuela» hasta la bolsa al añadirla */
+  /* al añadir, la tarjeta se convierte en una joya (dije dorado con argolla) y viaja a la bolsa.
+     Sale siempre desde algo visible: si la foto quedó arriba fuera de la pantalla, sale del botón.
+     Con la vista ampliada abierta, la joya se dibuja dentro de ella para que se vea encima. */
   function volar(boton, nombre) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
-    const vis = [$("cart-fab"), $("cart-open")].find(x => x && x.offsetParent !== null && x.getBoundingClientRect().width);
-    // en el celular la bolsa flotante aparece con la primera pieza: se vuela a su lugar (abajo a la derecha)
-    const d = vis ? vis.getBoundingClientRect() : innerWidth <= 900 ? { left: innerWidth - 74, top: innerHeight - 74, width: 58, height: 58 } : null;
-    if (!d) return;
+    const capa = boton.closest("dialog[open]") || document.body;
+    const enDialogo = capa !== document.body;
+    const vis = [$("cart-fab"), $("cart-open")].find(x => x && x.offsetParent !== null && x.getBoundingClientRect().width && !(enDialogo && x === $("cart-fab")));
+    const W = innerWidth, H = innerHeight;
+    // destino: la bolsa visible; en el celular (o con la vista ampliada abierta) la esquina donde vive la bolsa
+    const d = vis && !(enDialogo && W <= 900) ? vis.getBoundingClientRect() : { left: W - 74, top: H - 74, width: 58, height: 58 };
     const cont = boton.closest(".item, .ficha, .ficha-barra, dialog, li");
     const img = cont && cont.querySelector(".ph .main, .ficha-foto img, .fb-foto img, .mini img");
     const p = porNombre.get(nombre);
     const src = img ? img.currentSrc || img.src : p ? imgUrl(p.foto, 240) : "";
     if (!src) return;
-    const a = (img || boton).getBoundingClientRect();
-    const t = Math.min(a.width, a.height, 120) || 64;
-    const v = document.createElement("img");
-    v.src = src; v.alt = ""; v.className = "volando";
-    v.style.cssText = `left:${a.left + a.width / 2 - t / 2}px;top:${a.top + a.height / 2 - t / 2}px;width:${t}px;height:${t}px`;
-    document.body.appendChild(v);
-    const dx = d.left + d.width / 2 - (a.left + a.width / 2), dy = d.top + d.height / 2 - (a.top + a.height / 2);
+    // origen: la foto si se ve al menos en buena parte; si no, el botón que se tocó
+    const visible = r => { const alto = Math.min(r.bottom, H) - Math.max(r.top, 0), ancho = Math.min(r.right, W) - Math.max(r.left, 0); return alto > r.height * .55 && ancho > r.width * .55; };
+    const ri = img && img.getBoundingClientRect();
+    const usarFoto = ri && ri.width && visible(ri);
+    const o = usarFoto ? ri : boton.getBoundingClientRect();
+    const w0 = usarFoto ? Math.min(ri.width, 240) : 110, h0 = usarFoto ? Math.min(ri.height, 280) : 110;
+    const lim = (v, a, b) => Math.min(Math.max(v, a), b);
+    const cx = lim(o.left + o.width / 2, w0 / 2 + 12, W - w0 / 2 - 12), cy = lim(o.top + o.height / 2, h0 / 2 + 24, H - h0 / 2 - 24);
+    const tx = d.left + d.width / 2, ty = d.top + d.height / 2;
+    const J = 78;   // tamaño de la joya
+
+    const v = document.createElement("div");
+    v.className = "joya-vuela"; v.setAttribute("aria-hidden", "true");
+    v.innerHTML = `<span class="jv-aro"></span><span class="jv-foto"><img src="${esc(src)}" alt=""></span><span class="jv-luz"></span>`;
+    v.style.cssText = `left:0;top:0;width:${w0}px;height:${h0}px`;
+    capa.appendChild(v);
+    // si la capa (la vista ampliada) mueve el origen de «fixed», se corrige
+    const r0 = v.getBoundingClientRect(), ox = r0.left, oy = r0.top;
+    v.style.left = (cx - ox) + "px"; v.style.top = (cy - oy) + "px";
+
+    const dx = tx - cx, dy = ty - cy;
+    // el arco nunca se sale por arriba de la pantalla
+    const altura = Math.max(0, Math.min(140, Math.max(60, Math.abs(dx) * .25), cy + dy * .5 - 60));
+    const dur = 1150;
+    const SOMBRA0 = "0 0 0 0 rgba(226,194,122,0),0 0 0 0 rgba(156,116,48,0),0 22px 44px -18px rgba(0,0,0,.5),0 0 0 rgba(226,194,122,0)";
+    const SOMBRA1 = "0 0 0 3px #E2C27A,0 0 0 4.5px #9C7430,0 18px 36px -12px rgba(0,0,0,.55),0 0 26px rgba(226,194,122,.55)";
+    const T = (x, y, s, r) => `translate(-50%,-50%) translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
     v.animate([
-      { transform: "translate(0,0) scale(1)", opacity: 1 },
-      { transform: `translate(${dx * .55}px,${dy * .55 - 60}px) scale(.6)`, opacity: 1, offset: .55 },
-      { transform: `translate(${dx}px,${dy}px) scale(.18)`, opacity: .2 }
-    ], { duration: 720, easing: "cubic-bezier(.45,0,.2,1)" }).onfinish = () => v.remove();
+      { width: w0 + "px", height: h0 + "px", borderRadius: "26px", transform: T(0, 0, 1, 0), boxShadow: SOMBRA0, offset: 0 },
+      { width: J + "px", height: J + "px", borderRadius: "50%", transform: T(0, -18, 1.08, -8), boxShadow: SOMBRA1, offset: .3 },
+      { width: J + "px", height: J + "px", borderRadius: "50%", transform: T(0, -10, 1, 6), offset: .4 },
+      { width: J + "px", height: J + "px", borderRadius: "50%", transform: T(dx * .5, dy * .5 - altura, .78, -10), opacity: 1, offset: .7 },
+      { width: J + "px", height: J + "px", borderRadius: "50%", transform: T(dx, dy, .3, 0), opacity: .55, offset: 1 }
+    ], { duration: dur, easing: "cubic-bezier(.5,0,.25,1)", fill: "forwards" }).onfinish = () => {
+      v.remove();
+      if (vis && !enDialogo) { vis.classList.remove("recibe"); void vis.offsetWidth; vis.classList.add("recibe"); setTimeout(() => vis.classList.remove("recibe"), 700); }
+    };
+    v.querySelector(".jv-aro").animate([{ opacity: 0, transform: "translate(-50%,6px) scale(.4)" }, { opacity: 0, offset: .22 }, { opacity: 1, transform: "translate(-50%,0) scale(1)", offset: .34 }, { opacity: 1, transform: "translate(-50%,0) scale(1)" }], { duration: dur, fill: "forwards" });
+    v.querySelector(".jv-luz").animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .34 }, { opacity: .7 }], { duration: dur, fill: "forwards" });
+    // destellos que van quedando en el camino
+    [.42, .52, .62, .72, .82].forEach((f, i) => setTimeout(() => {
+      const t = (f - .4) / .6, x = cx + dx * t, y = cy - 10 + (dy + 10) * t - altura * 4 * t * (1 - t) * .9;
+      const c = document.createElement("span");
+      c.className = "jv-destello"; c.setAttribute("aria-hidden", "true");
+      c.innerHTML = '<svg><use href="#i-spark"/></svg>';
+      c.style.left = (x - ox + (i % 2 ? 10 : -10)) + "px"; c.style.top = (y - oy + (i % 2 ? -8 : 8)) + "px";
+      capa.appendChild(c);
+      c.animate([{ opacity: 0, transform: "translate(-50%,-50%) scale(.3) rotate(0)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1) rotate(45deg)", offset: .35 }, { opacity: 0, transform: "translate(-50%,-50%) scale(.2) rotate(90deg)" }],
+        { duration: 650, easing: "ease-out" }).onfinish = () => c.remove();
+    }, dur * f));
   }
 
   /* control que va debajo de cada tarjeta y en el detalle */
