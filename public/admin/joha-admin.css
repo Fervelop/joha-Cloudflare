@@ -119,7 +119,15 @@ html body [class*="GroupHeading"]{font-family:var(--j-letra)!important;font-weig
   html body [class*="CollectionTopRow"]{flex-wrap:wrap!important;gap:10px}
   html body [class*="CollectionControlsContainer"]{flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px;max-width:100%!important}
   html body [class*="ControlPaneContainer"]{padding:0 14px!important;max-width:100%!important}
-  html body [class*="EditorContainer"],html body [class*="-Editor"]{min-width:0!important;width:100%!important}
+  /* el editor ocupa la página y se desplaza con ella (Decap lo fija a la ventana y en el celular no dejaba bajar) */
+  html{height:auto!important;overflow-y:auto!important}
+  html body{height:auto!important;overflow:visible!important}
+  html body [class*="EditorContainer"]{position:relative!important;inset:auto!important;height:auto!important;min-height:100vh;overflow:visible!important;min-width:0!important;width:100%!important}
+  html body [class*="-Editor"],html body [class*="NoPreviewContainer"],html body .SplitPane,html body .SplitPane > .Pane{height:auto!important;max-height:none!important;overflow:visible!important;min-width:0!important;width:100%!important}
+  html body [class*="ControlPaneContainer"]{overflow:visible!important}
+  html body [class*="ToolbarContainer"]{position:sticky!important;top:0;z-index:300}
+  html body [class*="BackCollection"]{font-size:.9rem!important;line-height:1.25!important}
+  html body [class*="ToolbarSectionBackLink"]{padding:0!important;min-height:0!important}
   html body [class*="PreviewPaneContainer"]:not([class*="ControlPaneContainer"]){display:none!important}
   html body [class*="ViewControls"]{display:none!important}
   html body .SplitPane{position:static!important;display:block!important;height:auto!important}
@@ -134,3 +142,15 @@ html body [class*="GroupHeading"]{font-family:var(--j-letra)!important;font-weig
 }
 /* dentro del editor el botón flotante de Gestión estorba: se oculta */
 body:has([class*="EditorContainer"]) .joha-gestion{display:none}
+
+/* enlace a Gestión en la barra lateral */
+.joha-side-li{border-top:1px solid var(--j-borde);margin-top:6px;padding-top:6px}
+.joha-side{display:flex;align-items:center;gap:10px;padding:14px 18px;font-family:var(--j-letra);font-size:1.08rem;font-weight:700;color:var(--j-vino)!important;text-decoration:none;border-left:2px solid transparent}
+.joha-side:hover,.joha-side:focus-visible{background:var(--j-rosa-suave);border-left-color:var(--j-dorado)}
+.joha-side-f{margin-left:auto;color:var(--j-dorado)}
+@media (max-width:799px){
+  .joha-side-li{flex-basis:100%;border-top:1px solid var(--j-borde)}
+  .joha-side{padding:12px 14px}
+  /* en el celular el enlace está en la barra lateral: el botón flotante sobra */
+  .joha-gestion{display:none}
+}

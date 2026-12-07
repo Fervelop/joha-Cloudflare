@@ -1,10 +1,21 @@
-/* Acceso directo del panel a «Gestión» (pedidos e inventario). */
+/* Acceso del panel a «Gestión» (pedidos e inventario): botón flotante (computador)
+   y enlace en la barra lateral de colecciones, junto a Tipos, Productos y Página. */
 (function () {
   var a = document.createElement("a");
   a.href = "/admin/gestion/";
   a.className = "joha-gestion";
   a.textContent = "Pedidos e inventario";
   document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(a); });
+
+  function lateral() {
+    var lista = document.querySelector('[class*="SidebarNavList"]');
+    if (!lista || lista.querySelector(".joha-side")) return;
+    var li = document.createElement("li");
+    li.className = "joha-side-li";
+    li.innerHTML = '<a class="joha-side" href="/admin/gestion/"><span aria-hidden="true">📦</span>Pedidos e inventario<span class="joha-side-f" aria-hidden="true">→</span></a>';
+    lista.appendChild(li);
+  }
+  new MutationObserver(lateral).observe(document.documentElement, { childList: true, subtree: true });
 })();
 
 /* Algunos textos de Decap vienen sin traducir: se pasan a español. */
