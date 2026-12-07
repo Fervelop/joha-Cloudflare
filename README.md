@@ -144,8 +144,9 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Loader con la rosa de JOHA:** al abrir el sitio la rosa se dibuja en dorado y aparece «JOHA» (solo la primera vez
   de cada visita); al cambiar de página, volver atrás o recargar, aparece ya dibujada y se retira enseguida.
   Espera a que la primera joya de la portada esté lista (máximo 2,5 s) y se retira solo si algo falla.
-- **Botones con flecha** («Ver el catálogo» y «Ver catálogo completo»): al tocarlos, el círculo dorado crece y se
-  convierte en el loader antes de pasar al catálogo. Los demás enlaces entre páginas muestran el loader con un fundido.
+- **Botones con flecha** («Ver el catálogo» y «Ver catálogo completo»): al tocarlos, el texto se desliza y se apaga,
+  la píldora se recoge hacia su centro mientras el círculo dorado viaja al centro, la flecha se vuelve la rosa de
+  JOHA, el medallón viaja al centro de la pantalla creciendo y desde ahí se abre el loader (unos 1,7 s en total). Los demás enlaces entre páginas muestran el loader con un fundido.
 - Con «reducir movimiento» activado en el dispositivo, todo es un fundido corto, sin animaciones.
 
 ### Inicio y página del catálogo

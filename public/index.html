@@ -945,9 +945,9 @@ html:has(dialog[open]){overflow:hidden}
 @keyframes cg-seguro{to{opacity:0;visibility:hidden;pointer-events:none}}
 .cargador.fuera,.cargador.activo{animation:none}
 /* botón que se convierte en el logo */
-.cta-pill.revelando>span:first-child{opacity:0;transition:opacity .18s ease}
-.cta-pill.revelando .cta-flecha svg{transform:rotate(45deg) scale(0);transition:transform .3s ease}
-.cta-pill.revelando{box-shadow:none}
+.cta-pill.revelando{box-shadow:none;pointer-events:none}
+.cta-flecha{position:relative}
+.cta-flecha .cta-rosa{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;fill:#FFF9F7;opacity:0}
 </style>
 </head>
 <body>

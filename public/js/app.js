@@ -101,7 +101,11 @@ const Cargador = (() => {
     if (!e.persisted || !el) return;
     el.getAnimations().forEach(a => a.cancel());
     el.style.clipPath = ""; el.classList.add("fuera"); saliendo = false;
-    document.querySelectorAll(".cta-pill.revelando").forEach(b => b.classList.remove("revelando"));
+    document.querySelectorAll(".cta-pill.revelando").forEach(b => {
+      b.classList.remove("revelando");
+      b.getAnimations({ subtree: true }).forEach(a => a.cancel());
+      b.querySelectorAll(".cta-rosa").forEach(x => x.remove());
+    });
   });
   function ir(url, boton) {
     if (saliendo) return;
@@ -112,19 +116,51 @@ const Cargador = (() => {
     root.classList.remove("cg-ya");
     el.classList.remove("dibuja"); void el.offsetWidth; el.classList.add("dibuja");   // la rosa se vuelve a dibujar
     if (boton && !reduceMov.matches && el.animate) {
-      // el círculo dorado de la flecha crece y se convierte en el loader
-      const f = boton.querySelector(".cta-flecha") || boton, r = f.getBoundingClientRect();
-      const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-      const fondo = getComputedStyle(el).backgroundColor;
+      /* el botón se convierte en el logo:
+         1) el texto se desliza y se apaga  2) la píldora se recoge hacia su centro y el círculo dorado viaja al centro
+         3) la flecha gira y se vuelve la rosa de JOHA  4) desde ahí crece hasta cubrir la pantalla: el loader */
+      const f = boton.querySelector(".cta-flecha") || boton, texto = boton.querySelector("span:first-child");
+      const P = boton.getBoundingClientRect(), F = f.getBoundingClientRect();
+      const cx = P.left + P.width / 2, cy = P.top + P.height / 2;
+      const dx = cx - (F.left + F.width / 2);
+      const curva = "cubic-bezier(.65,0,.25,1)";
       boton.classList.add("revelando");
-      el.classList.add("sin-trans"); el.classList.remove("fuera");
-      el.animate([
-        { clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)`, backgroundColor: "#BD8A42" },
-        { clipPath: `circle(${Math.max(60, r.width)}px at ${x}px ${y}px)`, backgroundColor: "#BD8A42", offset: .25 },
-        { clipPath: `circle(${R}px at ${x}px ${y}px)`, backgroundColor: fondo }
-      ], { duration: 800, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
-      setTimeout(salir, 1000);
+      if (texto && texto !== f) texto.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-14px)" }], { duration: 220, easing: "ease-out", fill: "forwards" });
+      boton.animate([{ clipPath: "inset(0px 0px round 999px)" }, { clipPath: `inset(0px ${Math.max(0, (P.width - P.height) / 2)}px round 999px)` }],
+        { duration: 360, delay: 40, easing: curva, fill: "forwards" });
+      f.animate([{ transform: "none" }, { transform: `translateX(${dx}px)` }], { duration: 360, delay: 40, easing: curva, fill: "forwards" });
+      // la flecha gira y aparece la rosa del logo
+      const flecha = f.querySelector("svg");
+      if (flecha) flecha.animate([{ transform: "none", opacity: 1 }, { transform: "rotate(135deg) scale(.2)", opacity: 0 }], { duration: 240, delay: 200, easing: "ease-in", fill: "forwards" });
+      const trazo = el.querySelector(".cg-trazo");
+      if (trazo) {
+        f.insertAdjacentHTML("beforeend", `<svg class="cta-rosa" viewBox="4 -4 104 89" aria-hidden="true"><path d="${trazo.getAttribute("d")}"/></svg>`);
+        f.lastElementChild.animate([{ transform: "scale(.2) rotate(-40deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, delay: 320, easing: "cubic-bezier(.2,1.4,.4,1)", fill: "forwards" });
+      }
+      // el medallón viaja al lugar de la rosa del loader y crece hasta su tamaño
+      const rosaLoader = el.querySelector(".cg-rosa").getBoundingClientRect();
+      const tx = rosaLoader.left + rosaLoader.width / 2 - cx, ty = rosaLoader.top + rosaLoader.height / 2 - cy;
+      const escala = Math.max(1, rosaLoader.width / 28);
+      boton.animate([{ transform: "none" }, { transform: `translate(${tx}px, ${ty}px) scale(${escala})` }],
+        { duration: 420, delay: 600, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" });
+      // desde ahí, el círculo dorado se abre y se vuelve el fondo del loader (con la rosa ya dibujada)
+      const ox = cx + tx, oy = cy + ty, r0 = (F.width / 2) * escala;
+      const R = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy));
+      const fondo = getComputedStyle(el).backgroundColor;
+      setTimeout(() => {
+        root.classList.add("cg-ya");
+        el.classList.add("sin-trans"); el.classList.remove("fuera");
+        el.animate([
+          { clipPath: `circle(${r0}px at ${ox}px ${oy}px)`, backgroundColor: "#BD8A42" },
+          { clipPath: `circle(${r0 * 1.25}px at ${ox}px ${oy}px)`, backgroundColor: "#BD8A42", offset: .18 },
+          { clipPath: `circle(${R}px at ${ox}px ${oy}px)`, backgroundColor: fondo }
+        ], { duration: 680, easing: curva, fill: "forwards" });
+        // la rosa sigue siendo la misma del medallón: empieza blanca y pasa a dorada con el fondo
+        if (trazo) trazo.animate([{ fill: "#FFF9F7", stroke: "#FFF9F7" }, { fill: "#FFF9F7", stroke: "#FFF9F7", offset: .2 }, { fill: "#C99A47", stroke: "#E2BA6E" }], { duration: 680, easing: curva, fill: "forwards" });
+        const marca = el.querySelector(".cg-marca");
+        if (marca) marca.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 0, offset: .4 }, { opacity: 1, transform: "none" }], { duration: 680, easing: "ease-out", fill: "forwards" });
+      }, 1020);
+      setTimeout(salir, 1720);
     } else {
       el.classList.remove("sin-trans");
       el.classList.remove("fuera");
