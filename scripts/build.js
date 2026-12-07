@@ -64,7 +64,7 @@ const piezas = [];
     const ficha = `<article class="ficha" id="ficha" aria-labelledby="ficha-t">
         <nav class="migas ficha-migas" aria-label="Estás en"><a href="/">Inicio</a><span aria-hidden="true">›</span><a href="/catalogo/">Catálogo</a><span aria-hidden="true">›</span><span aria-current="page">${html(p.nombre)}</span></nav>
         <div class="ficha-in">
-          <button type="button" class="ficha-foto" id="ficha-foto" aria-label="Ver ${html(p.nombre)} de cerca"><img src="${html(encodeURI(decodeURI(p.foto)))}" alt="${html(p.nombre)}, JOHA" decoding="async" fetchpriority="high"></button>
+          <div class="ficha-foto-col"><button type="button" class="ficha-foto" id="ficha-foto" aria-label="Ver ${html(p.nombre)} de cerca"><img src="${html(encodeURI(decodeURI(p.foto)))}" alt="${html(p.nombre)}, JOHA" decoding="async" fetchpriority="high"></button></div>
           <div class="ficha-txt">
             <p class="ficha-cat">${html(cat)}</p>
             <h1 id="ficha-t">${html(p.nombre)}</h1>

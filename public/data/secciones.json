@@ -39,6 +39,15 @@
       "visible": true
     },
     {
+      "type": "empaque",
+      "visible": false,
+      "frase": "Con todo el cariño",
+      "titulo": "Así llega tu pedido",
+      "texto": "",
+      "fotos": [],
+      "puntos": []
+    },
+    {
       "type": "fija",
       "seccion": "pedir",
       "visible": true

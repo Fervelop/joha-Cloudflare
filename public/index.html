@@ -515,10 +515,29 @@ body,.nav,.hero,.band,.cuidado,footer,.tarjeta,.btn,.filters button,.lineas,.pag
 .steps p{margin:0;color:var(--ink-soft)}
 
 /* ---------- Footer ---------- */
-footer{background:var(--rosa-suave);padding:28px 0 18px;text-align:center}
-footer .logo-full{width:124px;margin:0 auto 12px}
-footer .links{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-bottom:10px}
-footer small{color:var(--ink-soft);font-size:.85rem}
+/* pie de página */
+footer.pie{background:var(--rosa-suave);padding:54px 0 22px}
+.pie-in{display:grid;grid-template-columns:1.1fr 1fr 1.2fr 1.3fr;gap:34px;align-items:start}
+.pie .logo-full{width:132px;display:block}
+.pie-col{display:flex;flex-direction:column;gap:10px;min-width:0;overflow-wrap:anywhere}
+.pie-col h2{font-family:var(--sans);font-size:.78rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--dorado);margin:0 0 6px}
+.pie-col a{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;width:fit-content;max-width:100%}
+.pie-col a:hover{text-decoration:underline;text-underline-offset:4px}
+.pie-col a svg{width:17px;height:17px;flex:none;color:var(--dorado)}
+.pie-col a span{color:var(--ink-soft)}
+.pie-dato{margin:0;color:var(--ink-soft);font-size:.95rem;line-height:1.55;max-width:34ch}
+.pie-fin{margin-top:38px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--dorado) 30%,transparent);text-align:center}
+.pie-fin small{color:var(--ink-soft);font-size:.85rem}
+@media (max-width:900px){
+  .pie-in{grid-template-columns:1fr 1fr;gap:30px 22px}
+  .pie-marca{grid-column:1/-1;display:flex;justify-content:center}
+}
+@media (max-width:520px){
+  footer.pie{padding:40px 0 90px}
+  .pie-in{grid-template-columns:1fr;text-align:center}
+  .pie-col{align-items:center}
+  .pie-dato{margin-inline:auto}
+}
 
 /* ---------- Lightbox ---------- */
 dialog{border:0;padding:0;background:transparent;max-width:min(920px,100% - 32px);width:100%;color:var(--ink)}
@@ -532,6 +551,14 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
 @media (hover:hover) and (pointer:fine){.thumbs button:hover{opacity:1}}
 .thumbs button:active{transform:scale(.95)}
 .ph .main{transition:opacity .25s ease}
+/* segunda foto de la tarjeta (mouse) y fotos deslizables (celular) */
+.ph-2{opacity:0;transition:opacity .45s var(--ease-out);z-index:1}
+.tarjeta.ver-2 .ph-2{opacity:1}
+.ph-puntos{position:absolute;z-index:4;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:5px;padding:5px 8px;border-radius:999px;background:rgba(255,249,247,.7)}
+.ph-puntos i{width:6px;height:6px;border-radius:50%;background:rgba(91,41,55,.3);transition:background .2s ease,transform .2s ease}
+.ph-puntos i.on{background:#5B2937;transform:scale(1.2)}
+@media (hover:hover) and (pointer:fine){.ph-puntos{display:none}}
+@media (hover:none){.tarjeta:has(.ph-puntos) .mas-fotos{display:none}}
 .ph .main.swap{opacity:0}
 .mas-fotos{position:absolute;z-index:4;right:14px;bottom:14px;font-size:.8rem;font-weight:500;line-height:1;padding:7px 11px;border-radius:999px;background:rgba(255,249,247,.92);color:#5B2937}
 .lb .info{padding:44px 36px;display:flex;flex-direction:column;justify-content:center;position:relative}
@@ -854,6 +881,28 @@ html:has(dialog[open]){overflow:hidden}
   .ficha-pare .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ficha-acc > *{flex:1 1 100%;max-width:none;justify-content:center}
 }
+/* «Así llega tu pedido» */
+.sx-empaque{padding:90px 0;background:var(--rosa-suave)}
+.sx-empaque .wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px;align-items:center}
+.sx-emp-txt{min-width:0;overflow-wrap:anywhere}
+.sx-emp-txt h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.1rem,4.4vw,3.2rem);line-height:1.05;margin:4px 0 18px}
+.sx-emp-txt p{color:var(--ink-soft);margin:0 0 14px;max-width:46ch}
+.sx-emp-puntos{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.sx-emp-puntos li{display:flex;align-items:center;gap:10px}
+.sx-emp-puntos svg{width:14px;height:14px;color:var(--dorado);flex:none}
+.sx-emp-fotos{display:grid;gap:14px;grid-template-columns:repeat(var(--c,3),minmax(0,1fr))}
+.sx-n1 .sx-emp-fotos{--c:1;max-width:460px;justify-self:center;width:100%}
+.sx-n2 .sx-emp-fotos{--c:2}
+.sx-emp-fotos figure{margin:0;border-radius:24px;overflow:hidden;aspect-ratio:3/4;background:var(--bg);box-shadow:0 26px 50px -32px rgba(0,0,0,.5)}
+.sx-n3 .sx-emp-fotos figure:nth-child(2){transform:translateY(26px)}
+.sx-emp-fotos img{width:100%;height:100%;object-fit:cover}
+@media (max-width:900px){
+  .sx-empaque{padding:64px 0}
+  .sx-empaque .wrap{grid-template-columns:1fr;gap:30px;text-align:center}
+  .sx-emp-txt p{margin-inline:auto}
+  .sx-emp-puntos{justify-content:center}
+  .sx-n3 .sx-emp-fotos figure:nth-child(2){transform:none}
+}
 /* «Ya encontraron dueña» */
 .sx-duena{padding:84px 0 30px}
 .duena-grid{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
@@ -865,6 +914,45 @@ html:has(dialog[open]){overflow:hidden}
 .duena-et{position:absolute;left:10px;bottom:10px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);font-size:.78rem;font-weight:500}
 .duena-nom{display:block;margin-top:10px;font-size:.95rem;overflow-wrap:anywhere}
 @media (max-width:560px){.duena-grid{gap:14px}.duena-grid li{width:calc(50% - 7px)}}
+/* ---------- carga elegante: tarjetas que brillan mientras llega el catálogo ---------- */
+.item.esqueleto{pointer-events:none}
+.esqueleto .tarjeta,.esqueleto .sk-l{background:linear-gradient(100deg,var(--rosa-suave) 30%,color-mix(in srgb,var(--rosa-suave) 55%,var(--surface)) 50%,var(--rosa-suave) 70%);background-size:220% 100%;animation:brillo 1.4s ease-in-out infinite}
+.esqueleto .tarjeta{box-shadow:none}
+.esqueleto .tarjeta::before{display:none}
+.sk-l{display:block;height:14px;border-radius:8px;margin:18px auto 0;width:70%}
+.sk-l.corta{width:40%;margin-top:10px}
+@keyframes brillo{from{background-position:120% 0}to{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){.esqueleto .tarjeta,.esqueleto .sk-l{animation:none}}
+
+/* ---------- la foto vuela a la bolsa al añadir ---------- */
+.volando{position:fixed;z-index:200;object-fit:cover;border-radius:50%;pointer-events:none;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);will-change:transform,opacity}
+
+/* ---------- página de la pieza: miniaturas, puntos de calidad y barra fija en el celular ---------- */
+.ficha-foto-col{min-width:0;display:flex;flex-direction:column;align-items:center}
+.ficha-minis{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.ficha-minis button{width:64px;height:64px;padding:0;border-radius:14px;overflow:hidden;border:2px solid transparent;background:var(--rosa-suave);cursor:pointer;opacity:.7;transition:opacity .2s ease,border-color .2s ease}
+.ficha-minis button[aria-current="true"],.ficha-minis button:hover{opacity:1;border-color:var(--dorado)}
+.ficha-minis img{width:100%;height:100%;object-fit:cover}
+.ficha-puntos{list-style:none;margin:4px 0 22px;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--ink-soft);font-size:.95rem}
+.ficha-puntos li{display:flex;align-items:center;gap:7px}
+.ficha-puntos svg{width:13px;height:13px;color:var(--dorado);flex:none}
+.ficha-acc svg{width:18px;height:18px;flex:none}
+.ficha-compartir{gap:8px}
+.ficha-barra{display:none}
+@media (max-width:900px){
+  .ficha-barra{display:flex;position:fixed;z-index:45;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));align-items:center;gap:10px;padding:8px 8px 8px 8px;border-radius:22px;background:var(--surface);border:1px solid color-mix(in srgb,var(--dorado) 40%,transparent);box-shadow:0 18px 40px -16px rgba(0,0,0,.5);transform:translateY(140%);opacity:0;transition:transform .35s var(--ease-out),opacity .25s ease;pointer-events:none}
+  .ficha-barra.on{transform:none;opacity:1;pointer-events:auto}
+  .fb-foto{width:44px;height:44px;border-radius:12px;overflow:hidden;flex:none;background:var(--rosa-suave)}
+  .fb-foto img{width:100%;height:100%;object-fit:cover}
+  .fb-txt{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+  .fb-txt b{font-weight:500;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fb-txt span{font-weight:600;font-size:.95rem}
+  .ficha-barra .cot{margin:0;flex:none;max-width:56%}
+  .ficha-barra .cot-add{padding:10px 14px;font-size:.88rem;white-space:nowrap}
+  .ficha-barra .cot-lbl{display:none}
+  :root.con-barra .cart-fab{bottom:calc(86px + env(safe-area-inset-bottom))}
+  body:has(#cart[open]) .ficha-barra,body:has(#lb[open]) .ficha-barra{display:none}
+}
 /* ---------- secciones nuevas del panel (Página → Secciones del inicio) ---------- */
 .sec-off{display:none!important}
 :root[data-pagina="catalogo"] .sx{display:none!important}
@@ -1214,7 +1302,7 @@ html:has(dialog[open]){overflow:hidden}
         </div>
         <span class="cat-cuenta" id="cat-cuenta" aria-live="polite"></span>
       </div>
-      <ul class="grid" id="grid"></ul>
+      <ul class="grid" id="grid" aria-busy="true"><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li><li class="item esqueleto" aria-hidden="true"><div class="tarjeta"></div><span class="sk-l"></span><span class="sk-l corta"></span></li></ul>
       <div class="paginas" id="paginas" aria-live="polite" hidden></div>
     </div>
   </section>
@@ -1290,15 +1378,30 @@ html:has(dialog[open]){overflow:hidden}
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <svg class="logo-full" viewBox="0 0 449 282" role="img" aria-label="JOHA, brilla con tu esencia"><use href="#logo-full" width="449" height="282"/></svg>
-    <div class="links">
-      <a class="wa" data-msg="Hola JOHA, me interesa saber más sobre tus accesorios 🌷" href="#" target="_blank" rel="noopener">WhatsApp</a>
-      <a id="ig" href="#" target="_blank" rel="noopener">Instagram</a>
+<footer class="pie">
+  <div class="wrap pie-in">
+    <div class="pie-marca">
+      <a href="/" aria-label="JOHA, ir al inicio"><svg class="logo-full" viewBox="0 0 449 282" role="img" aria-label="JOHA, brilla con tu esencia"><use href="#logo-full" width="449" height="282"/></svg></a>
     </div>
-    <small>© <span id="yr"></span> JOHA · Accesorios y joyería femenina</small>
+    <nav class="pie-col" aria-labelledby="pie-t1">
+      <h2 id="pie-t1">Tienda</h2>
+      <a href="/catalogo/">Catálogo completo</a>
+      <a href="/#regalos">Regalos que brillan</a>
+      <a href="/#cuidado">Cuida tus piezas</a>
+      <a href="/#pedido">Cómo pedir</a>
+    </nav>
+    <div class="pie-col">
+      <h2>Contacto</h2>
+      <a class="wa" data-msg="Hola JOHA, me interesa saber más sobre tus accesorios 🌷" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp <span id="pie-tel"></span></a>
+      <a id="ig" href="#" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></g></svg>Instagram <span id="pie-ig"></span></a>
+      <p class="pie-dato" id="pie-horario" hidden></p>
+    </div>
+    <div class="pie-col" id="pie-entregas" hidden>
+      <h2>Entregas</h2>
+      <p class="pie-dato" id="pie-entrega"></p>
+    </div>
   </div>
+  <div class="wrap pie-fin"><small>© <span id="yr"></span> JOHA · Accesorios y joyería femenina</small></div>
 </footer>
 
 <dialog id="lb" aria-labelledby="lb-t">

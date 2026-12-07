@@ -550,6 +550,30 @@ collections:
                       - { label: "Rosa suave", value: "suave" }
                   - { name: desde, label: "Mostrar desde (opcional)", widget: datetime, required: false, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true }
                   - { name: hasta, label: "Mostrar hasta (opcional)", widget: datetime, required: false, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true, hint: "Después de esta fecha el anuncio desaparece solo." }
+              - name: empaque
+                label: "Nueva: «Así llega tu pedido» (fotos del empaque)"
+                widget: object
+                summary: "{{fields.titulo}}  —  {{fields.visible | ternary('se muestra', 'OCULTA')}}"
+                fields:
+                  - { name: visible, label: "¿Mostrar?", widget: boolean, default: false, hint: "Actívala cuando tengas las fotos. Sin fotos no aparece aunque esté activada." }
+                  - { name: frase, label: "Frase manuscrita (opcional)", widget: string, required: false }
+                  - { name: titulo, label: "Título", widget: string, default: "Así llega tu pedido" }
+                  - { name: texto, label: "Texto (opcional)", widget: text, required: false, hint: "Cuenta cómo empacas: bolsita, caja, tarjeta… Para resaltar, usa **asteriscos**." }
+                  - name: fotos
+                    label: "Fotos del empaque (hasta 3)"
+                    label_singular: foto
+                    widget: list
+                    max: 3
+                    required: false
+                    field: { name: foto, label: Foto, widget: image, choose_url: false }
+                  - name: puntos
+                    label: "Detalles cortos (opcional, hasta 4)"
+                    label_singular: detalle
+                    widget: list
+                    max: 4
+                    required: false
+                    hint: "Frases cortas que salen con un brillo, por ejemplo «Lista para regalar»."
+                    field: { name: punto, label: Detalle, widget: string }
               - name: duena
                 label: "Nueva: «Ya encontraron dueña» (piezas vendidas)"
                 widget: object
@@ -753,6 +777,11 @@ collections:
             widget: text
             required: false
             hint: "Ejemplo: Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente."
+          - name: horario
+            label: "Horario de atención (pie de página, opcional)"
+            widget: string
+            required: false
+            hint: "Ejemplo: Lunes a sábado, 9:00 a.m. a 7:00 p.m. Si lo dejas vacío no se muestra. En el pie también salen tu WhatsApp, tu Instagram y el «Texto de entrega»."
           - name: dias_retirar
             label: "Días agotada antes de retirarla del catálogo"
             widget: number

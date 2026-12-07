@@ -31,11 +31,23 @@ const tipos = leerCarpeta("content/tipos").map(({ slug, datos }) => ({
 }));
 const porSlug = new Map(tipos.map(t => [t.slug, t]));
 
+/* Nombres con formato parejo en la página: «ARETES CUADRADOS NEGROS» y «Aretes de cruces»
+   se muestran como «Aretes Cuadrados Negros» y «Aretes de Cruces». En el panel quedan como los escribiste. */
+const MENORES = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "o", "u", "con", "en", "a", "al", "por", "para", "sin"]);
+function nombreBonito(n) {
+  return String(n).replace(/\*/g, "").replace(/\s+/g, " ").trim().split(" ").map((w, i) => {
+    if (/\d/.test(w)) return w.toUpperCase();                 // 18K, 3, 2x
+    const b = w.toLocaleLowerCase("es-CO");
+    if (i > 0 && MENORES.has(b)) return b;
+    return b.charAt(0).toLocaleUpperCase("es-CO") + b.slice(1);
+  }).join(" ");
+}
+
 /* ---------- productos ---------- */
 const productos = [];
 let omitidos = 0, sinTipo = 0;
 for (const { slug, datos: p } of leerCarpeta("content/productos")) {
-  const nombre = String(p.nombre || "").trim().slice(0, 60);
+  const nombre = nombreBonito(String(p.nombre || "").trim().slice(0, 60));
   if (!nombre || !okImg(p.image)) {
     omitidos++;
     console.warn(`Producto omitido (${slug}): falta el nombre o la foto principal no es válida (${p.image || "vacía"}).`);

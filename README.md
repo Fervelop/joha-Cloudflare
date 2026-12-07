@@ -142,6 +142,19 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   retiran solas; si registras una compra, vuelven solas. Las retiradas salen del catálogo, las vitrinas, la
   portada y «Por comprar» (en Inventario dicen «Retirada del catálogo»). Su página sigue funcionando: dice
   «Esta pieza ya encontró dueña» y sugiere piezas parecidas disponibles.
+- **Nombres parejos:** en la página los nombres se muestran con formato uniforme («ARETES CUADRADOS NEGROS» →
+  «Aretes Cuadrados Negros»; los asteriscos se quitan y «18K» queda igual). En el panel quedan como se escribieron.
+- **Varias fotos en la tarjeta:** si la pieza tiene más de una foto, en computador la segunda aparece al pasar
+  el mouse; en el celular se desliza con el dedo entre las fotos (puntos abajo) y un toque abre la pieza.
+- **Página de la pieza:** miniaturas de todas las fotos, los tres puntos de «Calidad que perdura» en piezas de
+  rodio, botón «Compartir» y, en el celular, una barra fija abajo con foto, precio y «Añadir a mi cotización»
+  cuando los botones quedan fuera de la pantalla.
+- **Al añadir a la cotización** la foto de la pieza vuela hasta la bolsa. Mientras carga el catálogo se ven
+  tarjetas que brillan suavemente.
+- **«Así llega tu pedido»** (Secciones del inicio): fotos del empaque (hasta 3), texto y detalles cortos.
+  Viene apagada: actívala con «¿Mostrar?» cuando tengas las fotos.
+- **Pie de página:** Tienda, Contacto (WhatsApp con número, Instagram, horario de Ajustes generales) y Entregas
+  (el «Texto de entrega» de Ajustes generales).
 - **«Ya encontraron dueña»:** sección (Secciones del inicio) con las piezas retiradas; se oculta sola si no hay.
 - **Zoom:** clic o toque en la foto para acercar; mover el mouse o el dedo recorre los detalles.
 - **Completa el look:** en la vista ampliada sugiere 3 piezas disponibles de otro tipo, de la misma
