@@ -46,6 +46,7 @@
   --band-bg:#1e0d13; --band-ink:#FBE5E8; --rosa-suave:#3d1f28; --logo-slogan:#E8C9A0;
 }
 *{box-sizing:border-box}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
 html{scroll-behavior:smooth}
 section[id]{scroll-margin-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;font-size:1.0625rem;line-height:1.6;-webkit-font-smoothing:antialiased}
@@ -72,8 +73,8 @@ a{color:inherit}
 .nav ul a{text-decoration:none;font-size:.95rem}
 .nav ul a:hover{color:var(--dorado)}
 .btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--sans);font-weight:500;font-size:.95rem;text-decoration:none;border-radius:999px;padding:12px 22px;border:1px solid var(--vino);cursor:pointer;transition:background .2s,color .2s}
-.btn-fill{background:var(--vino);color:#FFF9F7}
-.btn-fill:hover{background:#431d28}
+.btn-fill{background:var(--vino);color:var(--on-vino,#FFF9F7)}
+.btn-fill:hover{background:color-mix(in srgb,var(--vino) 82%,#000)}
 .btn-line{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn-line:hover{border-color:var(--dorado)}
 .btn svg{width:18px;height:18px;flex:none}
@@ -146,7 +147,7 @@ a{color:inherit}
 .item .tarjeta{aspect-ratio:1/1.08}
 .item .ph .main{transition:transform .5s var(--ease-out)}
 @media (hover:hover) and (pointer:fine){.item .open:hover .ph .main{transform:scale(1.04)}}
-.badge{position:absolute;z-index:4;top:14px;left:14px;font-family:var(--sans);font-weight:500;font-size:.85rem;line-height:1;padding:8px 14px;border-radius:999px;background:var(--vino);color:#FFF9F7}
+.badge{position:absolute;z-index:4;top:14px;left:14px;font-family:var(--sans);font-weight:500;font-size:.85rem;line-height:1;padding:8px 14px;border-radius:999px;background:var(--vino);color:var(--on-vino,#FFF9F7)}
 .item.agotado .ph .main,.lb.agotado .ph .main{filter:grayscale(.45) opacity(.82)}
 .lb .badge{position:static;display:inline-block;align-self:flex-start;margin-bottom:14px}
 .lb:not(.agotado) .badge{display:none}
@@ -817,6 +818,50 @@ html:has(dialog[open]){overflow:hidden}
 
 /* ---------- Páginas: inicio (con «Regalos que brillan») y /catalogo/ (catálogo completo) ---------- */
 :root:not([data-pagina="catalogo"]) .catalog{display:none}
+/* celulares muy angostos (320–360 px): los botones de la portada y «Ver catálogo completo» caben */
+@media (max-width:360px){
+  .cta-v{gap:8px;max-width:calc(100% - 20px)}
+  .cta-pill{gap:10px;padding:5px 5px 5px 16px;font-size:.9rem;white-space:nowrap}
+  .cta-wa{width:52px;height:52px;flex:none}
+  .cta-catalogo{max-width:100%}
+}
+/* ---------- secciones nuevas del panel (Página → Secciones del inicio) ---------- */
+.sec-off{display:none!important}
+:root[data-pagina="catalogo"] .sx{display:none!important}
+.sx .script{font-family:var(--script);font-size:2.1rem;line-height:1.1;color:var(--rosa-acento);margin:0}
+.sx-ti{padding:90px 0}
+.sx-ti.sx-fondo{background:var(--rosa-suave)}
+.sx-ti .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:64px;align-items:center}
+.sx-ti.sx-der .sx-foto{order:2}
+.sx-ti.sx-sin-img .wrap{grid-template-columns:1fr;max-width:760px;text-align:center}
+.sx-foto{margin:0;border-radius:30px 30px 20px 20px;overflow:hidden;background:var(--rosa-suave);aspect-ratio:4/5;max-width:460px;width:100%;justify-self:center;box-shadow:0 30px 60px -36px rgba(0,0,0,.45)}
+.sx-foto img{width:100%;height:100%;object-fit:cover}
+.sx-txt{min-width:0;overflow-wrap:anywhere}
+.sx-txt h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.1rem,4.5vw,3.3rem);line-height:1.05;margin:4px 0 18px}
+.sx-txt p{color:var(--ink-soft);margin:0 0 16px;max-width:52ch}
+.sx-sin-img .sx-txt p{margin-inline:auto}
+.sx-txt p strong{color:var(--ink);font-weight:500}
+.sx-txt .btn{margin-top:12px}
+.sx-banner{padding:34px 0}
+.sx-banner .wrap{display:flex;align-items:center;justify-content:center;gap:14px 26px;flex-wrap:wrap;text-align:center}
+.sx-banner .script{font-size:1.9rem}
+.sx-banner-t{margin:0;font-size:1.15rem;min-width:0;overflow-wrap:anywhere}
+.sx-banner-t strong{font-weight:500}
+.sx-banner-btn{flex:none;display:inline-flex;align-items:center;border-radius:999px;padding:10px 20px;font-weight:500;font-size:.95rem;text-decoration:none;border:1px solid currentColor}
+.sx-marca{background:var(--band-bg);color:var(--band-ink)}
+.sx-marca .script{color:var(--rosa)}
+.sx-dorado{background:linear-gradient(135deg,#F3DDA6,#D4AF6A);color:#2a141b}
+.sx-dorado .script{color:#7E5419}
+.sx-suave{background:var(--rosa-suave);color:var(--ink)}
+.sx-vitrina{padding:84px 0 20px}
+.sx-grid{grid-template-columns:repeat(var(--cols,4),1fr)}
+@media (max-width:900px){
+  .sx-ti{padding:64px 0}
+  .sx-ti .wrap{grid-template-columns:1fr;gap:32px}
+  .sx-ti.sx-der .sx-foto{order:0}
+  .sx-foto{max-width:420px}
+  .sx-grid{grid-template-columns:repeat(2,1fr)}
+}
 :root[data-pagina="catalogo"] :is(#franja,.hero,.destacadas,.regalos,.galeria,.calidad,.cuidado,.band){display:none!important}
 :root[data-pagina="catalogo"] .catalog{padding-top:84px;min-height:calc(100svh - 64px)}
 .migas{display:none}
@@ -845,7 +890,7 @@ html:has(dialog[open]){overflow:hidden}
 .precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:8px 0 0;font-variant-numeric:tabular-nums}
 .precio .ahora{font-weight:600;font-size:1.08rem;color:var(--ink)}
 .precio .antes{font-size:.9rem;color:var(--ink-soft);text-decoration:line-through;text-decoration-thickness:1px}
-.precio .dto{font-size:.74rem;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:var(--vino,#5B2937);color:#FFF9F7}
+.precio .dto{font-size:.74rem;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:var(--vino,#5B2937);color:var(--on-vino,#FFF9F7)}
 :root[data-linea] .precio .dto{background:var(--dorado);color:#15120e}
 .precio .consultar{font-size:.9rem;color:var(--ink-soft)}
 .item.agotado .precio{opacity:.6}
@@ -1278,6 +1323,7 @@ html:has(dialog[open]){overflow:hidden}
       </section>
       <div class="vacia" id="cart-vacia"><span class="script">Aún no hay piezas</span>Toca «Añadir a mi cotización» en las piezas que te gusten y aparecerán aquí.</div>
       <form id="cart-nota-box" class="datos" novalidate>
+        <div class="hp" aria-hidden="true"><label>Sitio web <input type="text" id="cli-web" name="web" tabindex="-1" autocomplete="off"></label></div>
         <h3>Tus datos</h3>
         <p class="datos-ayuda">Para identificar tu pedido y responderte por WhatsApp.</p>
         <label for="cli-nombre">Nombre</label>

@@ -1,0 +1,11 @@
+{
+  "lista": [
+    { "type": "fija", "seccion": "destacadas", "visible": true },
+    { "type": "fija", "seccion": "regalos", "visible": true },
+    { "type": "fija", "seccion": "galeria", "visible": true },
+    { "type": "fija", "seccion": "calidad", "visible": true },
+    { "type": "fija", "seccion": "cuidado", "visible": true },
+    { "type": "fija", "seccion": "esencia", "visible": true },
+    { "type": "fija", "seccion": "pedir", "visible": true }
+  ]
+}

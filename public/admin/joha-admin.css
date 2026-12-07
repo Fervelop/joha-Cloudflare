@@ -7,7 +7,8 @@
   --j-letra:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 
-/* ---------- tipografía general ---------- */
+/* ---------- tipografía general: sin cursivas en todo el panel ---------- */
+html body *,html body *::before,html body *::after{font-style:normal!important}
 html body,html body input,html body textarea,html body select,html body button,html body a,html body [class*="-css"]{
   font-family:var(--j-letra)!important;letter-spacing:0!important}
 html body{background:var(--j-fondo);color:var(--j-texto);font-size:16px;-webkit-font-smoothing:antialiased}
@@ -18,7 +19,7 @@ html body [class*="StyledAuthenticationPage"]{
 html body [class*="StyledAuthenticationPage"] [class*="CustomIconWrapper"]{width:auto;height:auto;margin-bottom:28px}
 html body [class*="StyledAuthenticationPage"] [class*="CustomIconWrapper"] img{width:260px;height:auto;max-height:none}
 html body [class*="StyledAuthenticationPage"]::before{
-  content:"Panel de administración";display:block;order:-1;font-family:"Bodoni Moda",serif;font-size:1.7rem;color:var(--j-vino);margin-bottom:18px}
+  content:"Panel de administración";display:block;order:-1;font-family:var(--j-letra);font-weight:700;font-size:1.6rem;color:var(--j-vino);margin-bottom:18px}
 html body [class*="LoginButton"]{
   background:var(--j-vino)!important;color:#FFF9F7!important;border-radius:999px!important;
   padding:0 28px!important;height:52px!important;font-size:1.05rem!important;font-weight:700!important;box-shadow:0 14px 30px -16px rgba(91,41,55,.6)!important}
@@ -36,7 +37,7 @@ html body [class*="AppHeaderQuickNewButton"]{background:var(--j-vino)!important;
 
 /* ---------- barra lateral ---------- */
 html body [class*="SidebarHeading"],html body [class*="CollectionTopHeading"]{
-  font-family:"Bodoni Moda",serif!important;font-weight:400!important;color:var(--j-vino)!important;font-size:1.75rem!important}
+  font-family:var(--j-letra)!important;font-weight:700!important;color:var(--j-vino)!important;font-size:1.5rem!important}
 html body [class*="SidebarNavLink"]{font-size:1.08rem!important;font-weight:700!important;color:var(--j-suave)!important;padding:14px 18px!important}
 html body .sidebar-active{color:var(--j-vino)!important;background:var(--j-rosa-suave)!important;border-left-color:var(--j-dorado)!important}
 html body [class*="SidebarNavLink"]:hover{color:var(--j-vino)!important;background:var(--j-rosa-suave)!important}
@@ -89,3 +90,47 @@ html body [class*="DropdownItem"]{font-size:1rem!important}
   font-family:var(--j-letra);font-weight:700;font-size:1rem;text-decoration:none;box-shadow:0 14px 30px -14px rgba(91,41,55,.7)}
 .joha-gestion:hover{background:var(--j-vino-2)}
 .joha-gestion:focus-visible{outline:2px solid var(--j-dorado);outline-offset:3px}
+
+/* ---------- listas compactas ---------- */
+html body [class*="ListCardLink"]{padding:14px 20px!important}
+html body [class*="ListCard-card"]{margin-bottom:8px!important}
+html body [class*="ListCardTitle"]{font-size:1.05rem!important;line-height:1.4!important;overflow-wrap:anywhere}
+/* cuadrícula de fotos: más piezas por fila */
+html body [class*="GridCard-card"]{width:calc(25% - 12px)!important;margin:0 12px 16px 0!important;height:auto!important;border-radius:16px!important;overflow:hidden}
+html body [class*="GridCard"] [class*="CardHeading"]{font-size:.98rem!important;line-height:1.35!important;padding:10px 12px!important;white-space:normal!important;overflow-wrap:anywhere}
+html body [class*="CardImage"]{height:170px!important;background-size:contain!important;background-color:var(--j-rosa-suave)!important}
+html body [class*="GroupHeading"]{font-family:var(--j-letra)!important;font-weight:700!important;color:var(--j-vino)!important;font-size:1.2rem!important;margin:22px 0 10px!important}
+
+/* ---------- celular y tableta ---------- */
+@media (max-width:900px){
+  html body [class*="GridCard-card"]{width:calc(50% - 10px)!important;margin:0 10px 12px 0!important}
+  html body [class*="CardImage"]{height:140px!important}
+}
+@media (max-width:799px){
+  html body [class*="AppHeader-css"] > div,html body [class*="AppHeaderContent"]{flex-wrap:wrap!important;min-width:0!important}
+  html body [class*="AppHeaderNavLink"]{padding:12px 10px!important;font-size:.98rem!important}
+  html body [class*="AppMainContainer"],html body [class*="CollectionContainer"]{min-width:0!important;width:100%!important;padding:0 12px!important;margin:0!important}
+  html body [class*="CollectionContainer"]{display:flex!important;flex-direction:column!important}
+  html body [class*="SidebarContainer"]{position:static!important;width:100%!important;max-width:none!important;margin:12px 0!important}
+  html body [class*="SidebarNavList"]{display:flex!important;flex-wrap:wrap!important}
+  html body [class*="SidebarNavLink"]{padding:10px 14px!important;border-left:0!important}
+  html body [class*="CollectionMain"]{padding-left:0!important;width:100%!important}
+  html body [class*="CollectionTopContainer"]{margin-bottom:12px!important}
+  html body [class*="CollectionTopRow"]{flex-wrap:wrap!important;gap:10px}
+  html body [class*="CollectionControlsContainer"]{flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px;max-width:100%!important}
+  html body [class*="ControlPaneContainer"]{padding:0 14px!important;max-width:100%!important}
+  html body [class*="EditorContainer"],html body [class*="-Editor"]{min-width:0!important;width:100%!important}
+  html body [class*="PreviewPaneContainer"]:not([class*="ControlPaneContainer"]){display:none!important}
+  html body [class*="ViewControls"]{display:none!important}
+  html body .SplitPane{position:static!important;display:block!important;height:auto!important}
+  html body .SplitPane > .Pane{width:100%!important;max-width:100%!important;flex:none!important}
+  html body .SplitPane > .Resizer{display:none!important}
+  html body [class*="ControlPaneContainer"]{width:100%!important;max-width:100%!important;height:auto!important}
+  html body [class*="ToolbarContainer"]{flex-wrap:wrap!important;height:auto!important;min-width:0!important;width:100%!important;padding:8px!important;gap:6px}
+  html body [class*="ToolbarSection"]{min-width:0!important;max-width:100%!important;flex:1 1 auto!important;border:0!important}
+  html body [class*="ToolbarSectionMain"]{order:2;width:100%!important;flex-basis:100%!important;padding:0 8px!important;justify-content:flex-start!important;gap:8px}
+  html body [class*="ToolbarSectionMeta"],html body [class*="PreviewButtonContainer"]{display:none!important}
+  .joha-gestion{left:12px;bottom:12px;padding:10px 16px;font-size:.92rem}
+}
+/* dentro del editor el botón flotante de Gestión estorba: se oculta */
+body:has([class*="EditorContainer"]) .joha-gestion{display:none}

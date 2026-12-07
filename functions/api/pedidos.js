@@ -2,7 +2,7 @@
    No es una venta: queda como «nueva» hasta que se confirme en el panel. */
 import { json, hayDB, esquema, ahora, texto, entero, sha256, catalogo } from "../../lib/db.js";
 
-const MAX_ITEMS = 40, MAX_CANT = 5, MAX_POR_HORA = 8;
+const MAX_ITEMS = 40, MAX_CANT = 5, MAX_POR_HORA = 8, MAX_POR_DIA = 20, MAX_TOTAL_HORA = 120;
 
 export async function onRequestPost({ request, env }) {
   const url = new URL(request.url);
@@ -18,13 +18,17 @@ export async function onRequestPost({ request, env }) {
     cuerpo = JSON.parse(crudo);
   } catch (e) { return json({ error: "Formato no válido." }, 400); }
 
+  // trampa para bots: el campo «web» es invisible para las personas; si llega lleno o el envío
+  // ocurre a los pocos segundos de abrir la página, se responde «ok» sin guardar nada
+  if (texto(cuerpo.web, 200) || (Number.isFinite(cuerpo.seg) && cuerpo.seg < 3)) return json({ ok: true, registrado: false }, 201);
   const nombre = texto(cuerpo.nombre, 80);
   const celular = texto(cuerpo.celular, 20).replace(/[^\d+ ]/g, "");
   const ciudad = texto(cuerpo.ciudad, 60);
   // «Es para regalo» y el mensaje de la tarjeta quedan en la nota del pedido
   const regalo = cuerpo.regalo === true ? "🎁 Para regalo" + (texto(cuerpo.regalo_msg, 200) ? `: «${texto(cuerpo.regalo_msg, 200)}»` : "") : "";
   const nota = [texto(cuerpo.nota, 300), regalo].filter(Boolean).join(" · ");
-  const ref = texto(cuerpo.ref, 12).replace(/[^A-Z0-9-]/g, "");
+  const ref0 = texto(cuerpo.ref, 12);
+  const ref = /^JH-[A-Z0-9]{5}$/.test(ref0) ? ref0 : "";
   if (nombre.length < 2 || celular.replace(/\D/g, "").length < 7 || ciudad.length < 2 || cuerpo.acepta !== true)
     return json({ error: "Faltan datos." }, 400);
   if (!Array.isArray(cuerpo.items) || !cuerpo.items.length || cuerpo.items.length > MAX_ITEMS)
@@ -46,8 +50,14 @@ export async function onRequestPost({ request, env }) {
     const ip = request.headers.get("CF-Connecting-IP") || "";
     const huella = (await sha256(ip + "|" + ahora().slice(0, 10) + "|joha")).slice(0, 24);
     const hace1h = new Date(Date.now() - 3600000).toISOString();
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM pedidos WHERE origen = ? AND creado > ?").bind(huella, hace1h).first();
-    if (n && n.n >= MAX_POR_HORA) return json({ error: "Demasiadas cotizaciones. Intenta más tarde." }, 429);
+    const hoy = ahora().slice(0, 10);
+    const [n, d, t] = await env.DB.batch([
+      env.DB.prepare("SELECT COUNT(*) AS n FROM pedidos WHERE origen = ? AND creado > ?").bind(huella, hace1h),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM pedidos WHERE origen = ? AND creado >= ?").bind(huella, hoy),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM pedidos WHERE creado > ?").bind(hace1h)
+    ]).then(r => r.map(x => (x.results[0] || {}).n || 0));
+    // límites: por visitante (hora y día) y total de la tienda por hora (contra ataques desde muchas direcciones)
+    if (n >= MAX_POR_HORA || d >= MAX_POR_DIA || t >= MAX_TOTAL_HORA) return json({ error: "Demasiadas cotizaciones. Intenta más tarde." }, 429);
 
     const precios = new Map();
     const { results } = await env.DB.prepare("SELECT slug, precio, costo FROM inventario").all();

@@ -1,0 +1,66 @@
+{
+  "_nota": "Paletas y fuentes disponibles en Página → Colores y letras. Las usa la compilación (scripts/tema.js) y la vista previa del panel.",
+  "paletas": {
+    "joha": {
+      "nombre": "JOHA rosa y vino (original)",
+      "claro": { "fondo": "#FFF9F7", "tarjetas": "#FFFFFF", "texto": "#5B2937", "texto_suave": "#7D4D5A", "rosa_suave": "#FBE5E8", "rosa": "#F6BFCB", "acento": "#D98F9F", "dorado": "#BD8A42" },
+      "oscuro": { "fondo": "#2A141B", "tarjetas": "#361B23", "texto": "#FBE5E8", "texto_suave": "#E2B9C3" }
+    },
+    "champana": {
+      "nombre": "Champaña y oro",
+      "claro": { "fondo": "#FBF7F0", "tarjetas": "#FFFFFF", "texto": "#4A3426", "texto_suave": "#6F5847", "rosa_suave": "#F3E7D6", "rosa": "#E7CFA8", "acento": "#B98D4F", "dorado": "#A9792F" },
+      "oscuro": { "fondo": "#231A13", "tarjetas": "#30251C", "texto": "#F5EBDD", "texto_suave": "#D9C6AE" }
+    },
+    "perla": {
+      "nombre": "Perla y plata",
+      "claro": { "fondo": "#F8F8F7", "tarjetas": "#FFFFFF", "texto": "#2F3340", "texto_suave": "#555A69", "rosa_suave": "#ECEDF0", "rosa": "#D5D8DF", "acento": "#8A92A3", "dorado": "#8C7A5B" },
+      "oscuro": { "fondo": "#16181D", "tarjetas": "#20232A", "texto": "#EEF0F4", "texto_suave": "#BFC4CF" }
+    },
+    "esmeralda": {
+      "nombre": "Esmeralda",
+      "claro": { "fondo": "#F6FAF7", "tarjetas": "#FFFFFF", "texto": "#1F3A30", "texto_suave": "#46625A", "rosa_suave": "#E1EFE7", "rosa": "#BFDCCB", "acento": "#5E9A7E", "dorado": "#B08D46" },
+      "oscuro": { "fondo": "#10211B", "tarjetas": "#172D25", "texto": "#E6F2EC", "texto_suave": "#B5D0C3" }
+    },
+    "lavanda": {
+      "nombre": "Lavanda",
+      "claro": { "fondo": "#FAF7FC", "tarjetas": "#FFFFFF", "texto": "#43305A", "texto_suave": "#645279", "rosa_suave": "#EFE6F6", "rosa": "#D9C6EA", "acento": "#9F80BD", "dorado": "#B4914F" },
+      "oscuro": { "fondo": "#1E1528", "tarjetas": "#291D36", "texto": "#F1E9F8", "texto_suave": "#CDBEDD" }
+    },
+    "vino": {
+      "nombre": "Vino intenso",
+      "claro": { "fondo": "#FFF7F5", "tarjetas": "#FFFFFF", "texto": "#6B1E33", "texto_suave": "#86435A", "rosa_suave": "#F8DDE3", "rosa": "#EFA9BA", "acento": "#C9667F", "dorado": "#C0903F" },
+      "oscuro": { "fondo": "#240E15", "tarjetas": "#33141E", "texto": "#FFE3EA", "texto_suave": "#E9B3C1" }
+    }
+  },
+  "fuentes": {
+    "titulos": {
+      "Bodoni Moda": "Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400",
+      "Playfair Display": "Playfair+Display:ital,wght@0,400;0,500;1,400",
+      "Cormorant Garamond": "Cormorant+Garamond:ital,wght@0,400;0,500;1,400",
+      "Libre Bodoni": "Libre+Bodoni:ital,wght@0,400;0,500;1,400",
+      "DM Serif Display": "DM+Serif+Display:ital@0;1",
+      "Cinzel": "Cinzel:wght@400;500",
+      "Marcellus": "Marcellus",
+      "Prata": "Prata"
+    },
+    "manuscrita": {
+      "Pinyon Script": "Pinyon+Script",
+      "Great Vibes": "Great+Vibes",
+      "Allura": "Allura",
+      "Parisienne": "Parisienne",
+      "Alex Brush": "Alex+Brush",
+      "Italianno": "Italianno",
+      "Petit Formal Script": "Petit+Formal+Script"
+    },
+    "texto": {
+      "Jost": "Jost:wght@300;400;500",
+      "Montserrat": "Montserrat:wght@300;400;500",
+      "Poppins": "Poppins:wght@300;400;500",
+      "Raleway": "Raleway:wght@300;400;500",
+      "Josefin Sans": "Josefin+Sans:wght@300;400;500",
+      "Mulish": "Mulish:wght@300;400;500",
+      "Nunito Sans": "Nunito+Sans:wght@300;400;500",
+      "Lato": "Lato:wght@300;400;700"
+    }
+  }
+}

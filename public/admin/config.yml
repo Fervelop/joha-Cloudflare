@@ -76,7 +76,8 @@ collections:
     label: "🛍️ Productos"
     label_singular: producto
     description: >-
-      Cada pieza es una ficha. Usa «Filter by» para ver agotadas o las de la portada, y la vista de cuadrícula para ver las fotos.
+      Cada pieza es una ficha. Busca por nombre con «Buscar todas» (arriba a la izquierda), usa «Filtrar por» para ver agotadas
+      o las de la portada, «Agrupar por» para verlas por tipo, y el ícono de cuadrícula para ver las fotos en miniatura.
       Para que un cambio salga en la página: Publicar → Publicar ahora. Se ve en uno o dos minutos.
     folder: content/productos
     format: json
@@ -85,7 +86,7 @@ collections:
     delete: true
     slug: "{{nombre}}"
     identifier_field: nombre
-    summary: "{{nombre}}"
+    summary: "{{nombre}}  ·  {{tipo}}{{agotado | ternary('  ·  AGOTADO', '')}}{{destacado | ternary('  ·  en portada', '')}}"
     sortable_fields:
       - field: orden
         label: Orden en la página
@@ -450,6 +451,217 @@ collections:
                   - { name: titulo, label: Título, widget: string }
                   - { name: texto, label: Texto, widget: string }
 
+      # ---------------------------------------------------------- secciones
+      - name: secciones
+        label: "🧩 Secciones del inicio (orden y nuevas)"
+        file: public/data/secciones.json
+        editor:
+          preview: false
+        description: "Todas las secciones que van debajo de la portada, en el orden en que salen. Arrastra para cambiar el orden, apaga «¿Mostrar?» para ocultar una sin borrarla y usa «Agregar» para crear una nueva (texto con imagen, anuncio o vitrina de piezas)."
+        fields:
+          - name: lista
+            label: "Secciones"
+            label_singular: "sección"
+            widget: list
+            collapsed: true
+            add_to_top: false
+            types:
+              - name: fija
+                label: "Sección de la página (ya existente)"
+                widget: object
+                summary: "{{fields.seccion}}  —  {{fields.visible | ternary('se muestra', 'OCULTA')}}"
+                fields:
+                  - name: seccion
+                    label: "Sección"
+                    widget: select
+                    options:
+                      - { label: "Piezas destacadas", value: "destacadas" }
+                      - { label: "Regalos que brillan", value: "regalos" }
+                      - { label: "Así se ven puestas (fotos de clientas)", value: "galeria" }
+                      - { label: "Calidad que perdura", value: "calidad" }
+                      - { label: "Cuida tus piezas", value: "cuidado" }
+                      - { label: "Nuestra esencia", value: "esencia" }
+                      - { label: "Cómo pedir", value: "pedir" }
+                    hint: "Los textos de cada una se editan en «Textos de las secciones», «Así se ven puestas» y «Temporada»."
+                  - { name: visible, label: "¿Mostrar?", widget: boolean, default: true }
+              - name: texto_imagen
+                label: "Nueva: texto con imagen"
+                widget: object
+                summary: "{{fields.titulo}}  —  {{fields.visible | ternary('se muestra', 'OCULTA')}}"
+                fields:
+                  - { name: visible, label: "¿Mostrar?", widget: boolean, default: true }
+                  - { name: frase, label: "Frase manuscrita (opcional)", widget: string, required: false }
+                  - { name: titulo, label: "Título", widget: string }
+                  - { name: texto, label: "Texto", widget: text, required: false, hint: "Para resaltar una palabra, escríbela entre **asteriscos**. Deja una línea en blanco para separar párrafos." }
+                  - { name: imagen, label: "Imagen", widget: image, choose_url: false, required: false }
+                  - name: lado
+                    label: "¿Dónde va la imagen?"
+                    widget: select
+                    default: izquierda
+                    options:
+                      - { label: "A la izquierda", value: "izquierda" }
+                      - { label: "A la derecha", value: "derecha" }
+                  - { name: fondo, label: "¿Fondo suave de color?", widget: boolean, default: false, required: false }
+                  - { name: boton_texto, label: "Texto del botón (opcional)", widget: string, required: false }
+                  - name: boton_destino
+                    label: "¿A dónde lleva el botón?"
+                    widget: select
+                    default: catalogo
+                    required: false
+                    options:
+                      - { label: "Al catálogo completo", value: "catalogo" }
+                      - { label: "A WhatsApp", value: "whatsapp" }
+                      - { label: "A otra dirección (escríbela abajo)", value: "enlace" }
+                  - { name: enlace, label: "Dirección del botón (solo si elegiste «otra dirección»)", widget: string, required: false, hint: "Por ejemplo /catalogo/?tipo=aretes o https://instagram.com/…", pattern: ['^(/[^\s]*|https://[^\s]+)?$', 'Debe empezar por / o por https://'] }
+                  - { name: menu, label: "Nombre en el menú de arriba (opcional)", widget: string, required: false, hint: "Si lo escribes, aparece un enlace a esta sección en el menú. Máximo 18 letras.", pattern: ['^.{0,18}$', 'Máximo 18 letras'] }
+              - name: banner
+                label: "Nueva: anuncio (franja)"
+                widget: object
+                summary: "{{fields.texto}}  —  {{fields.visible | ternary('se muestra', 'OCULTA')}}"
+                fields:
+                  - { name: visible, label: "¿Mostrar?", widget: boolean, default: true }
+                  - { name: frase, label: "Frase manuscrita (opcional)", widget: string, required: false }
+                  - { name: texto, label: "Texto del anuncio", widget: string }
+                  - { name: boton_texto, label: "Texto del botón (opcional)", widget: string, required: false }
+                  - name: boton_destino
+                    label: "¿A dónde lleva el botón?"
+                    widget: select
+                    default: catalogo
+                    required: false
+                    options:
+                      - { label: "Al catálogo completo", value: "catalogo" }
+                      - { label: "A WhatsApp", value: "whatsapp" }
+                      - { label: "A otra dirección (escríbela abajo)", value: "enlace" }
+                  - { name: enlace, label: "Dirección del botón (solo si elegiste «otra dirección»)", widget: string, required: false, pattern: ['^(/[^\s]*|https://[^\s]+)?$', 'Debe empezar por / o por https://'] }
+                  - name: estilo
+                    label: "Color"
+                    widget: select
+                    default: marca
+                    options:
+                      - { label: "Color de marca (vino)", value: "marca" }
+                      - { label: "Dorado", value: "dorado" }
+                      - { label: "Rosa suave", value: "suave" }
+                  - { name: desde, label: "Mostrar desde (opcional)", widget: datetime, required: false, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true }
+                  - { name: hasta, label: "Mostrar hasta (opcional)", widget: datetime, required: false, date_format: "DD/MM/YYYY", time_format: false, format: "YYYY-MM-DD", picker_utc: true, hint: "Después de esta fecha el anuncio desaparece solo." }
+              - name: vitrina
+                label: "Nueva: vitrina de piezas"
+                widget: object
+                summary: "{{fields.titulo}}  —  {{fields.visible | ternary('se muestra', 'OCULTA')}}"
+                fields:
+                  - { name: visible, label: "¿Mostrar?", widget: boolean, default: true }
+                  - { name: frase, label: "Frase manuscrita (opcional)", widget: string, required: false }
+                  - { name: titulo, label: "Título", widget: string }
+                  - { name: texto, label: "Texto (opcional)", widget: string, required: false }
+                  - name: filtro
+                    label: "¿Qué piezas mostrar?"
+                    widget: select
+                    default: nuevos
+                    options:
+                      - { label: "Las más nuevas", value: "nuevos" }
+                      - { label: "Las marcadas «Mostrar en la portada»", value: "destacados" }
+                      - { label: "Las sugeridas como regalo", value: "regalo" }
+                      - { label: "Un tipo de producto (elígelo abajo)", value: "tipo" }
+                      - { label: "Un material (elígelo abajo)", value: "material" }
+                  - { name: tipo, label: "Tipo de producto (si elegiste «Un tipo»)", widget: relation, collection: tipos, value_field: "{{slug}}", search_fields: ["nombre"], display_fields: ["nombre"], required: false }
+                  - name: material
+                    label: "Material (si elegiste «Un material»)"
+                    widget: select
+                    required: false
+                    options:
+                      - { label: "Rodio", value: "rodio" }
+                      - { label: "Plata", value: "plata" }
+                      - { label: "Baño en oro", value: "oro" }
+                  - { name: cantidad, label: "¿Cuántas piezas?", widget: number, value_type: int, min: 2, max: 12, default: 4 }
+                  - { name: solo_disponibles, label: "¿Solo piezas disponibles?", widget: boolean, default: true, required: false }
+                  - { name: menu, label: "Nombre en el menú de arriba (opcional)", widget: string, required: false, pattern: ['^.{0,18}$', 'Máximo 18 letras'] }
+
+      # ---------------------------------------------------------- tema
+      - name: tema
+        label: "🎨 Colores y letras"
+        file: public/data/tema.json
+        description: "Paleta de colores y tipografías del catálogo Mujer (Hombre y Premium conservan los suyos). A la derecha ves cómo queda y si todo se puede leer."
+        fields:
+          - name: paleta
+            label: "Paleta de colores"
+            widget: select
+            default: joha
+            options:
+              - { label: "JOHA rosa y vino (original)", value: "joha" }
+              - { label: "Champaña y oro", value: "champana" }
+              - { label: "Perla y plata", value: "perla" }
+              - { label: "Esmeralda", value: "esmeralda" }
+              - { label: "Lavanda", value: "lavanda" }
+              - { label: "Vino intenso", value: "vino" }
+            hint: "Cada paleta trae modo claro y oscuro ya probados para que todo se lea bien."
+          - name: personalizar
+            label: "¿Ajustar colores a mano?"
+            widget: boolean
+            default: false
+            required: false
+            hint: "Actívalo para usar los colores de abajo encima de la paleta. Los que dejes vacíos se toman de la paleta. Si un color deja un texto difícil de leer, la página usa el de la paleta."
+          - name: claro
+            label: "Colores propios · modo claro"
+            widget: object
+            collapsed: true
+            required: false
+            fields:
+              - { name: fondo, label: "Fondo de la página", widget: color, allowInput: true, required: false }
+              - { name: tarjetas, label: "Fondo de tarjetas y ventanas", widget: color, allowInput: true, required: false }
+              - { name: texto, label: "Texto y botones principales", widget: color, allowInput: true, required: false, hint: "Debe ser oscuro si el fondo es claro." }
+              - { name: texto_suave, label: "Texto secundario", widget: color, allowInput: true, required: false }
+              - { name: rosa_suave, label: "Fondo de las fotos y bloques suaves", widget: color, allowInput: true, required: false }
+              - { name: rosa, label: "Color de marca (botones rosados)", widget: color, allowInput: true, required: false }
+              - { name: acento, label: "Frases manuscritas y detalles", widget: color, allowInput: true, required: false }
+              - { name: dorado, label: "Dorado: líneas, íconos y adornos", widget: color, allowInput: true, required: false }
+          - name: oscuro
+            label: "Colores propios · modo oscuro"
+            widget: object
+            collapsed: true
+            required: false
+            fields:
+              - { name: fondo, label: "Fondo de la página", widget: color, allowInput: true, required: false }
+              - { name: tarjetas, label: "Fondo de tarjetas y ventanas", widget: color, allowInput: true, required: false }
+              - { name: texto, label: "Texto", widget: color, allowInput: true, required: false, hint: "Debe ser claro si el fondo es oscuro." }
+              - { name: texto_suave, label: "Texto secundario", widget: color, allowInput: true, required: false }
+          - name: fuente_titulos
+            label: "Letra de los títulos"
+            widget: select
+            default: "Bodoni Moda"
+            options:
+              - { label: "Bodoni Moda (actual)", value: "Bodoni Moda" }
+              - { label: "Playfair Display", value: "Playfair Display" }
+              - { label: "Cormorant Garamond", value: "Cormorant Garamond" }
+              - { label: "Libre Bodoni", value: "Libre Bodoni" }
+              - { label: "DM Serif Display", value: "DM Serif Display" }
+              - { label: "Cinzel", value: "Cinzel" }
+              - { label: "Marcellus", value: "Marcellus" }
+              - { label: "Prata", value: "Prata" }
+          - name: fuente_manuscrita
+            label: "Letra manuscrita (frases decorativas)"
+            widget: select
+            default: "Pinyon Script"
+            options:
+              - { label: "Pinyon Script (actual)", value: "Pinyon Script" }
+              - { label: "Great Vibes", value: "Great Vibes" }
+              - { label: "Allura", value: "Allura" }
+              - { label: "Parisienne", value: "Parisienne" }
+              - { label: "Alex Brush", value: "Alex Brush" }
+              - { label: "Italianno", value: "Italianno" }
+              - { label: "Petit Formal Script", value: "Petit Formal Script" }
+          - name: fuente_texto
+            label: "Letra del texto"
+            widget: select
+            default: "Jost"
+            options:
+              - { label: "Jost (actual)", value: "Jost" }
+              - { label: "Montserrat", value: "Montserrat" }
+              - { label: "Poppins", value: "Poppins" }
+              - { label: "Raleway", value: "Raleway" }
+              - { label: "Josefin Sans", value: "Josefin Sans" }
+              - { label: "Mulish", value: "Mulish" }
+              - { label: "Nunito Sans", value: "Nunito Sans" }
+              - { label: "Lato", value: "Lato" }
+
       # ---------------------------------------------------------- ajustes
       - name: ajustes
         label: "Ajustes generales"
@@ -533,13 +745,3 @@ collections:
             default: 21
             required: false
             hint: "Se cuentan desde la «Fecha de llegada» de cada pieza. Pon 0 para no mostrar la etiqueta."
-          - name: secciones
-            label: "Secciones visibles"
-            widget: object
-            collapsed: false
-            hint: "Apaga una sección para ocultarla de la página y del menú sin borrar su contenido."
-            fields:
-              - { name: calidad, label: "Calidad que perdura", widget: boolean, default: true }
-              - { name: cuidado, label: "Cuida tus piezas", widget: boolean, default: true }
-              - { name: esencia, label: "Nuestra esencia", widget: boolean, default: true }
-              - { name: pedir, label: "Cómo pedir", widget: boolean, default: true }

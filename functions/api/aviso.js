@@ -32,6 +32,8 @@ export async function onRequestPost({ request, env }) {
     const hace1h = new Date(Date.now() - 3600000).toISOString();
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM avisos WHERE origen = ? AND creado > ?").bind(huella, hace1h).first();
     if (n && n.n >= MAX_POR_HORA) return json({ error: "Demasiadas solicitudes." }, 429);
+    const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM avisos WHERE creado > ?").bind(hace1h).first();
+    if (total && total.n >= 400) return json({ error: "Demasiadas solicitudes." }, 429);
     await env.DB.prepare("INSERT INTO avisos (slug, creado, origen) VALUES (?, ?, ?)").bind(id, ahora(), huella).run();
     return json({ ok: true }, 201);
   } catch (e) {

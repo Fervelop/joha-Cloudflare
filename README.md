@@ -227,7 +227,19 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Tipos de producto** editables (Aretes, Sets, Anillos…): cada tipo crea su botón de filtro en la página.
 - **Publicación directa**: Publicar → Publicar ahora (se quitaron los borradores para simplificar).
 - **Asistente de subida de fotos**: limpia los nombres (tildes, ñ, espacios) y reduce las fotos grandes antes de subirlas.
-- Apariencia JOHA y tipografía Atkinson Hyperlegible para facilitar la lectura.
+- Apariencia JOHA y tipografía Atkinson Hyperlegible para facilitar la lectura, **sin cursivas** en todo el panel y en Gestión.
+- **🎨 Colores y letras** (Página): 6 paletas probadas (JOHA original, Champaña y oro, Perla y plata, Esmeralda, Lavanda, Vino intenso)
+  para modo claro y oscuro, colores propios opcionales y letras de títulos, frases manuscritas y texto (listas cortas de fuentes elegantes).
+  La vista previa muestra cómo queda y si todo se puede leer; si un color propio deja un texto ilegible, la página usa el de la paleta.
+  Solo afecta el catálogo Mujer (Hombre y Premium conservan sus colores). Se aplica al compilar (`scripts/tema.js`, `data/paletas.json`).
+- **🧩 Secciones del inicio** (Página): todas las secciones debajo de la portada en una lista que se ordena arrastrando; «¿Mostrar?» oculta
+  una sin borrarla. «Agregar sección» crea secciones nuevas: **texto con imagen**, **anuncio (franja)** con fechas de inicio y fin,
+  y **vitrina de piezas** (nuevas, destacadas, regalo, un tipo o un material). Cada sección nueva puede tener su enlace en el menú.
+  Reemplaza a «Secciones visibles» de Ajustes generales.
+- Productos con resumen claro en la lista (tipo, AGOTADO, en portada) y cuadrícula de fotos compacta.
+- Panel usable en el celular: menú y listas apiladas, editor a todo el ancho (sin vista previa) y barra de publicar visible.
+- **Gestión**: paginación (10, 20 o 50 por página, se recuerda) en pedidos, inventario, por comprar y movimientos; búsqueda en
+  inventario; en el celular las tablas se ven como tarjetas con el nombre de cada dato.
 
 ### Seguridad y rendimiento
 - Cabeceras de seguridad en `public/_headers` (HSTS, anti-incrustación, `nosniff`, política de permisos) y políticas de contenido (CSP) para la página y el panel.
@@ -237,6 +249,10 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - La página solo muestra fotos alojadas en `images/` y trata como texto todo lo que se escribe en el panel.
 - Las fotos se reducen (máx. 1600 px) y convierten a WebP al subirlas desde el panel.
 - Cada cambio queda registrado en GitHub y se puede revertir.
+- Formulario de pedidos protegido sin captcha: campo trampa invisible para bots, rechazo de envíos hechos a los pocos segundos de abrir
+  la página, límite por visitante (8 por hora y 20 por día) y límite total de la tienda (120 por hora). «Avísame cuando vuelva» también
+  tiene límite total. El código de pedido se valida (`JH-XXXXX`).
+- Los botones de las secciones nuevas solo aceptan direcciones del propio sitio (`/…`) o `https://`.
 
 ---
 

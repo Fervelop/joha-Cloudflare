@@ -16,7 +16,28 @@
   const fecha = iso => { try { return new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)); } catch (e) { return iso || ""; } };
   const DIAS30 = 30 * 86400000;
 
-  const E = { vista: "resumen", filtro: "nueva", buscar: "", productos: new Map(), tipos: {}, datos: null, inv: new Map(), tot: new Map() };
+  const E = { vista: "resumen", filtro: "nueva", buscar: "", buscarInv: "", productos: new Map(), tipos: {}, datos: null, inv: new Map(), tot: new Map(), pag: {}, porPag: 20 };
+  try { const n = +localStorage.getItem("joha-gestion-porpag"); if ([10, 20, 50].includes(n)) E.porPag = n; } catch (e) {}
+
+  /* ---------- paginación (pedidos, inventario, por comprar y movimientos) ---------- */
+  function paginar(clave, lista) {
+    const total = lista.length, paginas = Math.max(1, Math.ceil(total / E.porPag));
+    const actual = Math.min(Math.max(1, E.pag[clave] || 1), paginas);
+    E.pag[clave] = actual;
+    const desde = (actual - 1) * E.porPag;
+    const items = lista.slice(desde, desde + E.porPag);
+    if (total <= 10) return { items, nav: "" };
+    // números visibles: primera, última y las cercanas a la actual
+    const nums = [];
+    for (let n = 1; n <= paginas; n++) if (n === 1 || n === paginas || Math.abs(n - actual) <= 1) nums.push(n);
+    const botones = nums.map((n, i) => (i && n - nums[i - 1] > 1 ? '<span class="pg-sep" aria-hidden="true">…</span>' : "") +
+      `<button type="button" class="pg-n" data-pag="${clave}:${n}"${n === actual ? ' aria-current="page"' : ""} aria-label="Página ${n}">${n}</button>`).join("");
+    const nav = `<nav class="pg" aria-label="Páginas">
+      <span class="pg-info">${desde + 1}–${desde + items.length} de ${total}</span>
+      <div class="pg-btns"><button type="button" class="pg-n" data-pag="${clave}:${actual - 1}" ${actual === 1 ? "disabled" : ""} aria-label="Página anterior">‹</button>${botones}<button type="button" class="pg-n" data-pag="${clave}:${actual + 1}" ${actual === paginas ? "disabled" : ""} aria-label="Página siguiente">›</button></div>
+      <label class="pg-por">Mostrar <select data-porpag>${[10, 20, 50].map(n => `<option value="${n}"${n === E.porPag ? " selected" : ""}>${n}</option>`).join("")}</select> por página</label></nav>`;
+    return { items, nav };
+  }
 
   /* ---------- sesión ---------- */
   function token() {
@@ -105,6 +126,14 @@
   }
 
   /* ---------- vistas ---------- */
+  /* en celular las tablas se ven como tarjetas: cada dato lleva el nombre de su columna */
+  function etiquetasTablas() {
+    document.querySelectorAll("#vista .tabla-caja table").forEach(t => {
+      const th = [...t.querySelectorAll("thead th")].map(x => x.textContent.trim());
+      t.classList.toggle("con-cab", th.length > 0);
+      if (th.length) t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (th[i]) td.dataset.et = th[i]; }));
+    });
+  }
   function pintar() {
     const nuevas = E.datos.pedidos.filter(p => p.estado === "nueva").length;
     const sug = sugerencias();
@@ -112,6 +141,7 @@
     $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
     document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga }[E.vista] || vResumen)(sug);
+    etiquetasTablas();
   }
 
   function vResumen(sug) {
@@ -150,15 +180,16 @@
     const q = E.buscar.toLowerCase();
     const lista = E.datos.pedidos.filter(p => (E.filtro === "todas" || p.estado === E.filtro) &&
       (!q || [p.nombre, p.ciudad, p.celular, p.ref].concat(p.items.map(i => i.nombre)).join(" ").toLowerCase().includes(q)));
+    const pg = paginar("pedidos", lista);
     const cuenta = e => E.datos.pedidos.filter(p => p.estado === e).length;
     const chips = [["nueva", `Nuevas (${cuenta("nueva")})`], ["vendida", `Vendidas (${cuenta("vendida")})`], ["cancelada", `Canceladas (${cuenta("cancelada")})`], ["todas", "Todas"]];
     $("vista").innerHTML = `
       <div class="cab"><div><h1>Pedidos</h1><p>Cada cotización enviada desde la página queda aquí. Márcala como vendida cuando se concrete: ahí se descuenta del inventario.</p></div></div>
       <div class="barra">${chips.map(([v, t]) => `<button type="button" class="chip" data-filtro="${v}" aria-pressed="${E.filtro === v}">${t}</button>`).join("")}
         <input class="buscar" id="buscar" type="search" placeholder="Buscar por nombre, ciudad, pieza o código" value="${esc(E.buscar)}" aria-label="Buscar pedidos"></div>
-      <div class="pedidos">${lista.length ? lista.map(tarjetaPedido).join("") : '<p class="vacio">No hay pedidos en esta lista.</p>'}</div>`;
+      <div class="pedidos">${lista.length ? pg.items.map(tarjetaPedido).join("") : '<p class="vacio">No hay pedidos en esta lista.</p>'}</div>${pg.nav}`;
     const b = $("buscar");
-    b.addEventListener("input", () => { E.buscar = b.value; clearTimeout(vPedidos.t); vPedidos.t = setTimeout(() => { vPedidos(); const n = $("buscar"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
+    b.addEventListener("input", () => { E.buscar = b.value; E.pag.pedidos = 1; clearTimeout(vPedidos.t); vPedidos.t = setTimeout(() => { vPedidos(); const n = $("buscar"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
   }
   /* cotización para la clienta, con el formato JOHA (formas de pago y entrega salen de Ajustes generales) */
   function emojiPieza(nombre) {
@@ -263,33 +294,41 @@
 
   function vInventario() {
     const prods = [...E.productos.values()];
-    const con = prods.filter(p => E.inv.has(p.id)), sin = prods.filter(p => !E.inv.has(p.id));
+    const q = E.buscarInv.trim().toLowerCase();
+    const coincide = p => !q || [p.nombre, E.tipos[p.tipo] || ""].join(" ").toLowerCase().includes(q);
+    const con = prods.filter(p => E.inv.has(p.id) && coincide(p)), sin = prods.filter(p => !E.inv.has(p.id) && coincide(p));
+    const pc = paginar("inv", con), ps = paginar("sin", sin);
     $("vista").innerHTML = `
       <div class="cab"><div><h1>Inventario</h1><p>Registra cada compra para sumar existencias. Las ventas se descuentan al marcar un pedido como vendido. Al llegar a 0, la página muestra la pieza como «Agotado».</p></div></div>
+      <div class="barra"><input class="buscar" id="buscar-inv" type="search" placeholder="Buscar pieza por nombre o tipo" value="${esc(E.buscarInv)}" aria-label="Buscar en el inventario"></div>
       ${con.length ? `<div class="tabla-caja"><table><thead><tr><th>Pieza</th><th class="num">En stock</th><th class="num">Mínimo</th><th class="num">Compradas</th><th class="num">Vendidas</th><th class="num">Costo</th><th class="num">Precio</th><th></th></tr></thead>
-        <tbody>${con.map(p => filaInv(p, E.inv.get(p.id))).join("")}</tbody></table></div>` : '<p class="vacio">Aún no hay piezas en el inventario. Agrégalas desde la lista de abajo.</p>'}
+        <tbody>${pc.items.map(p => filaInv(p, E.inv.get(p.id))).join("")}</tbody></table></div>${pc.nav}` : `<p class="vacio">${q ? "Ninguna pieza del inventario coincide con la búsqueda." : "Aún no hay piezas en el inventario. Agrégalas desde la lista de abajo."}</p>`}
       ${sin.length ? `<div class="seccion"><h2>Piezas sin controlar</h2><p>Estas piezas están en el catálogo pero no llevan inventario: nunca se marcan agotadas solas.</p>
-        <div class="tabla-caja"><table><tbody>${sin.map(p => `<tr><td>${celdaPieza(p)}</td><td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="agregar" data-slug="${esc(p.id)}">Agregar al inventario</button></div></td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
+        <div class="tabla-caja"><table><tbody>${ps.items.map(p => `<tr><td>${celdaPieza(p)}</td><td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="agregar" data-slug="${esc(p.id)}">Agregar al inventario</button></div></td></tr>`).join("")}</tbody></table></div>${ps.nav}</div>` : ""}`;
+    const b = $("buscar-inv");
+    b.addEventListener("input", () => { E.buscarInv = b.value; E.pag.inv = E.pag.sin = 1; clearTimeout(vInventario.t); vInventario.t = setTimeout(() => { vInventario(); etiquetasTablas(); const n = $("buscar-inv"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
   }
 
   function vSugerencias(sug) {
     const totalInv = sug.reduce((s, x) => s + x.cant * x.costo, 0);
+    const pg = paginar("sug", sug);
     $("vista").innerHTML = `
       <div class="cab"><div><h1>Por comprar</h1><p>Piezas que conviene reponer: están bajo su mínimo, se acabarían en menos de 14 días al ritmo de ventas, hay más pedidas que en stock o alguien pidió «Avísame cuando vuelva».</p></div>
         ${totalInv ? `<div class="kpi"><div class="et">Inversión sugerida</div><div class="val">${pesos(totalInv)}</div></div>` : ""}</div>
       ${sug.length ? `<div class="tabla-caja"><table><thead><tr><th>Pieza</th><th>Por qué</th><th class="num">En stock</th><th class="num">Comprar</th><th></th></tr></thead><tbody>
-        ${sug.map(s => { const p = E.productos.get(s.slug) || { id: s.slug, nombre: s.slug }; return `<tr><td>${celdaPieza(p)}</td><td class="razon">${s.razones.join("<br>")}</td><td class="num">${s.stock}</td><td class="num"><b>${s.cant}</b></td>
+        ${pg.items.map(s => { const p = E.productos.get(s.slug) || { id: s.slug, nombre: s.slug }; return `<tr><td>${celdaPieza(p)}</td><td class="razon">${s.razones.join("<br>")}</td><td class="num">${s.stock}</td><td class="num"><b>${s.cant}</b></td>
           <td><div class="acc-fila">${s.sinInv ? `<button type="button" class="btn-min pri" data-dlg="agregar" data-slug="${esc(s.slug)}">Agregar al inventario</button>` : `<button type="button" class="btn-min pri" data-dlg="compra" data-slug="${esc(s.slug)}" data-cant="${s.cant}">Registrar compra</button>`}</div></td></tr>`; }).join("")}
-        </tbody></table></div>` : '<p class="vacio">No hay nada por reponer. Las sugerencias aparecen cuando una pieza del inventario baja de su mínimo o se vende rápido.</p>'}`;
+        </tbody></table></div>${pg.nav}` : '<p class="vacio">No hay nada por reponer. Las sugerencias aparecen cuando una pieza del inventario baja de su mínimo o se vende rápido.</p>'}`;
   }
 
   function vMovimientos() {
     const T = { compra: "Compra", venta: "Venta", ajuste: "Conteo", devolucion: "Venta deshecha" };
+    const pg = paginar("mov", E.datos.movimientos);
     $("vista").innerHTML = `
-      <div class="cab"><div><h1>Movimientos</h1><p>Historial de entradas y salidas del inventario (los 150 más recientes).</p></div></div>
+      <div class="cab"><div><h1>Movimientos</h1><p>Historial de entradas y salidas del inventario (los 600 más recientes).</p></div></div>
       ${E.datos.movimientos.length ? `<div class="tabla-caja"><table><thead><tr><th>Fecha</th><th>Pieza</th><th>Movimiento</th><th class="num">Cantidad</th><th class="num">Valor unitario</th><th>Nota</th><th>Quién</th></tr></thead><tbody>
-        ${E.datos.movimientos.map(m => { const s = m.tipo === "venta" ? -m.cant : m.cant; return `<tr><td>${fecha(m.fecha)}</td><td>${esc(nombreDe(m.slug))}</td><td>${T[m.tipo] || esc(m.tipo)}</td><td class="num">${s > 0 ? "+" : ""}${s}</td><td class="num">${m.valor ? pesos(m.valor) : "—"}</td><td>${esc(m.nota)}</td><td>${esc(m.autor)}</td></tr>`; }).join("")}
-        </tbody></table></div>` : '<p class="vacio">Todavía no hay movimientos.</p>'}`;
+        ${pg.items.map(m => { const s = m.tipo === "venta" ? -m.cant : m.cant; return `<tr><td>${fecha(m.fecha)}</td><td>${esc(nombreDe(m.slug))}</td><td>${T[m.tipo] || esc(m.tipo)}</td><td class="num">${s > 0 ? "+" : ""}${s}</td><td class="num">${m.valor ? pesos(m.valor) : "—"}</td><td>${esc(m.nota)}</td><td>${esc(m.autor)}</td></tr>`; }).join("")}
+        </tbody></table></div>${pg.nav}` : '<p class="vacio">Todavía no hay movimientos.</p>'}`;
   }
 
   function vCarga() {
@@ -381,8 +420,16 @@
   /* ---------- eventos ---------- */
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b || !E.datos) return; E.vista = b.dataset.v; pintar(); window.scrollTo(0, 0); });
   $("recargar").addEventListener("click", () => cargar().then(() => E.datos && toast("Actualizado")));
+  $("vista").addEventListener("change", e => {
+    const sel = e.target.closest("[data-porpag]"); if (!sel) return;
+    E.porPag = +sel.value || 20; E.pag = {};
+    try { localStorage.setItem("joha-gestion-porpag", String(E.porPag)); } catch (x) {}
+    pintar();
+  });
   $("vista").addEventListener("click", async e => {
-    const f = e.target.closest("[data-filtro]"); if (f) { E.filtro = f.dataset.filtro; return vPedidos(); }
+    const pb = e.target.closest("[data-pag]");
+    if (pb) { const [k, n] = pb.dataset.pag.split(":"); E.pag[k] = +n; pintar(); const c = document.querySelector(".cab"); if (c) c.scrollIntoView({ block: "start" }); return; }
+    const f = e.target.closest("[data-filtro]"); if (f) { E.filtro = f.dataset.filtro; E.pag.pedidos = 1; return vPedidos(); }
     const d = e.target.closest("[data-dlg]"); if (d) return abrir(d.dataset.dlg, d.dataset.slug, d.dataset.cant);
     const p = e.target.closest("[data-ped]"), b = e.target.closest("[data-borrar]");
     if (!p && !b) return;

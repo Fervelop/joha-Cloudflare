@@ -547,6 +547,7 @@ const Carrito = (() => {
     return false;
   }
   /* El pedido queda registrado en el panel (Gestión → Pedidos). Si falla, WhatsApp sigue funcionando. */
+  const T0 = Date.now();   // segundos desde que abrió la página (los bots envían al instante)
   function registrarPedido() {
     try {
       fetch("/api/pedidos", {
@@ -554,7 +555,7 @@ const Carrito = (() => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ref, nombre: campo("cli-nombre"), celular: campo("cli-celular"), ciudad: campo("cli-ciudad"),
-          nota: campo("cart-nota"), acepta: true,
+          nota: campo("cart-nota"), acepta: true, web: campo("cli-web"), seg: Math.round((Date.now() - T0) / 1000),
           regalo: $("cli-regalo").checked, regalo_msg: $("cli-regalo").checked ? campo("regalo-msg") : "",
           items: items.map(i => ({ id: (porNombre.get(i.nombre) || {}).id, cant: i.cant }))
         })
@@ -1072,7 +1073,7 @@ function pintarRuleta(productos, conf, linea) {
 }
 
 /* ---------- ajustes generales ---------- */
-function aplicarAjustes(a) {
+function aplicarAjustes(a, secciones) {
   if (/^57\d{10}$/.test(a.whatsapp || "")) WHATSAPP = a.whatsapp;
   document.querySelectorAll(".wa").forEach(el => el.href = waLink(el.dataset.msg));
   const ig = $("ig"), user = String(a.instagram || "").replace(/^@/, "");
@@ -1080,7 +1081,8 @@ function aplicarAjustes(a) {
 
   if (!temaElegido && a.tema_inicial === "claro") { document.documentElement.dataset.theme = "light"; temaSync(); }
 
-  const sec = a.secciones || {};
+  // compatibilidad: antes las secciones se apagaban en Ajustes generales
+  const sec = secciones && Array.isArray(secciones.lista) && secciones.lista.length ? {} : (a.secciones || {});
   ["calidad", "cuidado", "esencia", "pedir"].forEach(k => {
     if (sec[k] === false) document.querySelectorAll(`[data-sec="${k}"]`).forEach(el => el.hidden = true);
   });
@@ -1510,10 +1512,103 @@ function aplicarTextos(t) {
   if (u) { $("cal-img").src = u; $("cal-fill").src = u; }
 }
 
+/* ---------- secciones del inicio: orden, visibilidad y secciones nuevas (Página → Secciones) ---------- */
+const FIJAS = { destacadas: "destacadas", regalos: "regalos", galeria: "galeria", calidad: "calidad", cuidado: "cuidado", esencia: "esencia", pedir: "pedido" };
+function enlaceBoton(s) {
+  if (s.boton_destino === "whatsapp") return { href: waLink(MSG), externo: true };
+  if (s.boton_destino === "enlace") {
+    const u = String(s.enlace || "").trim();
+    if (/^\/(?!\/)[^\s"'<>]*$/.test(u)) return { href: u, externo: false };
+    if (/^https:\/\/[^\s"'<>]+$/.test(u)) return { href: u, externo: true };
+    return null;
+  }
+  return { href: "/catalogo/", externo: false };
+}
+function botonSeccion(s, clase) {
+  const t = String(s.boton_texto || "").trim(), e = t && enlaceBoton(s);
+  if (!e) return "";
+  return `<a class="${clase}" href="${esc(e.href)}"${e.externo ? ' target="_blank" rel="noopener"' : ""}>${esc(t)}</a>`;
+}
+const parrafos = t => String(t || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${negritas(x).replace(/\n/g, "<br>")}</p>`).join("");
+function fechaVigente(s) {
+  const hoy = new Date();
+  const d = s.desde ? new Date(s.desde + "T00:00:00") : null, h = s.hasta ? new Date(s.hasta + "T23:59:59") : null;
+  return !(d && !isNaN(d) && hoy < d) && !(h && !isNaN(h) && hoy > h);
+}
+function piezasVitrina(s, productos) {
+  const para = Catalogo.para || "mujer";
+  let l = productos.filter(p => para === "premium" ? p.premium : para === "hombre" ? paraDe(p) !== "mujer" : paraDe(p) !== "hombre");
+  if (s.solo_disponibles !== false) l = l.filter(p => !p.agotado);
+  if (s.filtro === "destacados") l = l.filter(p => p.destacado);
+  else if (s.filtro === "regalo") l = l.filter(p => p.regalo);
+  else if (s.filtro === "tipo") l = l.filter(p => p.tipo === s.tipo);
+  else if (s.filtro === "material") l = l.filter(p => (p.material || "rodio") === s.material);
+  else l = l.slice().sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+  return l.slice(0, Math.min(12, Math.max(2, Number(s.cantidad) || 4)));
+}
+function seccionNueva(s, n, productos) {
+  const el = document.createElement("section");
+  el.id = "sx-" + n; el.className = "sx";
+  const frase = s.frase ? `<p class="script">${esc(s.frase)}</p>` : "";
+  if (s.type === "texto_imagen") {
+    if (!String(s.titulo || "").trim()) return null;
+    const img = imgUrl(s.imagen, 900);
+    el.classList.add("sx-ti"); if (s.lado === "derecha") el.classList.add("sx-der"); if (s.fondo) el.classList.add("sx-fondo"); if (!img) el.classList.add("sx-sin-img");
+    el.innerHTML = `<div class="wrap">${img ? `<figure class="sx-foto"><img src="${esc(img)}" alt="" loading="lazy" decoding="async"></figure>` : ""}
+      <div class="sx-txt">${frase}<h2>${esc(s.titulo)}</h2>${parrafos(s.texto)}${botonSeccion(s, "btn btn-fill")}</div></div>`;
+  } else if (s.type === "banner") {
+    if (!String(s.texto || "").trim() || !fechaVigente(s)) return null;
+    el.classList.add("sx-banner", "sx-" + (["dorado", "suave"].includes(s.estilo) ? s.estilo : "marca"));
+    el.innerHTML = `<div class="wrap">${frase}<p class="sx-banner-t">${negritas(s.texto)}</p>${botonSeccion(s, "sx-banner-btn")}</div>`;
+  } else if (s.type === "vitrina") {
+    const lista = piezasVitrina(s, productos);
+    if (!lista.length || !String(s.titulo || "").trim()) return null;
+    el.classList.add("sx-vitrina");
+    const ver = s.filtro === "tipo" && s.tipo ? `/catalogo/?tipo=${encodeURIComponent(s.tipo)}` : s.filtro === "material" && s.material ? `/catalogo/?material=${encodeURIComponent(s.material)}` : "/catalogo/";
+    el.innerHTML = `<div class="wrap"><div class="regalos-head">${frase}<h2>${esc(s.titulo)}</h2>${s.texto ? `<p>${esc(s.texto)}</p>` : ""}</div>
+      <ul class="grid sx-grid"></ul><p class="regalos-pie"><a class="btn btn-line" href="${esc(ver)}">Ver todas</a></p></div>`;
+    const ul = el.querySelector("ul");
+    ul.style.setProperty("--cols", lista.length >= 4 ? 4 : lista.length);
+    lista.forEach(p => ul.appendChild(itemCatalogo(p)));
+  } else return null;
+  return el;
+}
+function aplicarSecciones(sec, productos) {
+  if (EN_CATALOGO || !sec || !Array.isArray(sec.lista) || !sec.lista.length) return false;
+  const main = $("inicio"), cat = $("catalogo"), menu = document.querySelector(".nav nav ul");
+  const usados = new Set();
+  let ancla = $("hero"), n = 0;
+  const poner = el => { ancla.after(el); ancla = el; };
+  sec.lista.forEach(s => {
+    if (!s || typeof s !== "object") return;
+    if (s.type === "fija" || (!s.type && s.seccion)) {
+      const id = FIJAS[s.seccion]; const el = id && $(id);
+      if (!el || usados.has(id)) return;
+      usados.add(id);
+      if (s.visible === false) { el.classList.add("sec-off"); document.querySelectorAll(`.nav [data-sec="${s.seccion}"]`).forEach(x => x.hidden = true); }
+      poner(el);
+      // el menú sigue el mismo orden
+      const li = menu && menu.querySelector(`[data-sec="${s.seccion}"]`); if (li) menu.appendChild(li);
+      return;
+    }
+    if (s.visible === false) return;
+    const el = seccionNueva(s, ++n, productos);
+    if (!el) return;
+    poner(el);
+    const nombre = String(s.menu || "").trim().slice(0, 18);
+    if (nombre && menu) { const li = document.createElement("li"); li.innerHTML = `<a href="/#${el.id}">${esc(nombre)}</a>`; menu.appendChild(li); }
+  });
+  // el catálogo (oculto en el inicio) y lo que no esté en la lista quedan al final, en su orden de siempre
+  Object.values(FIJAS).forEach(id => { const el = $(id); if (el && !usados.has(id)) main.appendChild(el); });
+  if (menu) Object.keys(FIJAS).forEach(k => { if (!usados.has(FIJAS[k])) { const li = menu.querySelector(`[data-sec="${k}"]`); if (li) menu.appendChild(li); } });
+  if (cat) main.appendChild(cat);
+  return true;
+}
+
 /* ---------- arranque ---------- */
 (async () => {
   document.querySelectorAll(".wa").forEach(el => el.href = waLink(el.dataset.msg));
-  const [datos, ajustes, textos, portada, promo, tipos, stock, temporada, galeria] = await Promise.all([
+  const [datos, ajustes, textos, portada, promo, tipos, stock, temporada, galeria, secciones] = await Promise.all([
     cargar("/data/productos.json", { productos: [] }),
     cargar("/data/ajustes.json", {}),
     cargar("/data/textos.json", {}),
@@ -1522,7 +1617,8 @@ function aplicarTextos(t) {
     cargar("/data/tipos.json", null),
     sinExistencias(),
     cargar("/data/temporada.json", null),
-    cargar("/data/galeria.json", null)
+    cargar("/data/galeria.json", null),
+    cargar("/data/secciones.json", null)
   ]);
   if (tipos && Array.isArray(tipos.tipos) && tipos.tipos.length) {
     TIPOS = tipos.tipos.filter(t => t && t.slug && t.nombre);
@@ -1553,12 +1649,13 @@ function aplicarTextos(t) {
   }
   const dn = Number((ajustes || {}).dias_nuevo);
   if (Number.isFinite(dn) && dn >= 0) DIAS_NUEVO = Math.min(120, dn);
-  aplicarAjustes(ajustes || {});
+  aplicarAjustes(ajustes || {}, secciones);
   aplicarGaleria(galeria, $("ig") && $("ig").isConnected ? $("ig").href : "");
   aplicarPromo(promo, ajustes || {}, temporada);
   aplicarTemporada(temporada, productos);
   aplicarRegalos(productos);
   iniciarCatalogo(productos);
+  aplicarSecciones(secciones, productos);   // antes del carrito: así las vitrinas nuevas tienen su botón «Añadir»
   Carrito.iniciar(productos, (ajustes || {}).carrito_activo);
   pintarRuleta(productos, (portada || {}).ruleta, Catalogo.para);
   aplicarPortadaVitrina(portada, productos);

@@ -23,6 +23,13 @@ const reemplazar = f => {
   fs.writeFileSync(p, fs.readFileSync(p, "utf8").replace(/%%SITE_URL%%/g, SITE_URL));
 };
 reemplazar("index.html");
+// colores y letras elegidos en el panel (Página → Colores y letras)
+{
+  const p = path.join(DIST, "index.html");
+  const r = require("./tema.js").aplicar(fs.readFileSync(p, "utf8"), DIST);
+  fs.writeFileSync(p, r.html);
+  r.avisos.forEach(a => console.warn("Aviso de colores: " + a));
+}
 // /catalogo/: la misma página mostrando solo el catálogo completo (paginación, filtros y búsqueda en la dirección)
 {
   const inicio = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
