@@ -85,6 +85,12 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Desde Excel o CSV:** descargar la plantilla (botón «Descargar plantilla de Excel»), llenar una fila por
   pieza con el nombre del archivo de su foto en la columna «Foto», importar y luego arrastrar las fotos:
   se emparejan solas por nombre de archivo.
+- **Varias fotos de una pieza** (la principal y hasta 5 más), de tres formas:
+  - botón **«+ Fotos»** en la fila de la pieza;
+  - nombrando los archivos `aretes-flor.jpg`, `aretes-flor-2.jpg`, `aretes-flor (3).jpg`, `aretes_flor_4.png`… y
+    arrastrándolos juntos: el que no tiene número es la principal y los demás se unen como fotos extra;
+  - en el Excel, columna **«Fotos extra»** con los nombres de archivo separados por comas.
+  Se guardan como `<pieza>-foto-2.webp`, `-foto-3.webp`… en «Más fotos» de la ficha.
 - **Valores para todo el lote** (tipo, para quién, material, stock, costo, precio, mínimo, regalo) y
   tabla editable antes de publicar; se revisa que cada fila tenga nombre, tipo y foto.
 - Al publicar: fotos reducidas a WebP, fichas creadas y **una sola publicación** en GitHub

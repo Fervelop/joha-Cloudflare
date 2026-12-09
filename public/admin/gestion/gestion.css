@@ -220,3 +220,12 @@ tr.con-error td{background:#fff6f5}
   .pg{justify-content:center;text-align:center}
 }
 .ret{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:#efe6e8;color:var(--suave);font-size:.78rem;font-weight:700}
+
+/* carga rápida: fotos extra de cada pieza */
+.fotos-celda{min-width:150px}
+.extras{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.extra{position:relative;display:inline-block}
+.extra img{width:38px;height:38px;object-fit:cover;border-radius:8px;border:1px solid var(--borde);display:block}
+.extra button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--vino);color:#fff;font-size:.8rem;line-height:20px;padding:0;cursor:pointer}
+.mas-extra{display:inline-flex;align-items:center;height:38px;padding:0 10px;border:1px dashed var(--dorado);border-radius:8px;color:var(--vino);font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.mas-extra:hover{background:var(--sup)}
