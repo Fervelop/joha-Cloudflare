@@ -1618,6 +1618,15 @@ function aplicarPromo(pr, ajustesViejos, tp) {
     if (!isNaN(fin) && Date.now() > fin.getTime()) return;
   }
   const clave = "joha-promo-" + String((pr.titulo || "") + (pr.texto || "")).length + "-" + (pr.titulo || "").slice(0, 20);
+  // «Al entrar a la página»: sale al llegar desde fuera (Instagram, Google, un enlace, escribiendo la dirección);
+  // no sale al volver al inicio navegando dentro de la página, ni con «atrás» ni al recargar
+  if (!pr.frecuencia || pr.frecuencia === "visita") {
+    let tipo = "navigate";
+    try { const n = performance.getEntriesByType("navigation")[0]; if (n && n.type) tipo = n.type; } catch (e) {}
+    let interna = false;
+    try { interna = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+    if (tipo === "back_forward" || tipo === "reload" || interna) return;
+  }
   try {
     if (pr.frecuencia === "sesion" && sessionStorage.getItem(clave)) return;
     if (pr.frecuencia === "una_vez" && localStorage.getItem(clave)) return;

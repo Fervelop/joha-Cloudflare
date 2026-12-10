@@ -79,6 +79,14 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   medianoche, oro y plata. Las piezas Premium también salen en Mujer u Hombre con insignia
   «Premium · Baño en oro» o «Premium · Plata». Enlace directo: `?para=premium`.
 
+### Productos (Gestión → Productos)
+- Todas las piezas, **activas e inactivas**, con foto, tipo, para quién, material, fotos, stock y precio.
+- Filtros **Todos / Activos / Inactivos** (con cuántas hay), por tipo y búsqueda por nombre; 20 por página.
+- **Interruptor Activo / Inactivo** en cada pieza y botones «Activar todos» / «Desactivar todos» para lo filtrado.
+- **«Editar»**: edición rápida de nombre, tipo, para quién, material, activo, portada, regalo y agotado
+  (las fotos se cambian en el panel de contenido; precio y stock en Inventario).
+- Los cambios quedan marcados «Sin guardar» y **«Guardar cambios»** los publica todos en una sola publicación.
+
 ### Carga rápida de productos (Gestión → Carga rápida)
 - **Varias fotos a la vez:** arrastrar o elegir las fotos; cada foto crea una fila con el nombre sacado
   del archivo (las de WhatsApp quedan sin nombre para escribirlo).
@@ -248,7 +256,9 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Calidad que perdura**: baño de rodio, no se oxida, no se mancha, acabado en espejo.
 - **Cuida tus piezas**: guía de seis consejos.
 - **Nuestra esencia** y **Cómo pedir** (tres pasos).
-- **Ventana de bienvenida** configurable (por ahora: precios de lanzamiento).
+- **Ventana de bienvenida** configurable (por ahora: precios de lanzamiento). Con «Al entrar a la página» sale
+  cuando la clienta llega desde fuera (Instagram, Google, un enlace o escribiendo la dirección); no vuelve a salir
+  al regresar al inicio desde el catálogo, con «atrás» ni al recargar. Si sale del sitio y vuelve a entrar, sale de nuevo.
 - **Modo oscuro por defecto**, con botón para cambiar a claro (se recuerda la elección).
 - Diseño adaptable a celular, tablet y computador; respeta la preferencia de «reducir movimiento».
 

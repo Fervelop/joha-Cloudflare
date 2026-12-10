@@ -321,7 +321,7 @@ collections:
             widget: select
             default: visita
             options:
-              - { label: "Cada vez que abren la página", value: "visita" }
+              - { label: "Al entrar a la página (no al volver al inicio desde el catálogo; sí si salen y vuelven a entrar)", value: "visita" }
               - { label: "Una vez por visita (no se repite al navegar)", value: "sesion" }
               - { label: "Solo la primera vez (hasta que cambies el título o el texto)", value: "una_vez" }
           - name: segundos_espera

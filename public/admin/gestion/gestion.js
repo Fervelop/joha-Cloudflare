@@ -144,7 +144,7 @@
     $("n-pedidos").textContent = nuevas; $("n-pedidos").hidden = !nuevas;
     $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
     document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga }[E.vista] || vResumen)(sug);
+    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, productos: vProductos }[E.vista] || vResumen)(sug);
     etiquetasTablas();
   }
 
@@ -339,7 +339,13 @@
     if (!window.JohaCarga) return acceso("No disponible", "No se pudo cargar la herramienta de carga rápida.", true);
     window.JohaCarga.vista({ E, vista: $("vista"), api, toast, cargar, token, irA: v => { E.vista = v; pintar(); window.scrollTo(0, 0); } });
   }
-  window.addEventListener("beforeunload", e => { if (window.JohaCarga && window.JohaCarga.pendientes()) { e.preventDefault(); e.returnValue = ""; } });
+  function vProductos() {
+    if (!window.JohaProductos) return acceso("No disponible", "No se pudo cargar la lista de productos.", true);
+    window.JohaProductos.vista({ E, vista: $("vista"), toast, cargar, token, paginar, pesos });
+  }
+  window.addEventListener("beforeunload", e => {
+    if ((window.JohaCarga && window.JohaCarga.pendientes()) || (window.JohaProductos && window.JohaProductos.pendientes())) { e.preventDefault(); e.returnValue = ""; }
+  });
 
   /* ---------- diálogos ---------- */
   const campo = (id, label, tipo, valor, ayuda, extra) => `<div class="campo"><label for="${id}">${label}</label><input id="${id}" type="${tipo}" value="${esc(valor == null ? "" : valor)}" ${extra || ""}>${ayuda ? `<div class="ayuda">${ayuda}</div>` : ""}</div>`;
@@ -422,7 +428,9 @@
   $("dlg-cancelar").addEventListener("click", () => $("dlg").close());
 
   /* ---------- eventos ---------- */
-  $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b || !E.datos) return; E.vista = b.dataset.v; pintar(); window.scrollTo(0, 0); });
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b || !E.datos) return;
+    if (E.vista === "productos" && b.dataset.v !== "productos" && window.JohaProductos && window.JohaProductos.pendientes() && !confirm("Tienes cambios sin guardar en Productos. Se conservan mientras no cierres la página. ¿Cambiar de pestaña?")) return;
+    E.vista = b.dataset.v; pintar(); window.scrollTo(0, 0); });
   $("recargar").addEventListener("click", () => cargar().then(() => E.datos && toast("Actualizado")));
   $("vista").addEventListener("change", e => {
     const sel = e.target.closest("[data-porpag]"); if (!sel) return;
