@@ -80,6 +80,8 @@
     });
   }
 
+  // agotada por inventario: stock en 0 (lo decide Gestión, no la casilla de la ficha)
+  const sinStock = slug => { const i = C.E.inv.get(slug); return !!i && Number(i.stock) <= 0; };
   const precioDe = slug => { const i = C.E.inv.get(slug); return i && i.precio > 0 ? i.precio : 0; };
 
   /* ---------- vista ---------- */
@@ -104,7 +106,7 @@
           return `<li class="prod${act ? "" : " off"}${cam ? " cambiado" : ""}" data-slug="${esc(x.slug)}">
             ${f.image ? `<img src="${esc(f.image)}" alt="" loading="lazy">` : `<span class="prod-sin"></span>`}
             <div class="prod-info"><b>${esc(f.nombre || x.slug)}</b>
-              <small>${esc(C.E.tipos[f.tipo] || f.tipo || "Sin tipo")} · ${esc((PARA.find(p => p[0] === f.para) || ["", "Mujer"])[1])} · ${esc((MAT.find(m => m[0] === (f.material || "rodio")) || ["", "Rodio"])[1])}${fotos > 1 ? ` · ${fotos} fotos` : ""}${inv ? ` · stock ${inv.stock}` : ""}${f.destacado ? " · en portada" : ""}${f.agotado ? " · agotado" : ""}${f.descontinuada ? " · no se vuelve a traer" : ""}</small>
+              <small>${esc(C.E.tipos[f.tipo] || f.tipo || "Sin tipo")} · ${esc((PARA.find(p => p[0] === f.para) || ["", "Mujer"])[1])} · ${esc((MAT.find(m => m[0] === (f.material || "rodio")) || ["", "Rodio"])[1])}${fotos > 1 ? ` · ${fotos} fotos` : ""}${inv ? ` · stock ${inv.stock}` : ""}${f.destacado ? " · en portada" : ""}${sinStock(x.slug) ? " · agotado (stock 0)" : f.agotado ? " · agotado" : ""}${f.descontinuada ? " · no se vuelve a traer" : ""}</small>
               ${cam ? `<span class="prod-pend">Sin guardar</span>` : ""}</div>
             <div class="prod-acc"><button type="button" class="prod-precio${inv && inv.precio ? "" : " sin"}" data-precio="${esc(x.slug)}" title="Cambiar precio">${inv && inv.precio ? C.pesos(inv.precio) : "Poner precio"}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>${sw(act, x.slug)}
               <button type="button" class="btn-min" data-editar="${esc(x.slug)}">Editar</button></div>
@@ -182,7 +184,9 @@
         <label class="chk"><input type="checkbox" id="pe-activo"${inactiva(f) ? "" : " checked"}> Activo (se ve en la página)</label>
         <label class="chk"><input type="checkbox" id="pe-portada"${f.destacado ? " checked" : ""}> En la portada</label>
         <label class="chk"><input type="checkbox" id="pe-regalo"${f.regalo ? " checked" : ""}> Regalo de temporada</label>
-        <label class="chk"><input type="checkbox" id="pe-agotado"${f.agotado ? " checked" : ""}> Agotado</label>
+        ${sinStock(slug)
+          ? `<label class="chk chk-fijo"><input type="checkbox" id="pe-agotado" checked disabled> Agotado <small>(el stock está en 0: se quita solo al registrar una compra en Inventario)</small></label>`
+          : `<label class="chk"><input type="checkbox" id="pe-agotado"${f.agotado ? " checked" : ""}> Agotado</label>`}
       </div>
       <p class="ayuda">Fotos y descripción: <a href="/admin/#/collections/productos/entries/${encodeURIComponent(slug)}">abrir en el panel de contenido</a>. El precio y el stock se cambian en Inventario.</p>
       <div class="dlg-pie"><button type="button" class="btn-sec" value="cancel" id="pe-cancelar">Cancelar</button><button type="submit" class="btn-pri" value="ok">Aplicar</button></div>
@@ -196,7 +200,7 @@
           cambiar(slug, {
             nombre, tipo: dlg.querySelector("#pe-tipo").value, para: dlg.querySelector("#pe-para").value, material: dlg.querySelector("#pe-mat").value,
             inactivo: !dlg.querySelector("#pe-activo").checked, destacado: dlg.querySelector("#pe-portada").checked,
-            regalo: dlg.querySelector("#pe-regalo").checked, agotado: dlg.querySelector("#pe-agotado").checked
+            regalo: dlg.querySelector("#pe-regalo").checked, agotado: sinStock(slug) ? !!f.agotado : dlg.querySelector("#pe-agotado").checked
           });
           pintar();
           C.toast("Cambio listo. Pulsa «Guardar cambios» para publicarlo.");
