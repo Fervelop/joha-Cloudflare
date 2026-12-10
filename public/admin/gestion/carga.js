@@ -14,7 +14,8 @@
 
   let C = null;           // contexto de gestion.js
   let filas = [];         // { id, archivo, base, foto(File|null), url, extras[{foto,url,archivo}], esperaExtras[bases], nombre, tipo, para, material, stock, costo, precio, minimo, destacado, regalo, error }
-  let lote = { tipo: "", para: "mujer", material: "rodio", stock: "", costo: "", precio: "", minimo: "", regalo: false };
+  let lote = { tipo: "", para: "mujer", material: "rodio", stock: "", costo: "", precio: "", minimo: "", regalo: false, borrador: false };
+  let borr = { estado: "nada", lista: [], sel: new Set(), error: "" };   // borradores ya subidos (se leen de GitHub)
   let seq = 0, ocupado = false;
 
   /* ---------- utilidades de datos ---------- */
@@ -38,7 +39,7 @@
   const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   function nuevaFila(datos) {
     return Object.assign({ id: ++seq, archivo: "", base: "", foto: null, url: "", extras: [], esperaExtras: [], nombre: "", tipo: lote.tipo, para: lote.para, material: lote.material,
-      stock: lote.stock, costo: lote.costo, precio: lote.precio, minimo: lote.minimo, destacado: false, regalo: lote.regalo, error: "" }, datos);
+      stock: lote.stock, costo: lote.costo, precio: lote.precio, minimo: lote.minimo, destacado: false, regalo: lote.regalo, borrador: lote.borrador, error: "" }, datos);
   }
 
   /* ---------- fotos ---------- */
@@ -236,6 +237,71 @@
   const inp = (campo, valor, id, extra) => `<input data-c="${campo}"${id ? ` data-id="${id}"` : ""} value="${esc(valor === "x" ? "" : valor)}" ${extra || ""} aria-label="${campo}">`;
   const numAttr = 'type="number" inputmode="numeric" min="0" step="1"';
 
+  function textoPublicar() {
+    const b = filas.filter(r => r.borrador).length, n = filas.length - b;
+    if (!b) return `Publicar ${n} ${n === 1 ? "producto" : "productos"}`;
+    if (!n) return `Subir ${b} ${b === 1 ? "borrador" : "borradores"}`;
+    return `Publicar ${n} y subir ${b} ${b === 1 ? "borrador" : "borradores"}`;
+  }
+
+  /* ---------- borradores: piezas subidas que aún no se ven en la página ---------- */
+  async function cargarBorradores() {
+    borr.estado = "cargando"; borr.error = "";
+    try {
+      const [dueno, repo] = C.E.datos.repo.split("/");
+      const r = await fetch("https://api.github.com/graphql", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + C.token(), "Content-Type": "application/json" },
+        body: JSON.stringify({ query: `query($o:String!,$n:String!){repository(owner:$o,name:$n){object(expression:"main:content/productos"){... on Tree{entries{name object{... on Blob{text}}}}}}}`, variables: { o: dueno, n: repo } })
+      });
+      const d = await r.json();
+      if (!r.ok || d.errors) throw new Error((d.errors && d.errors[0] && d.errors[0].message) || "GitHub respondió " + r.status);
+      const entradas = (((d.data || {}).repository || {}).object || {}).entries || [];
+      borr.lista = entradas.filter(e => /\.json$/.test(e.name) && e.object && e.object.text).map(e => {
+        try { const f = JSON.parse(e.object.text); return f.borrador === true ? { slug: e.name.replace(/\.json$/, ""), ficha: f } : null; } catch (x) { return null; }
+      }).filter(Boolean).sort((a, b) => String(b.ficha.fecha || "").localeCompare(String(a.ficha.fecha || "")) || a.slug.localeCompare(b.slug));
+      borr.sel = new Set([...borr.sel].filter(s => borr.lista.some(x => x.slug === s)));
+      borr.estado = "listo";
+    } catch (e) { borr.estado = "error"; borr.error = e.message; }
+    if (C.E.vista === "carga") pintar();
+  }
+  function htmlBorradores() {
+    const head = `<section class="borradores" aria-labelledby="borr-t"><div class="borr-cab"><div><h2 id="borr-t">Borradores</h2>
+      <p class="carga-ayuda">Piezas ya subidas que todavía no se ven en la página. Marca las que estén listas y publícalas juntas.</p></div>
+      <button type="button" class="btn-sec" id="borr-recargar">Actualizar</button></div>`;
+    if (borr.estado === "cargando" || borr.estado === "nada") return head + `<p class="vacio">Buscando borradores…</p></section>`;
+    if (borr.estado === "error") return head + `<p class="vacio">No se pudieron leer los borradores: ${esc(borr.error)}</p></section>`;
+    if (!borr.lista.length) return head + `<p class="vacio">No hay borradores. Para subir piezas sin mostrarlas, marca «Subir como borrador».</p></section>`;
+    const todas = borr.lista.every(x => borr.sel.has(x.slug));
+    return head + `<div class="borr-barra"><label class="chk"><input type="checkbox" id="borr-todas"${todas ? " checked" : ""}> Seleccionar todas (${borr.lista.length})</label>
+        <button type="button" class="btn-pri" id="borr-publicar"${borr.sel.size ? "" : " disabled"}>Publicar ${borr.sel.size || ""} ${borr.sel.size === 1 ? "seleccionada" : "seleccionadas"}</button></div>
+      <ul class="borr-lista">${borr.lista.map(x => `<li><label><input type="checkbox" data-borr="${esc(x.slug)}"${borr.sel.has(x.slug) ? " checked" : ""}>
+          ${x.ficha.image ? `<img src="${esc(x.ficha.image)}" alt="" loading="lazy">` : ""}
+          <span><b>${esc(x.ficha.nombre || x.slug)}</b><small>${esc(C.E.tipos[x.ficha.tipo] || x.ficha.tipo || "")}${Array.isArray(x.ficha.galeria) && x.ficha.galeria.length ? ` · ${x.ficha.galeria.length + 1} fotos` : ""}${x.ficha.fecha ? ` · subida ${esc(x.ficha.fecha)}` : ""}</small></span></label>
+          <a class="btn-min" href="/admin/#/collections/productos/entries/${encodeURIComponent(x.slug)}">Editar</a></li>`).join("")}</ul></section>`;
+  }
+  async function publicarBorradores() {
+    if (ocupado || !borr.sel.size) return;
+    const elegidos = borr.lista.filter(x => borr.sel.has(x.slug));
+    if (!confirm(`¿Publicar ${elegidos.length} ${elegidos.length === 1 ? "pieza" : "piezas"}? Aparecerán en la página en uno o dos minutos.`)) return;
+    ocupado = true;
+    const btn = C.vista.querySelector("#borr-publicar"); if (btn) { btn.disabled = true; btn.textContent = "Publicando…"; }
+    try {
+      const arbol = elegidos.map(x => ({ path: `content/productos/${x.slug}.json`, mode: "100644", type: "blob",
+        content: JSON.stringify(Object.assign({}, x.ficha, { borrador: false, fecha: hoyISO() }), null, 2) + "\n" }));
+      await commit(arbol, `Publicar ${elegidos.length} ${elegidos.length === 1 ? "borrador" : "borradores"}`);
+      borr.sel.clear();
+      ocupado = false;
+      C.toast(`Listo: ${elegidos.length} ${elegidos.length === 1 ? "pieza publicada" : "piezas publicadas"}. Se verán en la página en uno o dos minutos.`);
+      await cargarBorradores();
+      C.cargar().catch(() => {});
+    } catch (e) {
+      ocupado = false;
+      if (btn) { btn.disabled = false; btn.textContent = "Publicar seleccionadas"; }
+      C.toast("No se pudo publicar: " + (e.status === 401 || e.status === 403 ? "tu sesión venció, vuelve a entrar al panel." : e.message), true);
+    }
+  }
+
   function pintar() {
     const v = C.vista;
     const hechas = filas.filter(r => r.foto && r.nombre.trim().length > 1 && r.tipo).length;
@@ -257,6 +323,7 @@
           <label>Precio ${inp("precio", lote.precio, "", numAttr)}</label>
           <label>Mínimo ${inp("minimo", lote.minimo, "", numAttr)}</label>
           <label class="chk"><input type="checkbox" data-c="regalo"${lote.regalo ? " checked" : ""}> Regalo de temporada</label>
+          <label class="chk chk-borr"><input type="checkbox" data-c="borrador"${lote.borrador ? " checked" : ""}> Subir como borrador <small>(no se ve en la página hasta que la publiques)</small></label>
         </div>
         <button type="button" class="btn-sec" id="lote-aplicar"${filas.length ? "" : " disabled"}>Aplicar a todas</button>
       </section>
@@ -273,7 +340,7 @@
 
       ${filas.length ? `
       <div class="tabla-caja carga-tabla"><table>
-        <thead><tr><th>Foto</th><th>Nombre</th><th>Tipo</th><th>Para</th><th>Material</th><th class="num">Stock</th><th class="num">Costo</th><th class="num">Precio</th><th class="num">Mín.</th><th>Portada</th><th>Regalo</th><th></th></tr></thead>
+        <thead><tr><th>Foto</th><th>Nombre</th><th>Tipo</th><th>Para</th><th>Material</th><th class="num">Stock</th><th class="num">Costo</th><th class="num">Precio</th><th class="num">Mín.</th><th>Portada</th><th>Regalo</th><th>Borrador</th><th></th></tr></thead>
         <tbody>${filas.map(r => `
           <tr data-fila="${r.id}" class="${r.error ? "con-error" : ""}">
             <td class="fotos-celda">${r.url ? `<img class="mini-foto" src="${r.url}" alt="">` : `<label class="falta-foto">Elegir<input type="file" accept="image/jpeg,image/png,image/webp" data-foto="${r.id}" hidden></label>`}
@@ -291,12 +358,14 @@
             <td class="num">${inp("minimo", r.minimo, r.id, numAttr)}</td>
             <td class="ctr"><input type="checkbox" data-c="destacado" data-id="${r.id}"${r.destacado ? " checked" : ""} aria-label="Mostrar en la portada"></td>
             <td class="ctr"><input type="checkbox" data-c="regalo" data-id="${r.id}"${r.regalo ? " checked" : ""} aria-label="Regalo de temporada"></td>
+            <td class="ctr"><input type="checkbox" data-c="borrador" data-id="${r.id}"${r.borrador ? " checked" : ""} aria-label="Subir como borrador"></td>
             <td><button type="button" class="btn-min peligro" data-quitar="${r.id}" aria-label="Quitar fila">Quitar</button></td>
           </tr>`).join("")}</tbody></table></div>
       <div class="carga-pie">
         <p id="carga-estado" aria-live="polite">${hechas} de ${filas.length} ${filas.length === 1 ? "pieza lista" : "piezas listas"}. Si dejas el stock vacío, la pieza no entra al inventario.</p>
-        <button type="button" class="btn-pri" id="publicar">Publicar ${filas.length} ${filas.length === 1 ? "producto" : "productos"}</button>
-      </div>` : `<p class="vacio">Aún no hay piezas en la tabla.</p>`}`;
+        <button type="button" class="btn-pri" id="publicar">${textoPublicar()}</button>
+      </div>` : `<p class="vacio">Aún no hay piezas en la tabla.</p>`}
+      ${htmlBorradores()}`;
     enlazar();
   }
 
@@ -355,6 +424,17 @@
     }));
     const pub = v.querySelector("#publicar");
     if (pub) pub.addEventListener("click", publicar);
+    // la etiqueta del botón cambia según cuántas van como borrador
+    v.querySelectorAll('tbody [data-c="borrador"]').forEach(el => el.addEventListener("change", () => { const b = v.querySelector("#publicar"); if (b) b.textContent = textoPublicar(); }));
+    // borradores
+    const rec = v.querySelector("#borr-recargar"); if (rec) rec.addEventListener("click", cargarBorradores);
+    v.querySelectorAll("[data-borr]").forEach(ch => ch.addEventListener("change", () => {
+      if (ch.checked) borr.sel.add(ch.dataset.borr); else borr.sel.delete(ch.dataset.borr);
+      pintar();
+    }));
+    const todas = v.querySelector("#borr-todas");
+    if (todas) todas.addEventListener("change", () => { borr.sel = todas.checked ? new Set(borr.lista.map(x => x.slug)) : new Set(); pintar(); });
+    const bp = v.querySelector("#borr-publicar"); if (bp) bp.addEventListener("click", publicarBorradores);
   }
 
   /* ---------- publicar: un solo commit en GitHub ---------- */
@@ -366,10 +446,22 @@
     if (!r.ok) throw Object.assign(new Error(d.message || ("GitHub respondió " + r.status)), { status: r.status });
     return d;
   }
+  /* un solo commit en main (si alguien publicó en ese instante, se reintenta una vez) */
+  async function commit(arbol, mensaje) {
+    for (let intento = 0; intento < 2; intento++) {
+      const ref = await gh("/git/ref/heads/main");
+      const base = await gh("/git/commits/" + ref.object.sha);
+      const tree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: base.tree.sha, tree: arbol }) });
+      const c = await gh("/git/commits", { method: "POST", body: JSON.stringify({ message: mensaje, tree: tree.sha, parents: [ref.object.sha] }) });
+      try { await gh("/git/refs/heads/main", { method: "PATCH", body: JSON.stringify({ sha: c.sha, force: false }) }); return; }
+      catch (e) { if (intento || e.status !== 422) throw e; }
+    }
+  }
   async function publicar() {
     if (ocupado) return;
     if (!validar()) { pintar(); C.toast("Revisa las filas marcadas en rojo.", true); return; }
-    if (!confirm(`¿Publicar ${filas.length} ${filas.length === 1 ? "producto" : "productos"}? Aparecerán en la página en uno o dos minutos.`)) return;
+    const nB = filas.filter(r => r.borrador).length, nP = filas.length - nB;
+    if (!confirm(nB ? `¿${textoPublicar()}? ${nP ? "Las publicadas aparecerán en la página en uno o dos minutos; " : ""}los borradores quedan guardados sin mostrarse y los publicas después en «Borradores».` : `¿Publicar ${filas.length} ${filas.length === 1 ? "producto" : "productos"}? Aparecerán en la página en uno o dos minutos.`)) return;
     ocupado = true;
     let publicado = false;
     const btn = C.vista.querySelector("#publicar"), estado = C.vista.querySelector("#carga-estado");
@@ -398,24 +490,15 @@
         const foto = await subir(r.foto, `/images/productos/${r.slug}.webp`);
         const galeria = [];
         for (let k = 0; k < r.extras.length; k++) galeria.push({ foto: await subir(r.extras[k].foto, `/images/productos/${r.slug}-foto-${k + 2}.webp`) });
-        const ficha = { nombre: r.nombre.trim(), tipo: r.tipo, para: r.para, material: r.material, image: foto, galeria,
+        const ficha = { nombre: r.nombre.trim(), tipo: r.tipo, para: r.para, material: r.material, image: foto, galeria, borrador: !!r.borrador,
           agotado: false, destacado: !!r.destacado, regalo: !!r.regalo, orden: 100, fecha: hoyISO() };
         arbol.push({ path: `content/productos/${r.slug}.json`, mode: "100644", type: "blob", content: JSON.stringify(ficha, null, 2) + "\n" });
       }
 
       paso("Publicando…");
-      for (let intento = 0; intento < 2; intento++) {
-        const ref = await gh("/git/ref/heads/main");
-        const base = await gh("/git/commits/" + ref.object.sha);
-        const tree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: base.tree.sha, tree: arbol }) });
-        const commit = await gh("/git/commits", { method: "POST", body: JSON.stringify({
-          message: `Carga rápida: ${filas.length} ${filas.length === 1 ? "producto" : "productos"}`, tree: tree.sha, parents: [ref.object.sha] }) });
-        try {
-          await gh("/git/refs/heads/main", { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
-          publicado = true;
-          break;
-        } catch (e) { if (intento || e.status !== 422) throw e; }   // alguien publicó en ese instante: se reintenta una vez
-      }
+      const nb = filas.filter(r => r.borrador).length;
+      await commit(arbol, `Carga rápida: ${filas.length} ${filas.length === 1 ? "producto" : "productos"}${nb ? ` (${nb} en borrador)` : ""}`);
+      publicado = true;
 
       // inventario
       const conStock = filas.filter(r => r.stock !== "" && r.stock !== "x");
@@ -430,7 +513,8 @@
       ocupado = false;
       await C.cargar();
       C.irA("carga");
-      C.toast(`Listo: ${n} ${n === 1 ? "producto publicado" : "productos publicados"}. Se verán en la página en uno o dos minutos.`);
+      C.toast(nB ? `Listo: ${nP ? `${nP} ${nP === 1 ? "publicado" : "publicados"} y ` : ""}${nB} en borrador (no se ven en la página).` : `Listo: ${n} ${n === 1 ? "producto publicado" : "productos publicados"}. Se verán en la página en uno o dos minutos.`);
+      cargarBorradores();
     } catch (e) {
       ocupado = false;
       btn.disabled = false;
@@ -448,5 +532,5 @@
     }
   }
 
-  window.JohaCarga = { vista(ctx) { C = ctx; pintar(); }, pendientes: () => filas.length };
+  window.JohaCarga = { vista(ctx) { C = ctx; pintar(); if (borr.estado === "nada" || borr.estado === "error") cargarBorradores(); }, pendientes: () => filas.length };
 })();

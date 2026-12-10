@@ -91,6 +91,12 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
     arrastrándolos juntos: el que no tiene número es la principal y los demás se unen como fotos extra;
   - en el Excel, columna **«Fotos extra»** con los nombres de archivo separados por comas.
   Se guardan como `<pieza>-foto-2.webp`, `-foto-3.webp`… en «Más fotos» de la ficha.
+- **Subir como borrador:** casilla en «Valores para todo el lote» y en cada fila. La pieza se guarda (ficha,
+  fotos e inventario) pero **no se ve en la página**: no entra al catálogo, ni tiene página propia, ni sale en el
+  sitemap ni en los precios públicos. En la sección **«Borradores»** (al final de Carga rápida) se ven todas;
+  se marcan las listas y «Publicar seleccionadas» las publica juntas en una sola publicación. También se puede
+  quitar la casilla «¿Borrador?» en la ficha del producto (panel de contenido, filtro «Borradores»).
+  Ojo: las fotos de un borrador sí quedan subidas al sitio, solo que no hay ningún enlace hacia ellas.
 - **Valores para todo el lote** (tipo, para quién, material, stock, costo, precio, mínimo, regalo) y
   tabla editable antes de publicar; se revisa que cada fila tenga nombre, tipo y foto.
 - Al publicar: fotos reducidas a WebP, fichas creadas y **una sola publicación** en GitHub

@@ -229,3 +229,18 @@ tr.con-error td{background:#fff6f5}
 .extra button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--vino);color:#fff;font-size:.8rem;line-height:20px;padding:0;cursor:pointer}
 .mas-extra{display:inline-flex;align-items:center;height:38px;padding:0 10px;border:1px dashed var(--dorado);border-radius:8px;color:var(--vino);font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .mas-extra:hover{background:var(--sup)}
+
+/* carga rápida: borradores */
+.chk-borr{grid-column:1/-1;flex-wrap:wrap}
+.chk-borr small{font-weight:400;color:var(--suave)}
+.borradores{margin-top:34px;padding:22px 22px 10px;background:var(--sup);border:1px solid var(--borde);border-radius:20px}
+.borr-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.borr-cab h2{font-size:1.3rem}
+.borr-barra{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px}
+.borr-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.borr-lista li{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:8px 10px;border:1px solid var(--borde);border-radius:14px;background:#fff;min-width:0}
+.borr-lista label{display:flex;align-items:center;gap:12px;min-width:0;flex:1;cursor:pointer}
+.borr-lista img{width:48px;height:48px;object-fit:cover;border-radius:10px;flex:none}
+.borr-lista span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.borr-lista small{color:var(--suave)}
+.borr-lista input[type=checkbox]{width:20px;height:20px;flex:none}

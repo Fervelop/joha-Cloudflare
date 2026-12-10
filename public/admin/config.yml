@@ -86,7 +86,7 @@ collections:
     delete: true
     slug: "{{nombre}}"
     identifier_field: nombre
-    summary: "{{nombre}}  ·  {{tipo}}{{agotado | ternary('  ·  AGOTADO', '')}}{{destacado | ternary('  ·  en portada', '')}}{{descontinuada | ternary('  ·  RETIRADA', '')}}"
+    summary: "{{nombre}}  ·  {{tipo}}{{agotado | ternary('  ·  AGOTADO', '')}}{{destacado | ternary('  ·  en portada', '')}}{{descontinuada | ternary('  ·  RETIRADA', '')}}{{borrador | ternary('  ·  BORRADOR', '')}}"
     sortable_fields:
       - field: orden
         label: Orden en la página
@@ -105,6 +105,7 @@ collections:
       - { label: "Baño en oro", field: material, pattern: "oro" }
       - { label: "Regalo de temporada", field: regalo, pattern: true }
       - { label: "No se vuelven a traer", field: descontinuada, pattern: true }
+      - { label: "Borradores (no visibles)", field: borrador, pattern: true }
     view_groups:
       - { label: "Tipo", field: tipo }
       - { label: "Para quién", field: para }
@@ -187,6 +188,12 @@ collections:
         widget: boolean
         default: false
         hint: "Actívalo cuando no haya unidades. La pieza sigue en el catálogo con la etiqueta «Agotado»."
+      - name: borrador
+        label: "¿Borrador? (aún no se ve en la página)"
+        widget: boolean
+        default: false
+        required: false
+        hint: "Actívalo para ir preparando la pieza sin que el público la vea. Cuando esté lista, desactívalo (o publícala desde Gestión → Carga rápida → Borradores)."
       - name: descontinuada
         label: "¿No se vuelve a traer?"
         widget: boolean

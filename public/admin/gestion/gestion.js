@@ -108,6 +108,7 @@
     (E.avisos || new Map()).forEach((n, slug) => { if (!todas.has(slug) && E.productos.has(slug)) todas.set(slug, { slug, stock: 0, minimo: 0, costo: 0, sinInv: true }); });
     todas.forEach((i, slug) => {
       if (retirada(slug)) return;   // no se vuelve a traer: no se sugiere comprarla
+      if (!E.productos.has(slug)) return;   // borrador o ficha borrada: aún no está en el catálogo
       const avisos = (E.avisos && E.avisos.get(slug)) || 0;
       const v30 = Math.max(0, (E.tot.get(slug) || {}).vendidas30 || 0);
       const ritmo = v30 / 30;
