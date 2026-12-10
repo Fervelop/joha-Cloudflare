@@ -1,18 +1,19 @@
 {
-  "estilo": "vitrina",
-  "whatsapp": "573183623168",
-  "instagram": "nitaaa_ortiz",
-  "tema_inicial": "oscuro",
-  "carrito_activo": true,
-  "mostrar_precios": true,
-  "descuento_defecto": 30,
-  "dias_nuevo": 21,
+  "horario": "24 Horas",
   "secciones": {
     "calidad": true,
     "cuidado": true,
     "esencia": true,
     "pedir": true
   },
+  "estilo": "vitrina",
+  "descuento_defecto": 30,
+  "carrito_activo": true,
+  "mostrar_precios": true,
+  "dias_nuevo": 21,
+  "whatsapp": "573183623168",
+  "instagram": "byjoha17",
+  "dias_retirar": 30,
   "pagos": [
     {
       "medio": "Daviplata",
@@ -23,7 +24,7 @@
       "dato": "1014255102"
     }
   ],
-  "pago_texto": "Una vez realizado el pago, envíanos el comprobante por WhatsApp para confirmar tu pedido.",
+  "tema_inicial": "oscuro",
   "entrega_texto": "Coordinaremos contigo la entrega en Bogotá. El costo y tiempo de envío se confirmarán previamente.",
-  "dias_retirar": 30
+  "pago_texto": "Una vez realizado el pago, envíanos el comprobante por WhatsApp para confirmar tu pedido."
 }
