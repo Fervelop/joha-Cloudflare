@@ -82,6 +82,8 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 ### Productos (Gestión → Productos)
 - Todas las piezas, **activas e inactivas**, con foto, tipo, para quién, material, fotos, stock y precio.
 - Filtros **Todos / Activos / Inactivos** (con cuántas hay), por tipo y búsqueda por nombre; 20 por página.
+- **Precio** en cada pieza (botón con el valor, o «Poner precio»): abre el mismo editor de Inventario (precio,
+  precio antes / descuento, costo, mínimo) y se guarda al instante. Filtro **«Sin precio»**.
 - **Interruptor Activo / Inactivo** en cada pieza y botones «Activar todos» / «Desactivar todos» para lo filtrado.
 - **«Editar»**: edición rápida de nombre, tipo, para quién, material, activo, portada, regalo y agotado
   (las fotos se cambian en el panel de contenido; precio y stock en Inventario).
@@ -256,6 +258,8 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Calidad que perdura**: baño de rodio, no se oxida, no se mancha, acabado en espejo.
 - **Cuida tus piezas**: guía de seis consejos.
 - **Nuestra esencia** y **Cómo pedir** (tres pasos).
+- **«Regalos que brillan»** se arma al azar en cada visita con las piezas disponibles (las marcadas como regalo,
+  en portada o nuevas salen más seguido, pero no son las únicas). El botón **«Ver otras»** muestra otra selección.
 - **Ventana de bienvenida** configurable (por ahora: precios de lanzamiento). Con «Al entrar a la página» sale
   cuando la clienta llega desde fuera (Instagram, Google, un enlace o escribiendo la dirección); no vuelve a salir
   al regresar al inicio desde el catálogo, con «atrás» ni al recargar. Si sale del sitio y vuelve a entrar, sale de nuevo.

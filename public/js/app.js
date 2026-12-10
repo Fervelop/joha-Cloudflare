@@ -1580,20 +1580,44 @@ function aplicarTemporada(tp, productos) {
 
 /* «Regalos que brillan»: siempre en el inicio, como abrebocas del catálogo.
    Primero las piezas marcadas «regalo», luego destacadas y nuevas; solo disponibles; hasta 8. */
+/* «Regalos que brillan»: una selección al azar de las piezas disponibles, distinta en cada visita.
+   Las marcadas como regalo, en la portada o nuevas salen más seguido, pero no son las únicas.
+   «Ver otras» muestra otra selección sin recargar. */
+function elegirRegalos(disp, n, evitar) {
+  const peso = p => (p.regalo ? 3 : 1) * (p.destacado ? 1.5 : 1) * (esNuevo(p) ? 1.4 : 1) * (evitar && evitar.has(p.id) ? .15 : 1);
+  // muestreo ponderado sin repetición (clave = azar^(1/peso))
+  return disp.map(p => ({ p, k: Math.pow(Math.random(), 1 / peso(p)) })).sort((a, b) => b.k - a.k).slice(0, n).map(x => x.p);
+}
 function aplicarRegalos(productos) {
   if (EN_CATALOGO) return;
   const disp = productos.filter(p => !p.agotado);
-  const vistos = new Set(), lista = [];
-  const sumar = arr => arr.forEach(p => { if (lista.length < 8 && !vistos.has(p.id)) { vistos.add(p.id); lista.push(p); } });
-  sumar(disp.filter(p => p.regalo)); sumar(disp.filter(p => p.destacado)); sumar(disp.filter(esNuevo)); sumar(disp);
   if (!$("regalos-t").textContent.trim()) $("regalos-t").textContent = "Regalos que brillan";
   if (!$("regalos-frase").textContent.trim()) $("regalos-frase").textContent = "Para alguien especial";
   if (!$("regalos-txt").textContent.trim()) $("regalos-txt").textContent = "Una selección de piezas para regalar, o para regalarte.";
   const grid = $("regalos-grid");
-  grid.textContent = "";
   // en computador, filas completas de 4
-  const n = lista.length >= 8 ? 8 : lista.length >= 4 ? 4 : lista.length;
-  lista.slice(0, n).forEach(p => grid.appendChild(itemCatalogo(p)));
+  const n = disp.length >= 8 ? 8 : disp.length >= 4 ? 4 : disp.length;
+  let vistos = new Set();
+  const pintarRegalos = animar => {
+    const lista = elegirRegalos(disp, n, vistos);
+    vistos = new Set(lista.map(p => p.id));
+    grid.textContent = "";
+    lista.forEach((p, i) => {
+      const li = itemCatalogo(p);
+      if (animar) { li.classList.add("regalo-entra"); li.style.animationDelay = (i * 60) + "ms"; }
+      grid.appendChild(li);
+    });
+    if (animar && Carrito.activo()) Carrito.pintar(false);
+  };
+  pintarRegalos(false);
+  // botón «Ver otras» (solo si hay más piezas que las que caben)
+  if (disp.length > n && !$("regalos-otras")) {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "regalos-otras"; b.className = "regalos-otras";
+    b.innerHTML = '<svg aria-hidden="true"><use href="#i-spark"/></svg>Ver otras';
+    b.addEventListener("click", () => pintarRegalos(true));
+    document.querySelector(".regalos-pie").prepend(b);
+  }
   $("regalos").hidden = false;
 }
 

@@ -341,7 +341,9 @@
   }
   function vProductos() {
     if (!window.JohaProductos) return acceso("No disponible", "No se pudo cargar la lista de productos.", true);
-    window.JohaProductos.vista({ E, vista: $("vista"), toast, cargar, token, paginar, pesos });
+    window.JohaProductos.vista({ E, vista: $("vista"), toast, cargar, token, paginar, pesos,
+      // precio desde Productos: si la pieza aún no está en el inventario, se agrega con su precio
+      abrirPrecio: (slug, nombre) => { abrir(E.inv.has(slug) ? "editar" : "agregar", slug); $("dlg-sub").textContent = nombre; } });
   }
   window.addEventListener("beforeunload", e => {
     if ((window.JohaCarga && window.JohaCarga.pendientes()) || (window.JohaProductos && window.JohaProductos.pendientes())) { e.preventDefault(); e.returnValue = ""; }

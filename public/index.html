@@ -1020,7 +1020,13 @@ html:has(dialog[open]){overflow:hidden}
 .migas [aria-current]{color:var(--ink)}
 :root[data-pagina="catalogo"] .nav a[data-nav="catalogo"]{color:var(--dorado)}
 .regalos:not([hidden]){display:block}
-.regalos-pie{display:flex;justify-content:center;margin:48px 0 0}
+.regalos-pie{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px;margin:48px 0 0}
+.regalos-otras{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dorado) 55%,transparent);background:transparent;color:var(--ink);font:inherit;font-weight:500;cursor:pointer;transition:background .2s ease}
+.regalos-otras:hover{background:var(--rosa-suave)}
+.regalos-otras svg{width:14px;height:14px;color:var(--dorado)}
+.regalo-entra{animation:regalo-entra .5s var(--ease-out) both}
+@keyframes regalo-entra{from{opacity:0;transform:translateY(14px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){.regalo-entra{animation:none}}
 .cta-catalogo{border:1px solid color-mix(in srgb,var(--dorado) 55%,transparent);font-size:1rem}
 
 /* paginación numerada */

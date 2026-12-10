@@ -74,10 +74,13 @@
       const f = actual(x);
       if (S.filtro === "activos" && inactiva(f)) return false;
       if (S.filtro === "inactivos" && !inactiva(f)) return false;
+      if (S.filtro === "sinprecio" && precioDe(x.slug)) return false;
       if (S.tipo && f.tipo !== S.tipo) return false;
       return !q || norm([f.nombre, C.E.tipos[f.tipo] || f.tipo].join(" ")).includes(q);
     });
   }
+
+  const precioDe = slug => { const i = C.E.inv.get(slug); return i && i.precio > 0 ? i.precio : 0; };
 
   /* ---------- vista ---------- */
   const sw = (activo, slug) => `<button type="button" class="sw${activo ? " on" : ""}" role="switch" aria-checked="${activo}" data-act="${esc(slug)}" aria-label="Estado en la página">
@@ -87,6 +90,7 @@
   function pintar() {
     const v = C.vista;
     const nAct = S.lista.filter(x => !inactiva(actual(x))).length, nIn = S.lista.length - nAct;
+    const nSin = S.lista.filter(x => !precioDe(x.slug)).length;
     const lista = filtradas();
     const pg = C.paginar("prod", lista);
     const tipos = Object.entries(C.E.tipos);
@@ -100,19 +104,20 @@
           return `<li class="prod${act ? "" : " off"}${cam ? " cambiado" : ""}" data-slug="${esc(x.slug)}">
             ${f.image ? `<img src="${esc(f.image)}" alt="" loading="lazy">` : `<span class="prod-sin"></span>`}
             <div class="prod-info"><b>${esc(f.nombre || x.slug)}</b>
-              <small>${esc(C.E.tipos[f.tipo] || f.tipo || "Sin tipo")} · ${esc((PARA.find(p => p[0] === f.para) || ["", "Mujer"])[1])} · ${esc((MAT.find(m => m[0] === (f.material || "rodio")) || ["", "Rodio"])[1])}${fotos > 1 ? ` · ${fotos} fotos` : ""}${inv ? ` · stock ${inv.stock}${inv.precio ? ` · ${C.pesos(inv.precio)}` : ""}` : ""}${f.destacado ? " · en portada" : ""}${f.agotado ? " · agotado" : ""}${f.descontinuada ? " · no se vuelve a traer" : ""}</small>
+              <small>${esc(C.E.tipos[f.tipo] || f.tipo || "Sin tipo")} · ${esc((PARA.find(p => p[0] === f.para) || ["", "Mujer"])[1])} · ${esc((MAT.find(m => m[0] === (f.material || "rodio")) || ["", "Rodio"])[1])}${fotos > 1 ? ` · ${fotos} fotos` : ""}${inv ? ` · stock ${inv.stock}` : ""}${f.destacado ? " · en portada" : ""}${f.agotado ? " · agotado" : ""}${f.descontinuada ? " · no se vuelve a traer" : ""}</small>
               ${cam ? `<span class="prod-pend">Sin guardar</span>` : ""}</div>
-            <div class="prod-acc">${sw(act, x.slug)}
+            <div class="prod-acc"><button type="button" class="prod-precio${inv && inv.precio ? "" : " sin"}" data-precio="${esc(x.slug)}" title="Cambiar precio">${inv && inv.precio ? C.pesos(inv.precio) : "Poner precio"}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>${sw(act, x.slug)}
               <button type="button" class="btn-min" data-editar="${esc(x.slug)}">Editar</button></div>
           </li>`; }).join("")}</ul>${pg.nav}`;
     v.innerHTML = `
-      <div class="cab"><div><h1>Productos</h1><p>Todas tus piezas, activas e inactivas. Activa o desactiva con el interruptor y edita lo básico con «Editar»; luego pulsa «Guardar cambios» para publicar todo junto.</p></div>
+      <div class="cab"><div><h1>Productos</h1><p>Todas tus piezas, activas e inactivas. Activa o desactiva con el interruptor y edita lo básico con «Editar»; luego pulsa «Guardar cambios» para publicar todo junto. El precio (botón con el valor) se guarda al instante.</p></div>
         <button type="button" class="btn-sec" id="p-recargar2">Actualizar</button></div>
       <div class="barra prod-barra">
         <div class="filtros" role="group" aria-label="Filtrar por estado">
           <button type="button" class="chip" data-pf="todos" aria-pressed="${S.filtro === "todos"}">Todos <span>${S.lista.length}</span></button>
           <button type="button" class="chip" data-pf="activos" aria-pressed="${S.filtro === "activos"}">Activos <span>${nAct}</span></button>
           <button type="button" class="chip" data-pf="inactivos" aria-pressed="${S.filtro === "inactivos"}">Inactivos <span>${nIn}</span></button>
+          <button type="button" class="chip" data-pf="sinprecio" aria-pressed="${S.filtro === "sinprecio"}">Sin precio <span>${nSin}</span></button>
         </div>
         <select id="p-tipo" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>${opciones(tipos, S.tipo)}</select>
         <input class="buscar" id="p-buscar" type="search" placeholder="Buscar por nombre" value="${esc(S.q)}" aria-label="Buscar producto">
@@ -149,6 +154,11 @@
       pintar();
     }));
     v.querySelectorAll("[data-editar]").forEach(b => b.addEventListener("click", () => editar(b.dataset.editar)));
+    // precio: abre el mismo editor de Inventario (precio, precio antes / descuento, costo, mínimo); se guarda al instante
+    v.querySelectorAll("[data-precio]").forEach(b => b.addEventListener("click", () => {
+      const x = S.lista.find(y => y.slug === b.dataset.precio); if (!x) return;
+      C.abrirPrecio(x.slug, actual(x).nombre || x.slug);
+    }));
     const d = v.querySelector("#p-deshacer"); if (d) d.addEventListener("click", () => { S.cambios.clear(); pintar(); });
     const g = v.querySelector("#p-guardar"); if (g) g.addEventListener("click", guardar);
   }
