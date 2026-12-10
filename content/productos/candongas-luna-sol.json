@@ -5,9 +5,10 @@
   "material": "rodio",
   "image": "/images/productos/candongas-luna-sol.webp",
   "galeria": [],
-  "agotado": false,
+  "agotado": true,
   "destacado": true,
   "regalo": true,
   "orden": 100,
-  "fecha": "2026-12-03"
+  "fecha": "2026-12-03",
+  "inactivo": false
 }
