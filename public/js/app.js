@@ -1615,7 +1615,13 @@ function aplicarRegalos(productos) {
     const b = document.createElement("button");
     b.type = "button"; b.id = "regalos-otras"; b.className = "regalos-otras";
     b.innerHTML = '<svg aria-hidden="true"><use href="#i-spark"/></svg>Ver otras';
-    b.addEventListener("click", () => pintarRegalos(true));
+    b.addEventListener("click", () => {
+      pintarRegalos(true);
+      // sube al comienzo de la sección para ver las nuevas desde arriba (debajo del menú fijo)
+      const sec = $("regalos"), menu = document.querySelector(".nav");
+      const y = sec.getBoundingClientRect().top + scrollY - ((menu && menu.offsetHeight) || 0) - 8;
+      scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
     document.querySelector(".regalos-pie").prepend(b);
   }
   $("regalos").hidden = false;
