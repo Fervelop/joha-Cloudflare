@@ -230,9 +230,17 @@ tr.con-error td{background:#fff6f5}
 .mas-extra{display:inline-flex;align-items:center;height:38px;padding:0 10px;border:1px dashed var(--dorado);border-radius:8px;color:var(--vino);font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .mas-extra:hover{background:var(--sup)}
 
-/* carga rápida: borradores */
-.chk-borr{grid-column:1/-1;flex-wrap:wrap}
-.chk-borr small{font-weight:400;color:var(--suave)}
+/* carga rápida: interruptor Activo / Inactivo y piezas inactivas */
+.sw{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--borde);background:#fff;color:var(--suave);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.sw-pista{position:relative;width:38px;height:22px;border-radius:999px;background:#d9cfd2;transition:background .2s ease;flex:none}
+.sw-bola{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s ease}
+.sw.on{color:#1f7a45;border-color:#bfe3cc}
+.sw.on .sw-pista{background:#2fa25e}
+.sw.on .sw-bola{transform:translateX(16px)}
+.sw:focus-visible{outline:2px solid var(--dorado);outline-offset:2px}
+.lote-estado{grid-column:1/-1;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.lote-et{font-weight:700;color:var(--vino)}
+.lote-estado small{color:var(--suave)}
 .borradores{margin-top:34px;padding:22px 22px 10px;background:var(--sup);border:1px solid var(--borde);border-radius:20px}
 .borr-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 .borr-cab h2{font-size:1.3rem}

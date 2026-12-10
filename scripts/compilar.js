@@ -48,8 +48,8 @@ const productos = [];
 let omitidos = 0, sinTipo = 0;
 let borradores = 0;
 for (const { slug, datos: p } of leerCarpeta("content/productos")) {
-  // borrador: subido pero aún no visible (no entra al catálogo, ni a su página, ni al sitemap)
-  if (p.borrador === true) { borradores++; continue; }
+  // inactiva: subida pero aún no visible (no entra al catálogo, ni a su página, ni al sitemap)
+  if (p.inactivo === true || p.borrador === true) { borradores++; continue; }
   const nombre = nombreBonito(String(p.nombre || "").trim().slice(0, 60));
   if (!nombre || !okImg(p.image)) {
     omitidos++;
@@ -95,6 +95,6 @@ tipos.forEach(t => delete t.orden);
 fs.mkdirSync(path.join(SALIDA, "data"), { recursive: true });
 fs.writeFileSync(path.join(SALIDA, "data", "tipos.json"), JSON.stringify({ tipos }, null, 2) + "\n");
 fs.writeFileSync(path.join(SALIDA, "data", "productos.json"), JSON.stringify({ productos }, null, 2) + "\n");
-if (borradores) console.log(`${borradores} ${borradores === 1 ? "producto en borrador (no se publica)" : "productos en borrador (no se publican)"}.`);
+if (borradores) console.log(`${borradores} ${borradores === 1 ? "producto inactivo (no se publica)" : "productos inactivos (no se publican)"}.`);
 console.log(`Catálogo compilado: ${productos.length} productos en ${tipos.length} tipos` +
   (omitidos ? `, ${omitidos} omitidos` : "") + (sinTipo ? `, ${sinTipo} sin tipo` : "") + ".");
