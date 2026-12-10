@@ -1,0 +1,18 @@
+{
+  "nombre": "PULSERA PLATA DOBLE CAPA HIP HOP",
+  "tipo": "pulseras",
+  "para": "hombre",
+  "material": "plata",
+  "image": "/images/productos/pulsera-plata-doble-capa-hip-hop.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/pulsera-plata-doble-capa-hip-hop-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

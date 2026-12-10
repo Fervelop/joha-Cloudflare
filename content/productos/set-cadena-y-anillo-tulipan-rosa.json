@@ -1,0 +1,18 @@
+{
+  "nombre": "SET CADENA Y ANILLO TULIPAN ROSA",
+  "tipo": "sets",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/set-cadena-y-anillo-tulipan-rosa.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-cadena-y-anillo-tulipan-rosa-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

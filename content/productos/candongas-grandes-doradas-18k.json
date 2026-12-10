@@ -1,0 +1,18 @@
+{
+  "nombre": "CANDONGAS GRANDES DORADAS 18K",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "oro",
+  "image": "/images/productos/candongas-grandes-doradas-18k.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/candongas-grandes-doradas-18k-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

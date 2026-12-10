@@ -1,0 +1,18 @@
+{
+  "nombre": "CADENA PLATA CORTE DIAMANTE",
+  "tipo": "cadenas",
+  "para": "hombre",
+  "material": "plata",
+  "image": "/images/productos/cadena-plata-corte-diamante.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/cadena-plata-corte-diamante-foto-2.webp"
+    }
+  ],
+  "inactivo": false,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

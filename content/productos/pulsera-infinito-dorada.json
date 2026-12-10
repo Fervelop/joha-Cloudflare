@@ -1,0 +1,18 @@
+{
+  "nombre": "PULSERA INFINITO DORADA",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/pulsera-infinito-dorada.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/pulsera-infinito-dorada-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

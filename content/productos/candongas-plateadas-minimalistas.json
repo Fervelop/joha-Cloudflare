@@ -1,0 +1,18 @@
+{
+  "nombre": "CANDONGAS PLATEADAS MINIMALISTAS",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/candongas-plateadas-minimalistas.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/candongas-plateadas-minimalistas-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

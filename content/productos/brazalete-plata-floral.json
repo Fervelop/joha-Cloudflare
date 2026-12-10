@@ -1,0 +1,18 @@
+{
+  "nombre": "BRAZALETE PLATA FLORAL",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "plata",
+  "image": "/images/productos/brazalete-plata-floral.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/brazalete-plata-floral-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

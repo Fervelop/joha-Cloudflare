@@ -1,0 +1,18 @@
+{
+  "nombre": "SET CADENA Y PULSERA IMPERIAL NEGRA",
+  "tipo": "sets",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/set-cadena-y-pulsera-imperial-negra.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-cadena-y-pulsera-imperial-negra-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

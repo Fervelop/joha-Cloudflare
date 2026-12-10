@@ -1,0 +1,18 @@
+{
+  "nombre": "SET CADENA Y PULSERA SERPIENTE DORADA 18K",
+  "tipo": "sets",
+  "para": "mujer",
+  "material": "oro",
+  "image": "/images/productos/set-cadena-y-pulsera-serpiente-dorada-18k.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-cadena-y-pulsera-serpiente-dorada-18k-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

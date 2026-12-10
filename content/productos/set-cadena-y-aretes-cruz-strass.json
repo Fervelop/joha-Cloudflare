@@ -1,0 +1,18 @@
+{
+  "nombre": "SET CADENA Y ARETES CRUZ STRASS",
+  "tipo": "sets",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/set-cadena-y-aretes-cruz-strass.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-cadena-y-aretes-cruz-strass-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

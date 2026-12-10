@@ -1,0 +1,18 @@
+{
+  "nombre": "SET 7 PARES ARETES CORAZON ORO ROSA",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "oro",
+  "image": "/images/productos/set-7-pares-aretes-corazon-oro-rosa.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-7-pares-aretes-corazon-oro-rosa-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

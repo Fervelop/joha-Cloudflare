@@ -1,0 +1,18 @@
+{
+  "nombre": "RELOJ NEGRO TRES ESFERAS",
+  "tipo": "relojes",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/reloj-negro-tres-esferas.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/reloj-negro-tres-esferas-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

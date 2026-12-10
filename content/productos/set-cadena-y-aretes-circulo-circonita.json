@@ -1,0 +1,18 @@
+{
+  "nombre": "SET CADENA Y ARETES CIRCULO CIRCONITA",
+  "tipo": "sets",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/set-cadena-y-aretes-circulo-circonita.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-cadena-y-aretes-circulo-circonita-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

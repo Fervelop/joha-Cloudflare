@@ -1,0 +1,18 @@
+{
+  "nombre": "SET 4 PULSERAS CRUZ Y CORAZON DORADAS",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/set-4-pulseras-cruz-y-corazon-doradas.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-4-pulseras-cruz-y-corazon-doradas-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

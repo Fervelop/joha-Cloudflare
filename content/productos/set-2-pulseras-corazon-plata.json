@@ -1,0 +1,18 @@
+{
+  "nombre": "SET 2 PULSERAS CORAZON PLATA",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "plata",
+  "image": "/images/productos/set-2-pulseras-corazon-plata.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-2-pulseras-corazon-plata-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

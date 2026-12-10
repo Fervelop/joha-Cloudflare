@@ -1,0 +1,18 @@
+{
+  "nombre": "CADENA CUERDA PUNK PLATA 60CM",
+  "tipo": "cadenas",
+  "para": "hombre",
+  "material": "plata",
+  "image": "/images/productos/cadena-cuerda-punk-plata-60cm.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/cadena-cuerda-punk-plata-60cm-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

@@ -1,0 +1,18 @@
+{
+  "nombre": "CADENA CORAZON DORADA 18K",
+  "tipo": "cadenas",
+  "para": "mujer",
+  "material": "oro",
+  "image": "/images/productos/cadena-corazon-dorada-18k.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/cadena-corazon-dorada-18k-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

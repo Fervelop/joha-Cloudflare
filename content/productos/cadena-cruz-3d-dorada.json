@@ -1,0 +1,18 @@
+{
+  "nombre": "CADENA CRUZ 3D DORADA",
+  "tipo": "cadenas",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/cadena-cruz-3d-dorada.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/cadena-cruz-3d-dorada-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

@@ -1,0 +1,18 @@
+{
+  "nombre": "CADENA PLATA 925 DORADA 45CM",
+  "tipo": "cadenas",
+  "para": "mujer",
+  "material": "plata",
+  "image": "/images/productos/cadena-plata-925-dorada-45cm.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/cadena-plata-925-dorada-45cm-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

@@ -1,0 +1,18 @@
+{
+  "nombre": "SET 2 CADENAS CUBANAS NEGRAS",
+  "tipo": "cadenas",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/set-2-cadenas-cubanas-negras.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-2-cadenas-cubanas-negras-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

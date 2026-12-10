@@ -1,0 +1,18 @@
+{
+  "nombre": "BRAZALETE CUBO BRILLANTE",
+  "tipo": "pulseras",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/brazalete-cubo-brillante.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/brazalete-cubo-brillante-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

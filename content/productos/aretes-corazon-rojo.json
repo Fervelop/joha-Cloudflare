@@ -1,0 +1,18 @@
+{
+  "nombre": "ARETES CORAZON ROJO",
+  "tipo": "aretes",
+  "para": "mujer",
+  "material": "rodio",
+  "image": "/images/productos/aretes-corazon-rojo.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/aretes-corazon-rojo-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

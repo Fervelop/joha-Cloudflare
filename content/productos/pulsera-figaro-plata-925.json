@@ -1,0 +1,18 @@
+{
+  "nombre": "PULSERA FIGARO PLATA 925",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "plata",
+  "image": "/images/productos/pulsera-figaro-plata-925.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/pulsera-figaro-plata-925-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

@@ -1,0 +1,18 @@
+{
+  "nombre": "PULSERA CORAZON STRASS PLATA",
+  "tipo": "pulseras",
+  "para": "mujer",
+  "material": "plata",
+  "image": "/images/productos/pulsera-corazon-strass-plata.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/pulsera-corazon-strass-plata-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

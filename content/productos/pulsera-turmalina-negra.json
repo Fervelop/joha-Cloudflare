@@ -1,0 +1,18 @@
+{
+  "nombre": "PULSERA TURMALINA NEGRA",
+  "tipo": "pulseras",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/pulsera-turmalina-negra.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/pulsera-turmalina-negra-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

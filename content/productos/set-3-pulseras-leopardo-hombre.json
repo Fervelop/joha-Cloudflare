@@ -1,0 +1,18 @@
+{
+  "nombre": "SET 3 PULSERAS LEOPARDO HOMBRE",
+  "tipo": "pulseras",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/set-3-pulseras-leopardo-hombre.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-3-pulseras-leopardo-hombre-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

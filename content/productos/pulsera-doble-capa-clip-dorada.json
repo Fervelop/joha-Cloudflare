@@ -1,0 +1,18 @@
+{
+  "nombre": "PULSERA DOBLE CAPA CLIP DORADA",
+  "tipo": "pulseras",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/pulsera-doble-capa-clip-dorada.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/pulsera-doble-capa-clip-dorada-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}

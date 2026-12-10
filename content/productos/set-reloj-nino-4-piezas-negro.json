@@ -1,0 +1,18 @@
+{
+  "nombre": "SET RELOJ NIÑO 4 PIEZAS NEGRO",
+  "tipo": "relojes",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/set-reloj-nino-4-piezas-negro.webp",
+  "galeria": [
+    {
+      "foto": "/images/productos/set-reloj-nino-4-piezas-negro-foto-2.webp"
+    }
+  ],
+  "inactivo": true,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-10"
+}
