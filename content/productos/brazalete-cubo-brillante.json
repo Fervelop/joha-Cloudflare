@@ -9,7 +9,7 @@
       "foto": "/images/productos/brazalete-cubo-brillante-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,
