@@ -1,13 +1,13 @@
 {
-  "nombre": "PULSERA *PLATA* CON CHARM",
-  "tipo": "pulseras",
   "para": "mujer",
-  "material": "rodio",
-  "image": "/images/productos/pulsera-plata-con-charm.webp",
-  "galeria": [],
   "agotado": false,
+  "material": "plata",
   "destacado": true,
-  "regalo": true,
+  "nombre": "PULSERA *PLATA* LEY 925 CON CHARM ",
   "orden": 100,
+  "regalo": true,
+  "tipo": "pulseras",
+  "galeria": [],
+  "image": "/images/productos/pulsera-plata-con-charm.webp",
   "fecha": "2026-12-03"
 }
