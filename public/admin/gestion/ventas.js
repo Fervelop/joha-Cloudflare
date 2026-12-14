@@ -170,16 +170,26 @@
   /* ---------- registrar una venta hecha fuera de la página ---------- */
   function nueva() {
     const E = C.E, lv = vendedores();
-    // piezas: las publicadas y las que están en el inventario
+    // piezas: las publicadas y las que están en el inventario (también las inactivas, si hay existencias)
     const piezas = new Map();
     E.productos.forEach((p, slug) => piezas.set(slug, p.nombre));
     E.inv.forEach((i, slug) => { if (!piezas.has(slug)) piezas.set(slug, slug.replace(/-/g, " ")); });
     const porNombre = new Map([...piezas].map(([s, n]) => [norm(n), s]));
+    /* disponible: con existencias en el inventario, o sin controlar y no marcada agotada;
+       las retiradas del catálogo y las agotadas solo salen si se pide «Mostrar agotadas» */
+    const retirada = slug => { const p = E.productos.get(slug); return !!(p && p.descontinuada) || ((E.datos && E.datos.retiradas) || []).includes(slug); };
+    const stockDe = slug => { const i = E.inv.get(slug); return i ? i.stock : null; };
+    const disponible = slug => { const st = stockDe(slug); if (st != null) return st > 0; const p = E.productos.get(slug); return !!p && !p.agotado && !retirada(slug); };
+    const etiqueta = slug => { const st = stockDe(slug); return st == null ? (disponible(slug) ? "" : "Agotada") : st > 0 ? `Quedan ${st}` : "Agotada"; };
+    const opciones = todas => [...piezas].filter(([slug]) => todas || disponible(slug))
+      .sort((a, b) => a[1].localeCompare(b[1], "es"))
+      .map(([slug, n]) => `<option value="${esc(n)}" label="${esc(etiqueta(slug))}">`).join("");
+    const nDisp = [...piezas.keys()].filter(disponible).length, nAgot = piezas.size - nDisp;
     const d = document.createElement("dialog");
     d.className = "dlg ven-dlg ven-nueva";
     d.innerHTML = `<form method="dialog" novalidate><h2>Registrar venta</h2>
       <p class="sub">Para ventas por WhatsApp, en persona o por Instagram. Descuenta las existencias del inventario.</p>
-      <datalist id="vn-piezas">${[...piezas].map(([, n]) => `<option value="${esc(n)}">`).join("")}</datalist>
+      <datalist id="vn-piezas">${opciones(false)}</datalist>
       <div class="vn-fila">
         <div class="campo"><label for="vn-vend">Vendió</label><select id="vn-vend">${lv.map(n => `<option>${esc(n)}</option>`).join("")}</select></div>
         <div class="campo"><label for="vn-fecha">Fecha</label><input id="vn-fecha" type="date" value="${new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10)}"></div>
@@ -189,6 +199,7 @@
         <div class="campo"><label for="vn-cel">Celular (opcional)</label><input id="vn-cel" inputmode="tel" maxlength="20"></div>
       </div>
       <div class="vn-items" id="vn-items"></div>
+      <p class="vn-lista">${nDisp} ${nDisp === 1 ? "pieza disponible" : "piezas disponibles"}${nAgot ? `<label class="chk"><input type="checkbox" id="vn-agotadas"> Mostrar también las ${nAgot} agotadas</label>` : ""}</p>
       <button type="button" class="btn-min" id="vn-mas">+ Otra pieza</button>
       <p class="vn-total">Total: <b id="vn-total">$0</b></p>
       <fieldset class="vn-pago"><legend>¿Cuánto pagó la clienta?</legend>
@@ -207,14 +218,24 @@
       f.innerHTML = `<input class="vn-p" list="vn-piezas" placeholder="Escribe el nombre de la pieza" aria-label="Pieza">
         <input class="vn-c" type="number" min="1" value="1" inputmode="numeric" aria-label="Cantidad">
         <input class="vn-v" type="text" ${JohaPesos.ATTR} placeholder="Precio c/u" aria-label="Precio por unidad">
-        <button type="button" class="x" aria-label="Quitar pieza">×</button>`;
-      const p = f.querySelector(".vn-p"), val = f.querySelector(".vn-v");
+        <button type="button" class="x" aria-label="Quitar pieza">×</button>
+        <p class="vn-aviso" hidden></p>`;
+      const p = f.querySelector(".vn-p"), val = f.querySelector(".vn-v"), cant = f.querySelector(".vn-c"), aviso = f.querySelector(".vn-aviso");
+      // aviso (no bloquea): la pieza está agotada o se venden más de las que hay
+      const revisar = () => {
+        const slug = f.dataset.slug, st = slug ? stockDe(slug) : null, c = Math.max(1, +cant.value || 1);
+        const txt = !slug ? "" : st != null && st < c ? (st <= 0 ? "Esta pieza está en 0 en el inventario. Si llegaron más, registra primero la compra en Inventario."
+          : `Solo hay ${st} en el inventario: quedará en 0.`) : st == null && !disponible(slug) ? "Esta pieza está marcada como agotada." : "";
+        aviso.textContent = txt; aviso.hidden = !txt;
+      };
+      cant.addEventListener("input", revisar);
       p.addEventListener("change", () => {
         const slug = porNombre.get(norm(p.value));
         f.dataset.slug = slug || "";
         p.classList.toggle("mal", !slug && !!p.value);
         const inv = slug && E.inv.get(slug);
         if (inv && inv.precio && !val.value) val.value = JohaPesos.fmt(inv.precio);
+        revisar();
         total();
       });
       f.querySelectorAll("input").forEach(i => i.addEventListener("input", total));
@@ -225,6 +246,8 @@
     const total = () => { const t = items().reduce((s, i) => s + i.cant * i.precio, 0); d.querySelector("#vn-total").textContent = C.pesos(t); return t; };
     fila();
     d.querySelector("#vn-mas").addEventListener("click", fila);
+    const chkAg = d.querySelector("#vn-agotadas");
+    if (chkAg) chkAg.addEventListener("change", () => { d.querySelector("#vn-piezas").innerHTML = opciones(chkAg.checked); });
     const vend = d.querySelector("#vn-vend");
     const entregoL = d.querySelector("#vn-entrego-l");
     vend.addEventListener("change", () => { entregoL.hidden = norm(vend.value) === norm(lv[0]); });

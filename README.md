@@ -108,6 +108,8 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Entrega del vendedor a JOHA:** lo que el vendedor cobró y aún no entrega, con «+ Entrega».
 - Resúmenes: total vendido y ganancia del período, por cobrar a clientas, por entregar por vendedor
   y ventas por vendedor. Filtros por mes, vendedor, Con saldo / Pagadas / Por entregar y búsqueda.
+- En «Registrar venta» la lista muestra solo las piezas **disponibles** (con existencias, o sin controlar y no agotadas),
+  con cuántas quedan; la casilla «Mostrar también las agotadas» las incluye. Avisa si se venden más de las que hay.
 - Las ventas anteriores a esta función quedaron como **vendedor JOHA, pagadas y entregadas**.
 - Nada de esto genera publicaciones del sitio (vive en la base de datos).
 - Los valores en pesos (ventas, abonos, precios, costos) se escriben como en Colombia, con o sin puntos

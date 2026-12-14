@@ -396,3 +396,6 @@ tr.con-error td{background:#fff6f5}
 .sf-foto img{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/10px 10px;object-fit:contain}
 .sf-et{font-size:.75rem;font-weight:700;color:var(--dorado)}
 .sf-btn{height:30px;font-size:.8rem;border-style:dotted}
+.vn-lista{margin:6px 0 2px;font-size:.85rem;color:var(--suave);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.vn-lista .chk{font-size:.85rem;font-weight:600}
+.vn-aviso{grid-column:1/-1;flex-basis:100%;margin:2px 0 0;font-size:.82rem;color:#8a5a00;background:#fff6e0;border-radius:8px;padding:6px 10px}
