@@ -110,6 +110,11 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   y ventas por vendedor. Filtros por mes, vendedor, Con saldo / Pagadas / Por entregar y búsqueda.
 - En «Registrar venta» la lista muestra solo las piezas **disponibles** (con existencias, o sin controlar y no agotadas),
   con cuántas quedan; la casilla «Mostrar también las agotadas» las incluye. Avisa si se venden más de las que hay.
+- **Entrega de cada pieza a la clienta:** Pendiente → Lista para entregar → Enviado (transportadora y guía) → Entregado
+  (fecha, quién y nota). Botón «Marcar todas como…», «Enviar guía por WhatsApp» con el mensaje listo, filtro
+  «Por entregar a clientas», resumen de cuántas faltan y aviso en rojo para las que llevan más de 3 días sin entregar.
+  Transportadoras editables en **Página → Ajustes generales → Transportadoras**. Al registrar una venta se elige si
+  las piezas quedan pendientes, listas o entregadas en el momento. Las ventas anteriores ya pagadas quedaron entregadas.
 - Las ventas anteriores a esta función quedaron como **vendedor JOHA, pagadas y entregadas**.
 - Nada de esto genera publicaciones del sitio (vive en la base de datos).
 - Los valores en pesos (ventas, abonos, precios, costos) se escriben como en Colombia, con o sin puntos

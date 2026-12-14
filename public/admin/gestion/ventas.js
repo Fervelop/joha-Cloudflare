@@ -13,7 +13,19 @@
     const l = Array.isArray(C.E.ajustes && C.E.ajustes.vendedores) ? C.E.ajustes.vendedores.map(v => String(typeof v === "string" ? v : (v && v.nombre) || "").trim()).filter(Boolean) : [];
     return l.length ? l : ["JOHA", "FER"];
   };
-  const tienda = () => vendedores()[0];   // el primero de la lista es la tienda: no «entrega» dinero
+  const tienda = () => vendedores()[0];
+  const transportadoras = () => {
+    const l = Array.isArray(C.E.ajustes && C.E.ajustes.transportadoras) ? C.E.ajustes.transportadoras.map(v => String(typeof v === "string" ? v : (v && v.nombre) || "").trim()).filter(Boolean) : [];
+    return l.length ? l : ["Interrapidísimo", "Servientrega", "Coordinadora", "Envía", "Domicilio"];
+  };
+  /* entrega de cada pieza a la clienta */
+  const ENT = { pendiente: "Pendiente", lista: "Lista para entregar", enviado: "Enviado", entregado: "Entregado" };
+  const DIAS_AVISO = 3;
+  const estEnt = i => (ENT[i.entrega] ? i.entrega : "pendiente");
+  const diasDesde = f => { const t = Date.parse(f); return isNaN(t) ? 0 : Math.floor((Date.now() - t) / 86400000); };
+  const hoyLocal = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+  // celular colombiano para wa.me: 3001234567 → 573001234567
+  const waNum = c => { const d = String(c || "").replace(/\D/g, ""); return d.length === 10 && d[0] === "3" ? "57" + d : d; };   // el primero de la lista es la tienda: no «entrega» dinero
   const fechaDe = p => p.vendido || p.actualizado || p.creado || "";
   const mesDe = f => String(f).slice(0, 7);
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -30,8 +42,22 @@
     return {
       total, costo, ganancia: total - costo, sinCosto: p.items.some(i => !i.costo),
       cobrado, saldo: Math.max(0, total - cobrado), entregado, vend, esTienda,
-      porEntregar: esTienda ? 0 : Math.max(0, cobrado - entregado)
+      porEntregar: esTienda ? 0 : Math.max(0, cobrado - entregado),
+      ent: entregaDe(p)
     };
+  }
+
+  // resumen de la entrega de una venta: cuántas piezas en cada estado y hace cuánto espera la más vieja
+  function entregaDe(p) {
+    const n = { pendiente: 0, lista: 0, enviado: 0, entregado: 0 };
+    let dias = 0;
+    p.items.forEach(i => {
+      const e = estEnt(i); n[e] += i.cant;
+      // pendiente o lista: desde la venta; enviada: desde el envío
+      if (e !== "entregado") dias = Math.max(dias, diasDesde(e === "enviado" && i.entrega_fecha ? i.entrega_fecha : fechaDe(p)));
+    });
+    const piezas = p.items.reduce((s, i) => s + i.cant, 0), faltan = piezas - n.entregado;
+    return { n, piezas, faltan, dias: faltan ? dias : 0, vieja: faltan > 0 && dias > DIAS_AVISO };
   }
 
   function ventas() { return (C.E.datos.pedidos || []).filter(p => p.estado === "vendida"); }
@@ -54,13 +80,17 @@
     // pendientes: de todas las ventas (las deudas no dependen del mes)
     const porCobrar = todas.reduce((s, x) => s + x.k.saldo, 0);
     const nCobrar = todas.filter(x => x.k.saldo > 0).length;
+    const sinEntregar = todas.filter(x => x.k.ent.faltan > 0);
+    const piezasFaltan = sinEntregar.reduce((s, x) => s + x.k.ent.faltan, 0);
+    const nViejas = sinEntregar.filter(x => x.k.ent.vieja).length;
+    const porEstado = ["pendiente", "lista", "enviado"].map(e => [e, todas.reduce((s, x) => s + x.k.ent.n[e], 0)]).filter(([, c]) => c);
     const entregar = new Map();
     todas.forEach(x => { if (x.k.porEntregar) entregar.set(x.k.vend, (entregar.get(x.k.vend) || 0) + x.k.porEntregar); });
 
     const q = norm(S.q);
     const lista = enPeriodo.filter(x =>
       (!S.vendedor || norm(x.k.vend) === norm(S.vendedor)) &&
-      (S.estado === "todas" || (S.estado === "saldo" && x.k.saldo > 0) || (S.estado === "pagadas" && !x.k.saldo) || (S.estado === "entregar" && x.k.porEntregar > 0)) &&
+      (S.estado === "todas" || (S.estado === "saldo" && x.k.saldo > 0) || (S.estado === "pagadas" && !x.k.saldo) || (S.estado === "entregar" && x.k.porEntregar > 0) || (S.estado === "piezas" && x.k.ent.faltan > 0)) &&
       (!q || norm([x.p.ref, x.p.nombre, x.p.celular, ...x.p.items.map(i => i.nombre)].join(" ")).includes(q)));
     const pg = C.paginar("ventas", lista);
     const lv = vendedores();
@@ -71,14 +101,16 @@
       <div class="barra ven-barra">
         <select id="v-periodo" aria-label="Periodo">${meses.map(m => `<option value="${m}"${m === S.periodo ? " selected" : ""}>${m === hoy ? "Este mes" : nombreMes(m)}</option>`).join("")}<option value="todo"${S.periodo === "todo" ? " selected" : ""}>Todo</option></select>
         <select id="v-vend" aria-label="Vendedor"><option value="">Todos los vendedores</option>${lv.map(n => `<option${norm(n) === norm(S.vendedor) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
-        <div class="filtros" role="group" aria-label="Estado de pago">${[["todas", "Todas"], ["saldo", "Con saldo"], ["pagadas", "Pagadas"], ["entregar", "Por entregar"]].map(([k, t]) => `<button type="button" class="chip" data-vf="${k}" aria-pressed="${S.estado === k}">${t}</button>`).join("")}</div>
+        <div class="filtros" role="group" aria-label="Filtros">${[["todas", "Todas"], ["saldo", "Con saldo"], ["pagadas", "Pagadas"], ["piezas", "Por entregar a clientas"], ["entregar", "Dinero por entregar"]].map(([k, t]) => `<button type="button" class="chip" data-vf="${k}" aria-pressed="${S.estado === k}">${t}</button>`).join("")}</div>
         <input class="buscar" id="v-buscar" type="search" placeholder="Buscar cliente, pieza o código" value="${esc(S.q)}" aria-label="Buscar venta">
       </div>
       <div class="ven-kpis">
         <div class="kpi"><span class="et">Vendido · ${S.periodo === "todo" ? "todo" : S.periodo === hoy ? "este mes" : nombreMes(S.periodo)}</span><span class="val">${P(vendido)}</span><small>${enPeriodo.length} ${enPeriodo.length === 1 ? "venta" : "ventas"}</small></div>
         <div class="kpi"><span class="et">Ganancia</span><span class="val">${P(ganancia)}</span><small>${sinCosto ? "Algunas piezas no tienen costo registrado" : "Precio vendido menos costo"}</small></div>
         <div class="kpi${porCobrar ? " aviso" : ""}"><span class="et">Por cobrar a clientas</span><span class="val">${P(porCobrar)}</span><small>${nCobrar} ${nCobrar === 1 ? "venta con saldo" : "ventas con saldo"}</small></div>
-        <div class="kpi${entregar.size ? " aviso" : ""}"><span class="et">Por entregar a ${esc(tienda())}</span>${entregar.size ? [...entregar].map(([n, val]) => `<span class="fila-kpi"><b>${esc(n)}</b> ${P(val)}</span>`).join("") : `<span class="val">${P(0)}</span>`}<small>Lo que cada vendedor cobró y aún no entrega</small></div>
+        <div class="kpi${nViejas ? " alerta" : piezasFaltan ? " aviso" : ""}"><span class="et">Por entregar a clientas</span><span class="val">${sinEntregar.length} ${sinEntregar.length === 1 ? "venta" : "ventas"}</span>
+          <small>${piezasFaltan ? `${piezasFaltan} ${piezasFaltan === 1 ? "pieza" : "piezas"}: ${porEstado.map(([e, c]) => `${c} ${{ pendiente: c === 1 ? "pendiente" : "pendientes", lista: c === 1 ? "lista" : "listas", enviado: c === 1 ? "enviada" : "enviadas" }[e]}`).join(" · ")}` : "Todo entregado"}${nViejas ? `<br><b class="rojo">${nViejas} con más de ${DIAS_AVISO} días</b>` : ""}</small></div>
+        <div class="kpi${entregar.size ? " aviso" : ""}"><span class="et">Dinero por entregar a ${esc(tienda())}</span>${entregar.size ? [...entregar].map(([n, val]) => `<span class="fila-kpi"><b>${esc(n)}</b> ${P(val)}</span>`).join("") : `<span class="val">${P(0)}</span>`}<small>Lo que cada vendedor cobró y aún no entrega</small></div>
       </div>
       ${porVend.size ? `<div class="ven-porvend"><span class="et">Ventas por vendedor</span>${[...porVend].sort((a, b) => b[1].total - a[1].total).map(([n, r]) => `<span class="pv"><b>${esc(n)}</b> ${P(r.total)} <small>(${r.n})</small></span>`).join("")}</div>` : ""}
       ${lista.length ? `<div class="ventas">${pg.items.map(x => tarjeta(x.p, x.k, lv)).join("")}</div>${pg.nav}`
@@ -86,19 +118,86 @@
     enlazar();
   }
 
+  function chipEnt(i) {
+    const e = estEnt(i);
+    const extra = e === "enviado" ? [i.transportadora, i.guia ? "guía " + i.guia : ""].filter(Boolean).join(" · ")
+      : e === "entregado" ? [i.entrega_fecha ? dia(i.entrega_fecha) : "", i.entrega_por].filter(Boolean).join(" · ") : "";
+    return `<span class="pt" aria-hidden="true"></span>${ENT[e]}${extra ? ` <small>${esc(extra)}</small>` : ""}${i.entrega_nota && e !== "pendiente" ? ` <small class="nt">«${esc(i.entrega_nota)}»</small>` : ""}`;
+  }
+  function bloqueEntrega(p, k) {
+    const e = k.ent, enviados = p.items.filter(i => estEnt(i) === "enviado" && i.transportadora);
+    const badge = !e.faltan ? `<span class="badge ok">Entregado</span>`
+      : `<span class="badge ${e.vieja ? "mal" : "pend"}">${e.n.entregado ? `Faltan ${e.faltan} de ${e.piezas}` : e.piezas === 1 ? ENT[estEnt(p.items[0])] : `${e.faltan} por entregar`}</span>`;
+    const wa = enviados.length && p.celular ? `<a class="btn-min wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.celular)}?text=${encodeURIComponent(msgGuia(p, enviados))}">Enviar guía por WhatsApp</a>` : "";
+    return `<div class="pago entrega${e.vieja ? " vieja" : ""}"><span class="et">Entrega a la clienta</span>${badge}
+      ${e.faltan && e.dias ? `<small class="${e.vieja ? "rojo" : ""}">Hace ${e.dias} ${e.dias === 1 ? "día" : "días"} sin entregar</small>` : ""}
+      ${p.items.length > 1 ? `<button type="button" class="btn-min" data-ent-todas="${p.id}">Marcar todas como…</button>` : ""}${wa}</div>`;
+  }
+  function msgGuia(p, enviados) {
+    const grupos = new Map();
+    enviados.forEach(i => { const c = i.transportadora + "|" + i.guia; if (!grupos.has(c)) grupos.set(c, { t: i.transportadora, g: i.guia, piezas: [] }); grupos.get(c).piezas.push(`${i.cant} × ${i.nombre}`); });
+    const nom = String(p.nombre || "").trim().split(/\s+/)[0];
+    return `Hola${nom && nom !== "Venta" ? " " + nom : ""} 🌷 Tu pedido de *JOHA* (${p.ref}) ya va en camino 💕\n\n` +
+      [...grupos.values()].map(g => `📦 Transportadora: *${g.t}*${g.g ? `\n🔢 Número de guía: *${g.g}*` : ""}\n${g.piezas.map(x => "• " + x).join("\n")}`).join("\n\n") +
+      `\n\nCualquier duda, escríbenos por aquí.\n\n🌹 *JOHA – Brilla con tu esencia.*`;
+  }
+
+  /* diálogo de entrega: una pieza o todas las de la venta */
+  function dialogoEntrega(p, items) {
+    const lv = vendedores(), base = items[0], est0 = items.length === 1 ? estEnt(base) : "";
+    const d = document.createElement("dialog");
+    d.className = "dlg ven-dlg";
+    d.innerHTML = `<form method="dialog" novalidate><h2>${items.length === 1 ? "Entrega de la pieza" : "Entrega de todas las piezas"}</h2>
+      <p class="sub">${items.length === 1 ? `${base.cant} × ${esc(base.nombre)}` : `${items.length} piezas de ${esc(p.ref)}`} · ${esc(p.nombre || "Sin nombre")}</p>
+      <fieldset class="ent-est"><legend>Estado</legend>${Object.entries(ENT).map(([k, t]) => `<label class="chk"><input type="radio" name="ee" value="${k}"${k === (est0 || "entregado") ? " checked" : ""}> <span class="pt e-${k}"></span>${t}</label>`).join("")}</fieldset>
+      <div class="ent-env">
+        <div class="vn-fila">
+          <div class="campo"><label for="ee-tr">Transportadora</label><input id="ee-tr" list="ee-trs" maxlength="40" value="${esc(items.length === 1 ? base.transportadora || "" : "")}" placeholder="Elige o escribe"><datalist id="ee-trs">${transportadoras().map(t => `<option value="${esc(t)}">`).join("")}</datalist></div>
+          <div class="campo"><label for="ee-guia">Número de guía</label><input id="ee-guia" maxlength="40" value="${esc(items.length === 1 ? base.guia || "" : "")}" placeholder="Opcional"></div>
+        </div>
+      </div>
+      <div class="ent-mas">
+        <div class="vn-fila">
+          <div class="campo"><label for="ee-fecha">Fecha</label><input id="ee-fecha" type="date" value="${esc(items.length === 1 && base.entrega_fecha ? String(base.entrega_fecha).slice(0, 10) : hoyLocal())}"></div>
+          <div class="campo"><label for="ee-por">¿Quién?</label><select id="ee-por">${[...new Set([...lv, p.vendedor || ""])].filter(Boolean).map(n => `<option${norm(n) === norm((items.length === 1 && base.entrega_por) || p.vendedor || lv[0]) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+        </div>
+        <div class="campo"><label for="ee-nota">Nota (opcional)</label><input id="ee-nota" maxlength="140" value="${esc(items.length === 1 ? base.entrega_nota || "" : "")}" placeholder="Ej.: en el centro comercial, la recibió la hermana…"></div>
+      </div>
+      <p class="vn-error" id="ee-error" hidden></p>
+      <div class="dlg-pie"><button type="button" class="btn-sec" id="ee-no">Cancelar</button><button type="submit" class="btn-pri" id="ee-ok">Guardar</button></div></form>`;
+    document.body.appendChild(d);
+    const sel = () => (d.querySelector('[name="ee"]:checked') || {}).value;
+    const ver = () => { const e = sel(); d.querySelector(".ent-env").hidden = e !== "enviado"; d.querySelector(".ent-mas").hidden = e === "pendiente"; };
+    d.querySelectorAll('[name="ee"]').forEach(r => r.addEventListener("change", ver)); ver();
+    d.querySelector("#ee-no").addEventListener("click", () => d.close());
+    d.addEventListener("close", () => d.remove());
+    d.querySelector("#ee-ok").addEventListener("click", async ev => {
+      ev.preventDefault();
+      const e = sel(), tr = d.querySelector("#ee-tr").value.trim(), err = d.querySelector("#ee-error");
+      if (e === "enviado" && !tr) { err.textContent = "Escribe la transportadora."; err.hidden = false; d.querySelector("#ee-tr").focus(); return; }
+      d.close();
+      await hacer({ accion: "entrega-pieza", id: p.id, items: items.map(i => i.iid), estado: e, transportadora: tr, guia: d.querySelector("#ee-guia").value.trim(),
+        fecha: d.querySelector("#ee-fecha").value, por: d.querySelector("#ee-por").value, nota: d.querySelector("#ee-nota").value.trim() },
+        items.length === 1 ? `Pieza: ${ENT[e].toLowerCase()}.` : `Todas las piezas: ${ENT[e].toLowerCase()}.`);
+    });
+    d.showModal();
+  }
+
   function tarjeta(p, k, lv) {
     const P = C.pesos;
     const opts = [...new Set([...lv, k.vend])].map(n => `<option${norm(n) === norm(k.vend) ? " selected" : ""}>${esc(n)}</option>`).join("");
     const pct = k.total ? Math.min(100, Math.round(k.cobrado / k.total * 100)) : 100;
-    return `<article class="venta" data-v="${p.id}">
+    return `<article class="venta${k.ent.vieja ? " vieja" : ""}" data-v="${p.id}">
       <header><div><b class="ref">${esc(p.ref)}</b> <span class="org">${p.origen === "manual" ? "Venta directa" : "Pedido de la página"}</span>
         <div class="dato">${esc(dia(fechaDe(p)))} · ${esc(p.nombre || "Sin nombre")}${p.celular ? ` · ${esc(p.celular)}` : ""}</div></div>
         <label class="vend">Vendió <select data-vendedor="${p.id}">${opts}</select></label></header>
       <ul class="ven-items">${p.items.map(i => `<li><span class="n">${i.cant} × ${esc(i.nombre)}</span>
         <button type="button" class="ven-precio" data-vp="${p.id}" data-slug="${esc(i.slug)}" data-nom="${esc(i.nombre)}" data-val="${i.precio || 0}" title="Cambiar el valor vendido">${P(i.precio || 0)} c/u<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-        <span class="st">${P((i.precio || 0) * i.cant)}</span></li>`).join("")}</ul>
+        <span class="st">${P((i.precio || 0) * i.cant)}</span>
+        <button type="button" class="ent-chip e-${estEnt(i)}" data-ent="${p.id}" data-iid="${i.iid}" title="Cambiar la entrega de esta pieza">${chipEnt(i)}</button></li>`).join("")}</ul>
       <div class="ven-tot"><span>Total <b>${P(k.total)}</b></span><span>Ganancia <b>${P(k.ganancia)}</b>${k.sinCosto ? ' <small title="Hay piezas sin costo registrado">*</small>' : ""}</span></div>
       <div class="ven-pagos">
+        ${bloqueEntrega(p, k)}
         <div class="pago"><span class="et">Clienta</span>
           ${k.saldo ? `<span class="badge pend">Saldo ${P(k.saldo)}</span>` : `<span class="badge ok">Pagado</span>`}
           <span class="barra-pago" aria-hidden="true"><i style="width:${pct}%"></i></span><small>Pagó ${P(k.cobrado)} de ${P(k.total)}</small>
@@ -162,6 +261,15 @@
       const r = await pedirValor(cobro ? "Abono de la clienta" : "Entrega del vendedor", cobro ? `Falta por pagar ${C.pesos(+b.dataset.sug)}` : `Falta por entregar ${C.pesos(+b.dataset.sug)}`, +b.dataset.sug, true);
       if (r && r.valor > 0) hacer({ accion: "abono", id: +b.dataset.abono, tipo: b.dataset.tipo, valor: r.valor, nota: r.nota }, cobro ? "Abono registrado." : "Entrega registrada.");
     }));
+    const venta = id => ventas().find(x => x.id === id);
+    v.querySelectorAll("[data-ent]").forEach(b => b.addEventListener("click", () => {
+      const p = venta(+b.dataset.ent), i = p && p.items.find(x => x.iid === +b.dataset.iid);
+      if (i) dialogoEntrega(p, [i]);
+    }));
+    v.querySelectorAll("[data-ent-todas]").forEach(b => b.addEventListener("click", () => {
+      const p = venta(+b.dataset.entTodas);
+      if (p) dialogoEntrega(p, p.items);
+    }));
     v.querySelectorAll("[data-borrar-abono]").forEach(b => b.addEventListener("click", () => {
       if (confirm("¿Borrar este pago del historial?")) hacer({ accion: "abono-borrar", id: +b.dataset.v, abono: +b.dataset.borrarAbono }, "Pago borrado.");
     }));
@@ -207,6 +315,7 @@
         <label class="chk"><input type="radio" name="vn-pago" value="parcial"> Un abono de <input id="vn-abono" type="text" ${JohaPesos.ATTR} placeholder="0" class="corto"></label>
         <label class="chk"><input type="radio" name="vn-pago" value="nada"> Nada todavía</label>
       </fieldset>
+      <div class="campo"><label for="vn-ent">Entrega de las piezas</label><select id="vn-ent"><option value="pendiente">Pendiente</option><option value="lista">Lista para entregar</option><option value="entregado">Entregadas en el momento</option></select></div>
       <label class="chk" id="vn-entrego-l" hidden><input type="checkbox" id="vn-entrego"> El vendedor ya entregó el dinero a ${esc(lv[0])}</label>
       <p class="vn-error" id="vn-error" hidden></p>
       <div class="dlg-pie"><button type="button" class="btn-sec" id="vn-no">Cancelar</button><button type="submit" class="btn-pri" value="ok" id="vn-ok">Registrar venta</button></div></form>`;
@@ -263,7 +372,7 @@
       const entrega = !entregoL.hidden && d.querySelector("#vn-entrego").checked ? cobro : 0;
       const btn = d.querySelector("#vn-ok"); btn.disabled = true; btn.textContent = "Registrando…";
       try {
-        const r = await C.api("venta", { accion: "nueva", vendedor: vend.value, fecha: d.querySelector("#vn-fecha").value, nombre: d.querySelector("#vn-nombre").value, celular: d.querySelector("#vn-cel").value, items: it, cobro, entrega });
+        const r = await C.api("venta", { accion: "nueva", vendedor: vend.value, fecha: d.querySelector("#vn-fecha").value, nombre: d.querySelector("#vn-nombre").value, celular: d.querySelector("#vn-cel").value, items: it, cobro, entrega, estadoEntrega: d.querySelector("#vn-ent").value });
         d.close("ok"); d.remove();
         C.toast(`Venta ${r.ref || ""} registrada. Inventario actualizado.`);
         S.periodo = d.querySelector("#vn-fecha").value.slice(0, 7) || S.periodo;

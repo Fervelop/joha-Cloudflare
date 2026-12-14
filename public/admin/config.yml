@@ -781,6 +781,14 @@ collections:
             default: ["JOHA", "FER"]
             hint: "Quién puede registrar ventas. El primero es la tienda: sus ventas no tienen que «entregar» dinero. Los demás sí (Ventas muestra cuánto falta por entregar)."
             field: { name: nombre, label: Nombre, widget: string }
+          - name: transportadoras
+            label: "Transportadoras (Gestión → Ventas → Entrega)"
+            label_singular: transportadora
+            widget: list
+            required: false
+            default: ["Interrapidísimo", "Servientrega", "Coordinadora", "Envía", "Domicilio"]
+            hint: "Aparecen como opciones al marcar una pieza como «Enviado». También se puede escribir otra en el momento."
+            field: { name: nombre, label: Nombre, widget: string }
           - name: pagos
             label: "Formas de pago (mensaje de cotización)"
             label_singular: forma de pago

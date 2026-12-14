@@ -30,5 +30,12 @@
   "vendedores": [
     "JOHA",
     "FER"
+  ],
+  "transportadoras": [
+    "Interrapidísimo",
+    "Servientrega",
+    "Coordinadora",
+    "Envía",
+    "Domicilio"
   ]
 }

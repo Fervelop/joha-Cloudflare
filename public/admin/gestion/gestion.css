@@ -297,7 +297,7 @@ tr.con-error td{background:#fff6f5}
 .ven-barra select{border:1px solid var(--borde);border-radius:12px;padding:9px 12px;background:#fff;font:inherit}
 .ven-barra .filtros{display:flex;gap:6px;flex-wrap:wrap}
 .ven-barra .buscar{flex:1 1 200px;min-width:0}
-.ven-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.ven-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
 .ven-kpis .kpi{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ven-kpis .et{font-size:.85rem;color:var(--suave);font-weight:700}
 .ven-kpis .val{font-size:1.5rem;font-weight:700;color:var(--vino);font-variant-numeric:tabular-nums}
@@ -399,3 +399,32 @@ tr.con-error td{background:#fff6f5}
 .vn-lista{margin:6px 0 2px;font-size:.85rem;color:var(--suave);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .vn-lista .chk{font-size:.85rem;font-weight:600}
 .vn-aviso{grid-column:1/-1;flex-basis:100%;margin:2px 0 0;font-size:.82rem;color:#8a5a00;background:#fff6e0;border-radius:8px;padding:6px 10px}
+
+/* entrega de las piezas a la clienta */
+.ven-items li{grid-template-columns:minmax(0,1fr) auto auto}
+.ent-chip{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin:-2px 0 4px;padding:3px 10px;border-radius:999px;border:1px solid var(--borde);background:#fff;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;text-align:left;color:var(--suave)}
+.ent-chip small{font-weight:600;color:var(--suave)}
+.ent-chip .nt{font-style:italic}
+.ent-chip:hover{border-color:var(--dorado)}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c9a24b;flex:none}
+.e-pendiente .pt,.pt.e-pendiente{background:#d08a1f}
+.e-lista .pt,.pt.e-lista{background:#7a6cc4}
+.e-enviado .pt,.pt.e-enviado{background:#2b7fc4}
+.e-entregado .pt,.pt.e-entregado{background:#2fa25e}
+.ent-chip.e-pendiente{color:#8a5a12;background:#fdf6e9}
+.ent-chip.e-lista{color:#51459a;background:#f3f1fb}
+.ent-chip.e-enviado{color:#1d5d93;background:#eef5fc}
+.ent-chip.e-entregado{color:#1f7a45;background:#eef8f2}
+.badge.mal{background:#fbe3e3;color:#9b2c2c}
+.rojo{color:#b42318}
+.venta.vieja{border-color:#e8a3a3;box-shadow:inset 4px 0 0 #d64545}
+.pago.entrega.vieja{border-color:#e8a3a3;background:#fff8f8}
+.kpi.alerta{border-color:#e8a3a3;background:#fff8f8}
+.ent-est{border:0;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ent-est legend{font-weight:700;margin-bottom:6px}
+.ent-est .chk{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--borde);border-radius:12px;cursor:pointer;font-weight:600}
+.ent-est .chk:has(input:checked){border-color:var(--vino);background:#fbf3f5}
+.ent-est .chk input{width:auto;margin:0}
+.ent-env[hidden],.ent-mas[hidden]{display:none}
+@media (max-width:520px){.ent-est{grid-template-columns:1fr}}
+.ven-kpis .kpi.alerta{border-color:#e8a3a3;background:#fff8f8}
