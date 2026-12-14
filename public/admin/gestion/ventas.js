@@ -118,7 +118,7 @@
     if (S.ocupado) return;
     S.ocupado = true;
     try { await C.api("venta", cuerpo); C.toast(ok); await C.cargar(); }
-    catch (e) { C.toast(e.message, true); }
+    catch (e) { C.toast(e.message, true); if (e.red) C.cargar().catch(() => {}); }
     finally { S.ocupado = false; }
   }
   function pedirValor(titulo, sub, valor, nota) {
@@ -126,15 +126,15 @@
       const d = document.createElement("dialog");
       d.className = "dlg ven-dlg";
       d.innerHTML = `<form method="dialog"><h2>${esc(titulo)}</h2><p class="sub">${esc(sub)}</p>
-        <div class="campo"><label for="vv-val">Valor</label><input id="vv-val" type="number" inputmode="numeric" min="0" step="500" value="${valor || ""}" required></div>
+        <div class="campo"><label for="vv-val">Valor</label><input id="vv-val" type="text" ${JohaPesos.ATTR} value="${JohaPesos.fmt(valor || "")}" placeholder="0" required></div>
         ${nota ? `<div class="campo"><label for="vv-nota">Nota (opcional)</label><input id="vv-nota" maxlength="140" placeholder="Ej.: Nequi, efectivo…"></div>` : ""}
         <div class="dlg-pie"><button type="button" class="btn-sec" id="vv-no">Cancelar</button><button type="submit" class="btn-pri" value="ok">Guardar</button></div></form>`;
       document.body.appendChild(d);
       d.querySelector("#vv-no").addEventListener("click", () => d.close("no"));
       d.addEventListener("close", () => {
-        const val = Number(d.querySelector("#vv-val").value), n = nota ? d.querySelector("#vv-nota").value.trim() : "";
+        const val = JohaPesos.leer(d.querySelector("#vv-val").value), n = nota ? d.querySelector("#vv-nota").value.trim() : "";
         d.remove();
-        res(d.returnValue === "ok" && Number.isFinite(val) && val >= 0 ? { valor: Math.round(val), nota: n } : null);
+        res(d.returnValue === "ok" && val != null ? { valor: Math.round(val), nota: n } : null);
       });
       d.showModal();
       d.querySelector("#vv-val").select();
@@ -193,7 +193,7 @@
       <p class="vn-total">Total: <b id="vn-total">$0</b></p>
       <fieldset class="vn-pago"><legend>¿Cuánto pagó la clienta?</legend>
         <label class="chk"><input type="radio" name="vn-pago" value="todo" checked> Todo</label>
-        <label class="chk"><input type="radio" name="vn-pago" value="parcial"> Un abono de <input id="vn-abono" type="number" min="0" step="500" inputmode="numeric" class="corto"></label>
+        <label class="chk"><input type="radio" name="vn-pago" value="parcial"> Un abono de <input id="vn-abono" type="text" ${JohaPesos.ATTR} placeholder="0" class="corto"></label>
         <label class="chk"><input type="radio" name="vn-pago" value="nada"> Nada todavía</label>
       </fieldset>
       <label class="chk" id="vn-entrego-l" hidden><input type="checkbox" id="vn-entrego"> El vendedor ya entregó el dinero a ${esc(lv[0])}</label>
@@ -206,7 +206,7 @@
       f.className = "vn-item";
       f.innerHTML = `<input class="vn-p" list="vn-piezas" placeholder="Escribe el nombre de la pieza" aria-label="Pieza">
         <input class="vn-c" type="number" min="1" value="1" inputmode="numeric" aria-label="Cantidad">
-        <input class="vn-v" type="number" min="0" step="500" inputmode="numeric" placeholder="Precio c/u" aria-label="Precio por unidad">
+        <input class="vn-v" type="text" ${JohaPesos.ATTR} placeholder="Precio c/u" aria-label="Precio por unidad">
         <button type="button" class="x" aria-label="Quitar pieza">×</button>`;
       const p = f.querySelector(".vn-p"), val = f.querySelector(".vn-v");
       p.addEventListener("change", () => {
@@ -214,14 +214,14 @@
         f.dataset.slug = slug || "";
         p.classList.toggle("mal", !slug && !!p.value);
         const inv = slug && E.inv.get(slug);
-        if (inv && inv.precio && !val.value) val.value = inv.precio;
+        if (inv && inv.precio && !val.value) val.value = JohaPesos.fmt(inv.precio);
         total();
       });
       f.querySelectorAll("input").forEach(i => i.addEventListener("input", total));
       f.querySelector(".x").addEventListener("click", () => { if (cont.children.length > 1) { f.remove(); total(); } });
       cont.appendChild(f);
     };
-    const items = () => [...cont.children].map(f => ({ slug: f.dataset.slug || "", nombre: f.querySelector(".vn-p").value.trim(), cant: Math.max(1, +f.querySelector(".vn-c").value || 1), precio: Math.max(0, Math.round(+f.querySelector(".vn-v").value || 0)) }));
+    const items = () => [...cont.children].map(f => ({ slug: f.dataset.slug || "", nombre: f.querySelector(".vn-p").value.trim(), cant: Math.max(1, +f.querySelector(".vn-c").value || 1), precio: JohaPesos.leer(f.querySelector(".vn-v").value) || 0 }));
     const total = () => { const t = items().reduce((s, i) => s + i.cant * i.precio, 0); d.querySelector("#vn-total").textContent = C.pesos(t); return t; };
     fila();
     d.querySelector("#vn-mas").addEventListener("click", fila);
@@ -236,7 +236,7 @@
       const malas = it.filter(i => !i.slug);
       if (!it.length || malas.length) { err.textContent = !it.length ? "Agrega al menos una pieza." : `No encuentro «${malas[0].nombre}»: elígela de la lista que aparece al escribir.`; err.hidden = false; return; }
       const t = total(), modo = (d.querySelector('[name="vn-pago"]:checked') || {}).value;
-      const cobro = modo === "todo" ? t : modo === "parcial" ? Math.min(t, Math.max(0, Math.round(+d.querySelector("#vn-abono").value || 0))) : 0;
+      const cobro = modo === "todo" ? t : modo === "parcial" ? Math.min(t, JohaPesos.leer(d.querySelector("#vn-abono").value) || 0) : 0;
       const entrega = !entregoL.hidden && d.querySelector("#vn-entrego").checked ? cobro : 0;
       const btn = d.querySelector("#vn-ok"); btn.disabled = true; btn.textContent = "Registrando…";
       try {

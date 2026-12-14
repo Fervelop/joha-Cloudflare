@@ -110,6 +110,8 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   y ventas por vendedor. Filtros por mes, vendedor, Con saldo / Pagadas / Por entregar y búsqueda.
 - Las ventas anteriores a esta función quedaron como **vendedor JOHA, pagadas y entregadas**.
 - Nada de esto genera publicaciones del sitio (vive en la base de datos).
+- Los valores en pesos (ventas, abonos, precios, costos) se escriben como en Colombia, con o sin puntos
+  (`25.000` o `25000`), aceptan cualquier valor y se muestran con puntos de miles al escribir.
 
 ### Uso del plan gratis (Gestión → Resumen)
 - **Publicaciones del mes** frente a las 500 del plan gratis de Cloudflare Pages (las de precios, stock,

@@ -46,11 +46,21 @@
   async function api(ruta, cuerpo) {
     const t = token();
     if (!t) throw Object.assign(new Error("Inicia sesión en el panel."), { status: 401 });
-    const r = await fetch("/api/admin/" + ruta, {
+    const pedir = () => fetch("/api/admin/" + ruta, {
       method: cuerpo ? "POST" : "GET",
       headers: Object.assign({ Authorization: "Bearer " + t }, cuerpo ? { "Content-Type": "application/json" } : {}),
       body: cuerpo ? JSON.stringify(cuerpo) : undefined
     });
+    let r;
+    try { r = await pedir(); }
+    catch (e) {
+      // se cortó la conexión («Failed to fetch»): las consultas se reintentan una vez; los cambios no,
+      // para no guardar dos veces algo que quizá sí llegó
+      if (!cuerpo) { await new Promise(ok => setTimeout(ok, 1200)); try { r = await pedir(); } catch (e2) {} }
+      if (!r) throw Object.assign(new Error(cuerpo
+        ? "Se cortó la conexión. Revisa tu internet; actualizo la lista para que veas si el cambio quedó guardado."
+        : "Sin conexión con el servidor. Revisa tu internet e intenta de nuevo."), { red: true });
+    }
     let d = {};
     try { d = await r.json(); } catch (e) {}
     if (!r.ok) throw Object.assign(new Error(d.error || "No se pudo completar la operación."), { status: r.status });
@@ -358,14 +368,16 @@
   /* ---------- diálogos ---------- */
   const campo = (id, label, tipo, valor, ayuda, extra) => `<div class="campo"><label for="${id}">${label}</label><input id="${id}" type="${tipo}" value="${esc(valor == null ? "" : valor)}" ${extra || ""}>${ayuda ? `<div class="ayuda">${ayuda}</div>` : ""}</div>`;
   const num = 'inputmode="numeric" min="0" step="1"';
+  const dinero = JohaPesos.ATTR + ' placeholder="$"', fp = v => (v ? JohaPesos.fmt(v) : "");
   let enviar = null;
   function abrir(tipo, slug, cantSug) {
     const p = E.productos.get(slug) || { nombre: slug }, i = E.inv.get(slug) || { stock: 0, minimo: 0, costo: 0, precio: 0 };
     $("dlg-error").hidden = true; $("dlg-sub").textContent = p.nombre; $("dlg-ok").textContent = "Guardar";
-    const val = id => $(id).value.trim();
+    // los campos de pesos se leen como entero (25.000 → 25000); el resto, tal cual
+    const val = id => { const el = $(id); if (!el.hasAttribute("data-pesos")) return el.value.trim(); const n = JohaPesos.leer(el.value); return n == null ? "" : n; };
     if (tipo === "compra") {
       $("dlg-t").textContent = "Registrar compra";
-      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-cant", "Cantidad comprada", "number", cantSug || "", "", num + ' min="1" required')}${campo("f-costo", "Costo por unidad", "number", i.costo || "", "En pesos. Opcional.", num)}</div>${campo("f-nota", "Nota", "text", "", "Opcional: proveedor, factura…", 'maxlength="140"')}`;
+      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-cant", "Cantidad comprada", "number", cantSug || "", "", num + ' min="1" required')}${campo("f-costo", "Costo por unidad", "text", fp(i.costo), "En pesos. Opcional.", dinero)}</div>${campo("f-nota", "Nota", "text", "", "Opcional: proveedor, factura…", 'maxlength="140"')}`;
       enviar = () => api("movimiento", { slug, tipo: "compra", cant: val("f-cant"), costo: val("f-costo"), nota: val("f-nota") });
     } else if (tipo === "ajuste") {
       $("dlg-t").textContent = "Contar existencias";
@@ -374,20 +386,20 @@
     } else if (tipo === "agregar") {
       $("dlg-t").textContent = "Agregar al inventario";
       $("dlg-campos").innerHTML = campo("f-cant", "Unidades en stock ahora", "number", "", "Si pones 0, la página la mostrará como «Agotado».", num + " required") +
-        `<div class="campo-2">${campo("f-costo", "Costo por unidad", "number", "", "", num)}${campo("f-precio", "Precio de venta", "number", "", "", num)}</div>` +
+        `<div class="campo-2">${campo("f-costo", "Costo por unidad", "text", "", "", dinero)}${campo("f-precio", "Precio de venta", "text", "", "", dinero)}</div>` +
         campo("f-min", "Stock mínimo", "number", "", "Cuando baje de aquí, se sugiere comprar.", num);
       enviar = () => api("movimiento", { slug, tipo: Number(val("f-cant")) > 0 ? "compra" : "ajuste", cant: val("f-cant"), costo: val("f-costo"), precio: val("f-precio"), minimo: val("f-min"), nota: "Inventario inicial" });
     } else {
       $("dlg-t").textContent = "Editar pieza";
       const modo0 = i.precio_antes > 0 ? "fijo" : i.precio_antes === 0 ? "no" : "auto";
-      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-costo", "Costo por unidad", "number", i.costo, "Solo para ti: no se ve en la página.", num)}${campo("f-precio", "Precio de venta (lo que cobras)", "number", i.precio, "Es el precio que se ve en la página.", num)}</div>` +
+      $("dlg-campos").innerHTML = `<div class="campo-2">${campo("f-costo", "Costo por unidad", "text", fp(i.costo), "Solo para ti: no se ve en la página.", dinero)}${campo("f-precio", "Precio de venta (lo que cobras)", "text", fp(i.precio), "Es el precio que se ve en la página.", dinero)}</div>` +
         `<fieldset class="dto-caja"><legend>Precio «antes» (tachado, como descuento)</legend>
           <div class="dto-modos" role="radiogroup">
             <label><input type="radio" name="f-modo" value="auto" ${modo0 === "auto" ? "checked" : ""}> Automático (${E.dto}%)</label>
             <label><input type="radio" name="f-modo" value="fijo" ${modo0 === "fijo" ? "checked" : ""}> Personalizado</label>
             <label><input type="radio" name="f-modo" value="no" ${modo0 === "no" ? "checked" : ""}> Sin descuento</label>
           </div>
-          <div class="campo-2" id="f-fijo">${campo("f-antes", "Precio antes", "number", i.precio_antes > 0 ? i.precio_antes : "", "", num)}${campo("f-pct", "o el % de descuento", "number", "", "", 'min="1" max="89" inputmode="numeric"')}</div>
+          <div class="campo-2" id="f-fijo">${campo("f-antes", "Precio antes", "text", i.precio_antes > 0 ? fp(i.precio_antes) : "", "", dinero)}${campo("f-pct", "o el % de descuento", "number", "", "", 'min="1" max="89" inputmode="numeric"')}</div>
           <div class="dto-vista" id="f-vista" aria-live="polite"></div>
         </fieldset>` +
         campo("f-min", "Stock mínimo", "number", i.minimo, "Cuando baje de aquí, se sugiere comprar.", num) +
@@ -404,7 +416,7 @@
       };
       $("f-pct").addEventListener("input", () => {
         const pct = Number(val("f-pct")), precio = Number(val("f-precio")) || 0;
-        if (pct > 0 && pct < 90 && precio) $("f-antes").value = redondear(precio / (1 - pct / 100));
+        if (pct > 0 && pct < 90 && precio) $("f-antes").value = JohaPesos.fmt(redondear(precio / (1 - pct / 100)));
         vista();
       });
       $("f-antes").addEventListener("input", () => { $("f-pct").value = ""; vista(); });

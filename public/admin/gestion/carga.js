@@ -28,7 +28,15 @@
     return o ? o[0] : "";
   }
   const siNo = v => ["si", "sí", "x", "1", "true", "verdadero", "yes"].includes(norm(v));
-  const numero = v => { const s = String(v == null ? "" : v).replace(/[$\s.]/g, "").replace(",", "."); return s === "" ? "" : (Number.isFinite(+s) && +s >= 0 ? String(Math.round(+s)) : "x"); };
+  /* números del Excel o escritos: «25.000», «25,000», «$ 25 000» y 25000 son veinticinco mil; «12,5» es doce y medio */
+  const numero = v => {
+    let s = String(v == null ? "" : v).replace(/[$\s]/g, "");
+    if (s === "") return "";
+    if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, "");
+    else s = s.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    return Number.isFinite(+s) && +s >= 0 ? String(Math.round(+s)) : "x";
+  };
+  const leerCampo = el => el.hasAttribute("data-pesos") ? (JohaPesos.leer(el.value) == null ? "" : String(JohaPesos.leer(el.value))) : (el.type === "number" ? numero(el.value) : el.value);
   const baseArchivo = n => norm(String(n || "").replace(/\.[^.]+$/, "")).replace(/[^a-z0-9]+/g, "");
   function nombreSugerido(archivo) {
     const b = String(archivo || "").replace(/\.[^.]+$/, "");
@@ -256,6 +264,8 @@
     `<select data-c="${campo}"${id ? ` data-id="${id}"` : ""} aria-label="${campo}">${vacio ? `<option value="">${vacio}</option>` : ""}${opciones.map(([v, t]) => `<option value="${esc(v)}"${v === valor ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
   const inp = (campo, valor, id, extra) => `<input data-c="${campo}"${id ? ` data-id="${id}"` : ""} value="${esc(valor === "x" ? "" : valor)}" ${extra || ""} aria-label="${campo}">`;
   const numAttr = 'type="number" inputmode="numeric" min="0" step="1"';
+  const pesosAttr = 'type="text" ' + JohaPesos.ATTR + ' placeholder="$"';
+  const verPesos = v => (v === "" || v === "x" || v == null ? v : JohaPesos.fmt(v));
 
   function textoPublicar() {
     const b = filas.filter(r => !r.activo).length, n = filas.length - b;
@@ -343,8 +353,8 @@
           <label>Para quién ${sel("para", lote.para, PARA)}</label>
           <label>Material ${sel("material", lote.material, MAT)}</label>
           <label>Stock ${inp("stock", lote.stock, "", numAttr)}</label>
-          <label>Costo ${inp("costo", lote.costo, "", numAttr)}</label>
-          <label>Precio ${inp("precio", lote.precio, "", numAttr)}</label>
+          <label>Costo ${inp("costo", verPesos(lote.costo), "", pesosAttr)}</label>
+          <label>Precio ${inp("precio", verPesos(lote.precio), "", pesosAttr)}</label>
           <label>Mínimo ${inp("minimo", lote.minimo, "", numAttr)}</label>
           <label class="chk"><input type="checkbox" data-c="regalo"${lote.regalo ? " checked" : ""}> Regalo de temporada</label>
           <div class="lote-estado"><span class="lote-et">Estado en la página</span>${interruptor(lote.activo, "lote")}
@@ -381,8 +391,8 @@
             <td>${sel("para", r.para, PARA, "", r.id)}</td>
             <td>${sel("material", r.material, MAT, "", r.id)}</td>
             <td class="num">${inp("stock", r.stock, r.id, numAttr)}</td>
-            <td class="num">${inp("costo", r.costo, r.id, numAttr)}</td>
-            <td class="num">${inp("precio", r.precio, r.id, numAttr)}</td>
+            <td class="num">${inp("costo", verPesos(r.costo), r.id, pesosAttr)}</td>
+            <td class="num">${inp("precio", verPesos(r.precio), r.id, pesosAttr)}</td>
             <td class="num">${inp("minimo", r.minimo, r.id, numAttr)}</td>
             <td class="ctr"><input type="checkbox" data-c="destacado" data-id="${r.id}"${r.destacado ? " checked" : ""} aria-label="Mostrar en la portada"></td>
             <td class="ctr"><input type="checkbox" data-c="regalo" data-id="${r.id}"${r.regalo ? " checked" : ""} aria-label="Regalo de temporada"></td>
@@ -413,13 +423,13 @@
     });
     // cambios en el lote
     v.querySelectorAll(".carga-lote [data-c]").forEach(el => el.addEventListener("change", () => {
-      lote[el.dataset.c] = el.type === "checkbox" ? el.checked : (el.type === "number" ? numero(el.value) : el.value);
+      lote[el.dataset.c] = el.type === "checkbox" ? el.checked : leerCampo(el);
     }));
     // cambios en la tabla (sin volver a pintar para no perder el foco)
     v.querySelectorAll("tbody [data-c]").forEach(el => el.addEventListener(el.tagName === "INPUT" && el.type !== "checkbox" ? "input" : "change", () => {
       const r = filas.find(x => x.id === +el.dataset.id);
       if (!r) return;
-      r[el.dataset.c] = el.type === "checkbox" ? el.checked : (el.type === "number" ? numero(el.value) : el.value);
+      r[el.dataset.c] = el.type === "checkbox" ? el.checked : leerCampo(el);
       const estado = v.querySelector("#carga-estado");
       const listas = filas.filter(x => x.foto && x.nombre.trim().length > 1 && x.tipo).length;
       if (estado) estado.firstChild.textContent = `${listas} de ${filas.length} ${filas.length === 1 ? "pieza lista" : "piezas listas"}. Si dejas el stock vacío, la pieza no entra al inventario.`;
