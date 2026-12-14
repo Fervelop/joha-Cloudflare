@@ -266,12 +266,167 @@ $("yr").textContent = new Date().getFullYear();
 /* ---------- ventana de pieza ---------- */
 const lb = $("lb");
 let lbPieza = null;
-/* zoom: clic o toque acerca la foto; mover el mouse o el dedo recorre los detalles */
+/* foto en pantalla completa: pellizcar para acercar, doble toque, arrastrar, deslizar entre fotos y hacia abajo para cerrar.
+   En el celular se abre al tocar la foto; en el computador con el botón de pantalla completa. */
+const Visor = (() => {
+  const dlg = $("visor"), esc_ = $("vs-escena"), img = $("vs-img"), puntos = $("vs-puntos"), ayuda = $("vs-ayuda");
+  const fino = matchMedia("(hover:hover) and (pointer:fine)");
+  const MAX = 4;
+  let fotos = [], i = 0, nombre = "", alCerrar = null, conHistoria = false;
+  let s = 1, tx = 0, ty = 0;
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+  function pintar(anim) {
+    img.style.transition = anim ? "transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease" : "opacity .2s ease";
+    img.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${s})`;
+    dlg.classList.toggle("ampliada", s > 1.02);
+  }
+  // que la foto ampliada no se salga de la pantalla
+  function limitar() {
+    const r = esc_.getBoundingClientRect(), w = img.offsetWidth * s, h = img.offsetHeight * s;
+    const mx = Math.max(0, (w - r.width) / 2), my = Math.max(0, (h - r.height) / 2);
+    tx = lim(tx, -mx, mx); ty = lim(ty, -my, my);
+  }
+  // acercar a «ns» dejando quieto el punto (px, py) medido desde el centro de la pantalla
+  function zoomEn(ns, px, py) {
+    ns = lim(ns, 1, MAX);
+    tx = px - (px - tx) * (ns / s); ty = py - (py - ty) * (ns / s); s = ns;
+    if (s === 1) { tx = 0; ty = 0; }
+    limitar();
+  }
+  const centro = (x, y) => { const r = esc_.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
+  const reiniciar = () => { s = 1; tx = 0; ty = 0; dlg.style.removeProperty("--vs-fondo"); };
+  function mostrar(k) {
+    i = (k + fotos.length) % fotos.length;
+    reiniciar(); pintar(false);
+    img.style.opacity = 0;
+    const u = imgUrl(fotos[i], 1600);
+    const pre = new Image();
+    pre.onload = pre.onerror = () => { img.src = u; img.alt = fotos.length > 1 ? `${nombre}, foto ${i + 1} de ${fotos.length}` : nombre; img.style.opacity = 1; };
+    pre.src = u;
+    puntos.innerHTML = fotos.length > 1 ? fotos.map((_, k) => `<span${k === i ? ' class="on"' : ""}></span>`).join("") : "";
+    $("vs-ant").hidden = $("vs-sig").hidden = fotos.length < 2;
+  }
+  function abrir(lista, k, nom, cb) {
+    fotos = (lista || []).filter(f => imgUrl(f, 10)); if (!fotos.length) return;
+    nombre = nom || ""; alCerrar = cb || null;
+    ayuda.textContent = fino.matches ? "Rueda del mouse o doble clic para acercar · arrastra para recorrer"
+      : "Pellizca o toca dos veces para acercar";
+    ayuda.classList.remove("fuera"); clearTimeout(abrir.t); abrir.t = setTimeout(() => ayuda.classList.add("fuera"), 3500);
+    mostrar(k || 0);
+    dlg.showModal();
+    // el botón «atrás» del celular cierra la foto, no la pieza
+    try { history.pushState({ visor: 1 }, "", location.href); conHistoria = true; } catch (e) { conHistoria = false; }
+  }
+  function cerrar() {
+    if (!dlg.open) return;
+    if (conHistoria) { conHistoria = false; history.back(); return; }   // popstate termina de cerrar
+    terminar();
+  }
+  function terminar() { if (dlg.open) dlg.close(); }
+  dlg.addEventListener("close", () => { reiniciar(); pintar(false); if (conHistoria) { conHistoria = false; try { history.back(); } catch (e) {} } if (alCerrar) alCerrar(i); });
+  addEventListener("popstate", e => { if (dlg.open) { conHistoria = false; e.stopImmediatePropagation(); terminar(); } });
+  dlg.addEventListener("cancel", e => { e.preventDefault(); cerrar(); });
+  $("vs-x").addEventListener("click", cerrar);
+  $("vs-ant").addEventListener("click", () => mostrar(i - 1));
+  $("vs-sig").addEventListener("click", () => mostrar(i + 1));
+  dlg.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") mostrar(i + 1);
+    else if (e.key === "ArrowLeft") mostrar(i - 1);
+    else if (e.key === "+" || e.key === "=") { zoomEn(s * 1.5, 0, 0); pintar(true); }
+    else if (e.key === "-") { zoomEn(s / 1.5, 0, 0); pintar(true); }
+  });
+
+  // gestos con punteros (dedos y mouse)
+  const ptr = new Map();
+  let g = null, ultimoToque = 0, ultimoXY = [0, 0];
+  esc_.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    esc_.setPointerCapture(e.pointerId);
+    ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    const ps = [...ptr.values()];
+    if (ps.length === 2) {
+      const [a, b] = ps;
+      g = { tipo: "pellizco", d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s0: s, tx0: tx, ty0: ty, m0: centro((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) };
+    } else if (ps.length === 1) {
+      g = { tipo: "uno", x0: e.clientX, y0: e.clientY, tx0: tx, ty0: ty, t0: Date.now(), modo: s > 1.02 ? "mover" : "", movio: false };
+    }
+  });
+  esc_.addEventListener("pointermove", e => {
+    if (!ptr.has(e.pointerId) || !g) return;
+    ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (g.tipo === "pellizco" && ptr.size >= 2) {
+      const [a, b] = [...ptr.values()];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = centro((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      const ns = lim(g.s0 * d / g.d0, .85, MAX);
+      // escala desde el punto medio inicial y además sigue al punto medio actual
+      tx = m[0] - (g.m0[0] - g.tx0) * (ns / g.s0); ty = m[1] - (g.m0[1] - g.ty0) * (ns / g.s0); s = ns;
+      pintar(false);
+      return;
+    }
+    if (g.tipo !== "uno") return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (!g.movio && Math.hypot(dx, dy) > 8) {
+      g.movio = true;
+      if (!g.modo) g.modo = Math.abs(dx) > Math.abs(dy) ? (fotos.length > 1 ? "lado" : "nada") : (dy > 0 ? "bajar" : "nada");
+    }
+    if (!g.movio) return;
+    if (g.modo === "mover") { tx = g.tx0 + dx; ty = g.ty0 + dy; limitar(); pintar(false); }
+    else if (g.modo === "lado") { tx = dx; pintar(false); }
+    else if (g.modo === "bajar") { ty = Math.max(0, dy); dlg.style.setProperty("--vs-fondo", Math.max(.25, 1 - ty / 500).toFixed(2)); pintar(false); }
+  });
+  function soltar(e) {
+    if (!ptr.has(e.pointerId)) return;
+    ptr.delete(e.pointerId);
+    if (!g) return;
+    if (g.tipo === "pellizco") {
+      if (ptr.size === 1) {   // queda un dedo: sigue moviendo la foto
+        const [p] = [...ptr.values()];
+        g = { tipo: "uno", x0: p[0], y0: p[1], tx0: tx, ty0: ty, t0: 0, modo: s > 1.02 ? "mover" : "nada", movio: true };
+      } else g = null;
+      if (s < 1) { s = 1; tx = 0; ty = 0; } else limitar();
+      pintar(true);
+      return;
+    }
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0, modo = g.modo, movio = g.movio;
+    g = null;
+    if (!movio) {
+      // toque: dos seguidos acercan o alejan en ese punto
+      const ahora = Date.now(), cerca = Math.hypot(e.clientX - ultimoXY[0], e.clientY - ultimoXY[1]) < 40;
+      if (ahora - ultimoToque < 320 && cerca) {
+        ultimoToque = 0;
+        if (s > 1.02) { s = 1; tx = 0; ty = 0; } else { const [px, py] = centro(e.clientX, e.clientY); zoomEn(2.5, px, py); }
+        pintar(true);
+      } else { ultimoToque = ahora; ultimoXY = [e.clientX, e.clientY]; }
+      return;
+    }
+    if (modo === "lado") {
+      if (Math.abs(dx) > 60) { mostrar(i + (dx < 0 ? 1 : -1)); return; }
+      tx = 0; pintar(true);
+    } else if (modo === "bajar") {
+      if (dy > 110) { cerrar(); return; }
+      ty = 0; dlg.style.removeProperty("--vs-fondo"); pintar(true);
+    }
+  }
+  esc_.addEventListener("pointerup", soltar);
+  esc_.addEventListener("pointercancel", soltar);
+  esc_.addEventListener("wheel", e => {
+    e.preventDefault();
+    const [px, py] = centro(e.clientX, e.clientY);
+    zoomEn(s * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025)), px, py);
+    pintar(false);
+  }, { passive: false });
+  // en Safari del iPhone el pellizco llega también como «gesture»: que no acerque la página
+  ["gesturestart", "gesturechange"].forEach(ev => dlg.addEventListener(ev, e => e.preventDefault()));
+  addEventListener("resize", () => { if (dlg.open) { limitar(); pintar(false); } });
+  return { abrir, fino };
+})();
+/* zoom (computador): clic acerca la foto y mover el mouse recorre los detalles.
+   En el celular, tocar la foto la abre en pantalla completa (Visor). */
 const Zoom = (() => {
   const media = $("lb-media"), img = $("lb-img");
   const tip = media.querySelector(".zt-t");
   const fino = matchMedia("(hover:hover) and (pointer:fine)");
-  const texto = () => { tip.textContent = fino.matches ? "Clic para acercar" : "Toca para acercar"; };
+  const texto = () => { tip.textContent = fino.matches ? "Clic para acercar" : "Toca para ver en grande"; };
   texto(); fino.addEventListener("change", texto);
   let activo = false, arrastre = false;
   const origen = e => {
@@ -287,18 +442,32 @@ const Zoom = (() => {
     if (!v) img.style.transformOrigin = "";
   }
   media.addEventListener("click", e => {
-    if (e.target.closest(".thumbs")) return;
+    if (e.target.closest(".thumbs, .lb-full")) return;
     if (arrastre) { arrastre = false; return; }
+    if (!fino.matches) { verGrande(); return; }
     poner(!activo, e);
   });
   media.addEventListener("pointermove", e => {
-    if (!activo) return;
+    if (!activo || !fino.matches) return;
     if (e.pointerType !== "mouse") { if (e.buttons || e.pressure) { arrastre = true; origen(e); } return; }
     origen(e);
   });
   media.addEventListener("pointerdown", () => { arrastre = false; });
   return { quitar: () => poner(false) };
 })();
+/* fotos de la pieza abierta y cuál se está viendo */
+let lbFotos = [], lbIdx = 0;
+function verGrande() {
+  if (!lbPieza || !lbFotos.length) return;
+  Zoom.quitar();
+  Visor.abrir(lbFotos, lbIdx, lbPieza.nombre, k => {
+    // al cerrar, la ficha muestra la última foto que se vio
+    if (k === lbIdx) return;
+    const b = $("lb-thumbs").querySelectorAll("button")[k];
+    if (b) b.click();
+  });
+}
+$("lb-full").addEventListener("click", e => { e.stopPropagation(); verGrande(); });
 function verFoto(src, alt) {
   Zoom.quitar();
   const u = imgUrl(src, 1100), main = $("lb-img");
@@ -309,6 +478,7 @@ function verFoto(src, alt) {
 }
 function abrir(p) {
   const fotos = (p.fotos && p.fotos.length ? p.fotos : [p.foto]).filter(f => imgUrl(f, 10));
+  lbFotos = fotos; lbIdx = 0;
   const u = imgUrl(fotos[0], 1100);
   $("lb-img").src = u; $("lb-fill").src = u; $("lb-img").alt = p.nombre;
   const th = $("lb-thumbs");
@@ -322,6 +492,7 @@ function abrir(p) {
     b.innerHTML = `<img src="${esc(imgUrl(f, 160))}" alt="">`;
     b.addEventListener("click", () => {
       th.querySelectorAll("button").forEach(x => x.setAttribute("aria-current", x === b));
+      lbIdx = i;
       verFoto(f, `${p.nombre}, foto ${i + 1}`);
     });
     th.appendChild(b);

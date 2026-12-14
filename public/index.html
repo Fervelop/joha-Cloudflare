@@ -622,6 +622,31 @@ dialog::backdrop{background:rgba(42,20,27,.72);backdrop-filter:blur(4px)}
 .lb .media.zoom .thumbs,.lb .media.zoom .zoom-tip{opacity:0;pointer-events:none}
 .zoom-tip{position:absolute;z-index:3;top:14px;left:14px;display:flex;align-items:center;gap:6px;font-size:.78rem;line-height:1;padding:7px 11px;border-radius:999px;background:rgba(255,249,247,.9);color:#5B2937;transition:opacity .2s ease;pointer-events:none}
 .zoom-tip svg{width:15px;height:15px}
+/* ---------- foto en pantalla completa: pellizcar, doble toque, deslizar ---------- */
+.lb-full{position:absolute;z-index:4;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;display:none;place-items:center;
+  background:rgba(255,249,247,.9);color:#5B2937;cursor:pointer;box-shadow:0 6px 16px -8px rgba(0,0,0,.4);transition:opacity .2s ease,transform .2s var(--ease-out)}
+.lb-full svg{width:18px;height:18px}
+.lb-full:hover{transform:scale(1.06)}
+@media (hover:hover) and (pointer:fine){.lb-full{display:grid}}
+.lb .media.zoom .lb-full{opacity:0;pointer-events:none}
+dialog.visor{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;inset:0;background:transparent;color:#fff;overflow:hidden;overscroll-behavior:contain}
+dialog.visor::backdrop{background:rgba(12,6,9,var(--vs-fondo,1));backdrop-filter:none}
+.vs-escena{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:zoom-in}
+.visor.ampliada .vs-escena{cursor:grab}
+.visor.ampliada .vs-escena:active{cursor:grabbing}
+.vs-escena img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;-webkit-user-drag:none;pointer-events:none}
+.vs-x{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;backdrop-filter:blur(6px)}
+.vs-flecha{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:2rem;line-height:1;cursor:pointer;display:none}
+.vs-ant{left:16px}.vs-sig{right:16px}
+@media (hover:hover) and (pointer:fine){.vs-flecha:not([hidden]){display:grid;place-items:center}}
+.vs-pie{position:absolute;z-index:2;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:opacity .2s ease}
+.visor.ampliada .vs-pie,.visor.ampliada .vs-flecha{opacity:0}
+.vs-ayuda.fuera{opacity:0}
+.vs-puntos{display:flex;gap:7px}
+.vs-puntos span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .2s ease,transform .2s ease}
+.vs-puntos span.on{background:#fff;transform:scale(1.25)}
+.vs-ayuda{transition:opacity .4s ease;margin:0;font-size:.8rem;color:rgba(255,255,255,.75);background:rgba(0,0,0,.35);padding:6px 12px;border-radius:999px}
+
 
 
 /* completa el look */
@@ -1174,6 +1199,7 @@ html:has(dialog[open]){overflow:hidden}
   <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></g></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M6 11.5H5a1.5 1.5 0 0 0-1.5 1.5v6.5A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5h-1"/></g></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></g></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-zoom" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6"/></g></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5.5 8h13l-1 12.5h-11zM9 8V6.5a3 3 0 0 1 6 0V8"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10.3 11v6M13.7 11v6"/></symbol>
@@ -1431,11 +1457,19 @@ html:has(dialog[open]){overflow:hidden}
   <div class="wrap pie-fin"><small>© <span id="yr"></span> JOHA · Accesorios y joyería femenina</small></div>
 </footer>
 
+<dialog id="visor" class="visor" aria-label="Foto en pantalla completa">
+  <div class="vs-escena" id="vs-escena"><img id="vs-img" src="" alt="" draggable="false"></div>
+  <button type="button" class="vs-x" id="vs-x" aria-label="Cerrar foto">×</button>
+  <button type="button" class="vs-flecha vs-ant" id="vs-ant" aria-label="Foto anterior" hidden>‹</button>
+  <button type="button" class="vs-flecha vs-sig" id="vs-sig" aria-label="Foto siguiente" hidden>›</button>
+  <div class="vs-pie"><div class="vs-puntos" id="vs-puntos" aria-hidden="true"></div><p class="vs-ayuda" id="vs-ayuda"></p></div>
+</dialog>
 <dialog id="lb" aria-labelledby="lb-t">
   <div class="lb">
     <button class="close" type="button" aria-label="Cerrar" id="lb-x">×</button>
     <div class="media" id="lb-media"><div class="ph"><img class="fill" id="lb-fill" src="" alt=""><img class="main" id="lb-img" src="" alt=""></div>
       <span class="zoom-tip" aria-hidden="true"><svg><use href="#i-zoom"/></svg><span class="zt-t">Toca para acercar</span></span>
+      <button type="button" class="lb-full" id="lb-full" aria-label="Ver la foto en pantalla completa" title="Pantalla completa"><svg aria-hidden="true"><use href="#i-full"/></svg></button>
       <div class="thumbs" id="lb-thumbs" role="group" aria-label="Fotos de la pieza" hidden></div></div>
     <div class="info" id="lb-info"><div class="info-in">
       <span class="badge">Agotado</span>

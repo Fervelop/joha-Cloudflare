@@ -301,6 +301,13 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - **Modo oscuro por defecto**, con botón para cambiar a claro (se recuerda la elección).
 - Diseño adaptable a celular, tablet y computador; respeta la preferencia de «reducir movimiento».
 
+### Fotos en grande
+- **Celular:** al tocar la foto de una pieza se abre en pantalla completa: pellizcar o doble toque para acercar,
+  un dedo para recorrer, deslizar a los lados para ver las otras fotos y hacia abajo (o la X, o «atrás») para cerrar.
+  Solo se acerca la foto, no la página.
+- **Computador:** clic acerca y el mouse recorre (como antes); el botón de esquinas abre la pantalla completa,
+  con rueda del mouse, doble clic, arrastre y flechas del teclado.
+
 ### Mi cotización (carrito sin pagos)
 - Botón **«Añadir a mi cotización»** en cada pieza y en su vista ampliada, con cantidad en el mismo lugar (máximo 5 por pieza; en 1 el «−» se vuelve basurita).
 - Bolsa con contador arriba (computador) y **botón flotante** (celular y tablet).
