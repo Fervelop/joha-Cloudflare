@@ -82,6 +82,8 @@ for (const { slug, datos: p } of leerCarpeta("content/productos")) {
     // «No se vuelve a traer»: sale del catálogo; su página sigue y sugiere piezas parecidas
     descontinuada: p.descontinuada === true,
     destacado: p.destacado === true,
+    // foto sin fondo (PNG/WebP transparente) para la portada; opcional
+    ...(okImg(p.foto_portada) ? { portada: p.foto_portada } : {}),
     orden: num(p.orden, 999)
   });
 }

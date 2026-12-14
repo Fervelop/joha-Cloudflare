@@ -1322,9 +1322,18 @@ function aplicarPortadaVitrina(pt, productos) {
 
   // joyas (PNG sin fondo); si no hay, queda el dije dorado
   const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n > min && n <= max ? n : null; };
-  const joyas = (Array.isArray(pt.joyas) ? pt.joyas : []).filter(j => j && imgUrl(j.foto, 10)).slice(0, 8)
-    .map(j => ({ foto: j.foto, nombre: String(j.nombre || ""), pieza: porId.get(j.pieza) || null,
-      giro: num(j.giro, 0, 90), ancho: num(j.ancho, 3, 40) || 14 }));
+  /* se juntan las joyas de «Portada» y las piezas con «Foto sin fondo» (disponibles);
+     en cada visita salen en otro orden y, si hay más de 8, se eligen 8 al azar */
+  const vistas = new Set();
+  const joyas = [
+    ...(Array.isArray(pt.joyas) ? pt.joyas : []).filter(j => j && imgUrl(j.foto, 10))
+      .map(j => ({ foto: j.foto, nombre: String(j.nombre || ""), pieza: porId.get(j.pieza) || null,
+        giro: num(j.giro, 0, 90), ancho: num(j.ancho, 3, 40) || 14 })),
+    ...productos.filter(p => p.portada && !p.agotado && imgUrl(p.portada, 10))
+      .map(p => ({ foto: p.portada, nombre: p.nombre, pieza: p, giro: null, ancho: 14 }))
+  ].filter(j => !vistas.has(j.foto) && vistas.add(j.foto));
+  for (let i = joyas.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [joyas[i], joyas[k]] = [joyas[k], joyas[i]]; }
+  joyas.length = Math.min(joyas.length, 8);
   const caja = $("joyas"), puntos = $("joyas-puntos");
   let actual = 0, timer = null, pendulo = null;
   /* cada joya: si se indica dónde cuelga el dije, la foto se divide en dos capas:

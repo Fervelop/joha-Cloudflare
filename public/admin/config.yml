@@ -183,6 +183,15 @@ collections:
             media_library:
               config:
                 max_file_size: 10485760
+      - name: foto_portada
+        label: "Foto sin fondo para la portada (opcional)"
+        widget: image
+        choose_url: false
+        required: false
+        hint: "Si subes esta foto (PNG sin fondo, transparente, de frente y con la cadena hacia arriba), la pieza entra sola en las joyas que se van cambiando en el inicio. Déjala vacía si no quieres que salga ahí. Las piezas agotadas no salen."
+        media_library:
+          config:
+            max_file_size: 10485760
       - name: agotado
         label: "¿Está agotada?"
         widget: boolean
@@ -235,7 +244,7 @@ collections:
             max: 8
             collapsed: false
             summary: "{{fields.nombre}}"
-            hint: "Fotos PNG SIN FONDO (transparente), de frente y bien iluminadas. Se van cambiando solas. Si no hay ninguna, se muestra el dije dorado."
+            hint: "Fotos PNG SIN FONDO (transparente), de frente y bien iluminadas. Se suman a las piezas que tienen «Foto sin fondo para la portada»; en cada visita salen en otro orden (hasta 8 al azar). Si no hay ninguna, se muestra el dije dorado."
             fields:
               - { name: foto, label: "Foto PNG sin fondo", widget: image, choose_url: false }
               - { name: nombre, label: "Nombre de la joya", widget: string, required: false, hint: "Describe la foto para lectores de pantalla." }
