@@ -764,6 +764,14 @@ collections:
             default: 30
             required: false
             hint: "Para las piezas en modo «Automático», el precio antes (tachado) se calcula para que el precio de venta sea este % menos. Pon 0 para no mostrar precio antes en esas piezas."
+          - name: vendedores
+            label: "Vendedores (Gestión → Ventas)"
+            label_singular: vendedor
+            widget: list
+            required: false
+            default: ["JOHA", "FER"]
+            hint: "Quién puede registrar ventas. El primero es la tienda: sus ventas no tienen que «entregar» dinero. Los demás sí (Ventas muestra cuánto falta por entregar)."
+            field: { name: nombre, label: Nombre, widget: string }
           - name: pagos
             label: "Formas de pago (mensaje de cotización)"
             label_singular: forma de pago

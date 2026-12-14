@@ -10,7 +10,7 @@
   const slugify = s => norm(s).replace(/ñ/g, "n").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
   const PARA = [["mujer", "Mujer"], ["hombre", "Hombre"], ["unisex", "Unisex"]];
   const MAT = [["rodio", "Rodio"], ["plata", "Plata"], ["oro", "Baño en oro"]];
-  const MAX_LADO = 1600, MAX_FILAS = 60, MAX_EXTRAS = 5;
+  const MAX_LADO = 1200, MAX_FILAS = 60, MAX_EXTRAS = 5;   // 1200 px: igual de nítido en celular, ~40 % más liviano
 
   let C = null;           // contexto de gestion.js
   let filas = [];         // { id, archivo, base, foto(File|null), url, extras[{foto,url,archivo}], esperaExtras[bases], nombre, tipo, para, material, stock, costo, precio, minimo, destacado, regalo, error }
@@ -88,7 +88,7 @@
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     bmp.close && bmp.close();
-    const blob = await new Promise(r => c.toBlob(r, "image/webp", 0.86));
+    const blob = await new Promise(r => c.toBlob(r, "image/webp", 0.84));
     if (!blob) throw new Error("No se pudo procesar la foto " + file.name);
     return blob;
   }

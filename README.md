@@ -89,6 +89,28 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   (las fotos se cambian en el panel de contenido; precio y stock en Inventario).
 - Los cambios quedan marcados «Sin guardar» y **«Guardar cambios»** los publica todos en una sola publicación.
 
+### Ventas (Gestión → Ventas)
+- Cada venta con sus piezas: los **pedidos marcados como vendidos** y las **ventas a mano**
+  («+ Registrar venta»: WhatsApp, en persona, Instagram). La venta a mano descuenta el inventario.
+- **Vendedor** en cada venta (lista editable en **Página → Ajustes generales → Vendedores**; hoy JOHA y FER).
+  El primero de la lista es la tienda: sus ventas no tienen dinero «por entregar».
+- **Precio por pieza editable** (botón con el valor «c/u»), por si se vendió más barato o más caro.
+- **Pago de la clienta con abonos:** Pagado / Saldo, barra de avance, «+ Abono» e historial (se puede borrar un abono).
+- **Entrega del vendedor a JOHA:** lo que el vendedor cobró y aún no entrega, con «+ Entrega».
+- Resúmenes: total vendido y ganancia del período, por cobrar a clientas, por entregar por vendedor
+  y ventas por vendedor. Filtros por mes, vendedor, Con saldo / Pagadas / Por entregar y búsqueda.
+- Las ventas anteriores a esta función quedaron como **vendedor JOHA, pagadas y entregadas**.
+- Nada de esto genera publicaciones del sitio (vive en la base de datos).
+
+### Uso del plan gratis (Gestión → Resumen)
+- **Publicaciones del mes** frente a las 500 del plan gratis de Cloudflare Pages (las de precios, stock,
+  pedidos y ventas no cuentan) y **archivos del sitio** frente a 20.000, con cuántas piezas más caben.
+  Se ponen en ámbar al 80 % y en rojo al 100 %.
+- **Fotos sin uso:** lista las fotos de `public/images/productos` que ya no usa ninguna pieza, tipo ni
+  sección, y las borra todas en una sola publicación (el historial de GitHub las conserva).
+- Las fotos nuevas se reducen a **1200 px** (antes 1600) en el panel y en Carga rápida.
+- Para que un cambio no publique el sitio, el mensaje de commit puede empezar con `[CF-Pages-Skip]`.
+
 ### Carga rápida de productos (Gestión → Carga rápida)
 - **Varias fotos a la vez:** arrastrar o elegir las fotos; cada foto crea una fila con el nombre sacado
   del archivo (las de WhatsApp quedan sin nombre para escribirlo).
@@ -301,7 +323,7 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - Panel alojado en el propio sitio con versión fija (Decap CMS 3.17.3), fuera de buscadores.
 - Solo se publica la carpeta `dist/`: las fichas internas, scripts y configuración no son accesibles desde la web.
 - La página solo muestra fotos alojadas en `images/` y trata como texto todo lo que se escribe en el panel.
-- Las fotos se reducen (máx. 1600 px) y convierten a WebP al subirlas desde el panel.
+- Las fotos se reducen (máx. 1200 px) y convierten a WebP al subirlas desde el panel.
 - Cada cambio queda registrado en GitHub y se puede revertir.
 - Formulario de pedidos protegido sin captcha: campo trampa invisible para bots, rechazo de envíos hechos a los pocos segundos de abrir
   la página, límite por visitante (8 por hora y 20 por día) y límite total de la tienda (120 por hora). «Avísame cuando vuelva» también

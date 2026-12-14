@@ -144,13 +144,13 @@
     $("n-pedidos").textContent = nuevas; $("n-pedidos").hidden = !nuevas;
     $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
     document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, productos: vProductos }[E.vista] || vResumen)(sug);
+    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, productos: vProductos, ventas: vVentas }[E.vista] || vResumen)(sug);
     etiquetasTablas();
   }
 
   function vResumen(sug) {
     const hace = Date.now() - DIAS30;
-    const vendidas = E.datos.pedidos.filter(p => p.estado === "vendida" && new Date(p.actualizado || p.creado).getTime() > hace);
+    const vendidas = E.datos.pedidos.filter(p => p.estado === "vendida" && new Date(p.vendido || p.actualizado || p.creado).getTime() > hace);
     let ingresos = 0, ganancia = 0, unidades = 0;
     vendidas.forEach(p => p.items.forEach(i => { ingresos += i.cant * i.precio; ganancia += i.cant * (i.precio - i.costo); unidades += i.cant; }));
     let valor = 0, enStock = 0;
@@ -177,7 +177,9 @@
           <h2 style="margin-top:26px">Por comprar</h2>
           ${sug.length ? `<ul class="lista-simple">${sug.slice(0, 5).map(s => `<li><span>${esc(nombreDe(s.slug))}</span><span class="n">+${s.cant}</span></li>`).join("")}</ul>` : '<p class="vacio">No hay nada urgente por reponer.</p>'}
         </div>
-      </div>`;
+      </div>
+      <section class="bloque uso" id="uso" aria-label="Uso del plan gratis"></section>`;
+    if (window.JohaUso) window.JohaUso.pintar({ E, toast, token }, $("uso")); else $("uso").remove();
   }
 
   function vPedidos() {
@@ -339,6 +341,10 @@
     if (!window.JohaCarga) return acceso("No disponible", "No se pudo cargar la herramienta de carga rápida.", true);
     window.JohaCarga.vista({ E, vista: $("vista"), api, toast, cargar, token, irA: v => { E.vista = v; pintar(); window.scrollTo(0, 0); } });
   }
+  function vVentas() {
+    if (!window.JohaVentas) return acceso("No disponible", "No se pudo cargar el apartado de ventas.", true);
+    window.JohaVentas.vista({ E, vista: $("vista"), toast, cargar, api, paginar, pesos });
+  }
   function vProductos() {
     if (!window.JohaProductos) return acceso("No disponible", "No se pudo cargar la lista de productos.", true);
     window.JohaProductos.vista({ E, vista: $("vista"), toast, cargar, token, paginar, pesos,
@@ -450,7 +456,9 @@
     const btn = p || b; btn.disabled = true;
     try {
       if (p) {
-        await api("pedido", { id: +p.dataset.ped, estado: p.dataset.est });
+        // al marcar vendida, el vendedor es la tienda (el primero de Ajustes → Vendedores); se cambia en Ventas
+        const vend = Array.isArray(E.ajustes && E.ajustes.vendedores) && E.ajustes.vendedores.length ? String(E.ajustes.vendedores[0].nombre || E.ajustes.vendedores[0]) : "JOHA";
+        await api("pedido", { id: +p.dataset.ped, estado: p.dataset.est, vendedor: vend });
         toast({ vendida: "Venta registrada. Inventario actualizado.", cancelada: "Pedido cancelado.", nueva: "Pedido reabierto." }[p.dataset.est]);
       } else {
         if (!confirm("¿Eliminar este pedido y los datos de la clienta? No se puede deshacer.")) { btn.disabled = false; return; }

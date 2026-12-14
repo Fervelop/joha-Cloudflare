@@ -291,3 +291,104 @@ tr.con-error td{background:#fff6f5}
 .prod-precio.sin{border-style:dashed;color:var(--suave);font-weight:600}
 @media (max-width:700px){.prod-acc{flex-wrap:wrap}}
 .chk-fijo{color:var(--suave)}.chk-fijo small{display:block;font-size:.85rem}
+
+/* ---------- Ventas ---------- */
+.ven-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ven-barra select{border:1px solid var(--borde);border-radius:12px;padding:9px 12px;background:#fff;font:inherit}
+.ven-barra .filtros{display:flex;gap:6px;flex-wrap:wrap}
+.ven-barra .buscar{flex:1 1 200px;min-width:0}
+.ven-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.ven-kpis .kpi{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ven-kpis .et{font-size:.85rem;color:var(--suave);font-weight:700}
+.ven-kpis .val{font-size:1.5rem;font-weight:700;color:var(--vino);font-variant-numeric:tabular-nums}
+.ven-kpis small{color:var(--suave)}
+.ven-kpis .kpi.aviso{border-color:#e7c27a;background:#fffaf0}
+.fila-kpi{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.ven-porvend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 16px;padding:10px 14px;background:var(--sup);border:1px solid var(--borde);border-radius:14px}
+.ven-porvend .et{font-weight:700;color:var(--suave);font-size:.88rem}
+.ven-porvend .pv small{color:var(--suave)}
+.ventas{display:grid;gap:12px}
+.venta{background:var(--sup);border:1px solid var(--borde);border-radius:18px;padding:14px 16px;min-width:0}
+.venta header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.venta .ref{font-variant-numeric:tabular-nums}
+.venta .org{font-size:.78rem;padding:1px 8px;border-radius:999px;background:#f3e6e9;color:var(--suave);font-weight:700}
+.venta .dato{color:var(--suave);font-size:.92rem;margin-top:2px;overflow-wrap:anywhere}
+.venta .vend{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--suave);font-size:.9rem}
+.venta .vend select{border:1px solid var(--borde);border-radius:10px;padding:6px 10px;background:#fff;font:inherit;font-weight:700;color:var(--vino)}
+.ven-items{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.ven-items li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.ven-items .n{overflow-wrap:anywhere}
+.ven-items .st{font-weight:700;font-variant-numeric:tabular-nums;min-width:80px;text-align:right}
+.ven-precio{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--borde);background:#fff;color:var(--vino);font:inherit;font-size:.88rem;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ven-precio:hover{border-color:var(--dorado)}
+.ven-precio svg{width:13px;height:13px;color:var(--dorado)}
+.ven-tot{display:flex;gap:18px;flex-wrap:wrap;padding:8px 0;border-top:1px dashed var(--borde);font-variant-numeric:tabular-nums}
+.ven-pagos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:6px}
+.pago{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--borde)}
+.pago .et{font-weight:700;color:var(--suave);font-size:.85rem;width:100%}
+.pago small{color:var(--suave)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:700;background:#efe6e8;color:var(--suave)}
+.badge.ok{background:#e3f4ea;color:#1f7a45}
+.badge.pend{background:#fbf0d9;color:#8a5a12}
+.barra-pago{flex:1 1 80px;height:6px;border-radius:999px;background:#efe6e8;overflow:hidden;min-width:60px}
+.barra-pago i{display:block;height:100%;background:#2fa25e}
+.ven-hist{margin-top:8px}
+.ven-hist summary{cursor:pointer;color:var(--suave);font-weight:700;font-size:.9rem}
+.ven-hist ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.ven-hist li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;font-size:.9rem}
+.ven-hist .nota{grid-column:2/4;color:var(--suave);font-size:.85rem}
+.ven-hist .nota:empty{display:none}
+.ven-hist .x,.vn-item .x{border:0;background:none;color:var(--suave);font-size:1.1rem;cursor:pointer;padding:0 6px}
+.ven-dlg{width:min(560px,calc(100% - 24px))}
+.ven-dlg form{padding:22px}
+.ven-dlg .sub{color:var(--suave);margin:-4px 0 12px}
+.ven-dlg select,.ven-dlg input{width:100%;border:1px solid var(--borde);border-radius:12px;padding:10px 12px;background:#fff;font:inherit;min-width:0}
+.vn-fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vn-items{display:grid;gap:8px;margin:6px 0 8px}
+.vn-item{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px auto;gap:6px;align-items:center}
+.vn-item .mal{border-color:#c0392b}
+.vn-total{font-size:1.1rem;margin:10px 0}
+.vn-pago{border:1px solid var(--borde);border-radius:14px;padding:10px 14px;margin:0 0 10px;display:grid;gap:6px}
+.vn-pago legend{font-weight:700;color:var(--vino);padding:0 6px}
+.vn-pago .chk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vn-pago input[type=radio],.ven-dlg input[type=checkbox]{width:auto}
+.vn-pago .corto{width:130px;padding:6px 10px}
+.vn-error{color:#b03a2e;font-weight:700}
+@media (max-width:900px){.ven-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){
+  .ven-kpis{grid-template-columns:1fr}
+  .ven-items li{grid-template-columns:1fr auto;}
+  .ven-items .n{grid-column:1/-1}
+  .vn-fila{grid-template-columns:1fr}
+  .vn-item{grid-template-columns:1fr 60px 96px auto}
+}
+
+/* ---------- Uso del plan gratis (Resumen) ---------- */
+.uso{margin-top:18px}
+.uso-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.uso-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.uso-m{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--borde);border-radius:14px;background:#fff;min-width:0}
+.uso-et{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.uso-et span{font-weight:700;color:var(--suave);font-size:.9rem}
+.uso-et b{font-variant-numeric:tabular-nums}
+.uso-barra{height:8px;border-radius:999px;background:#efe6e8;overflow:hidden}
+.uso-barra i{display:block;height:100%;background:#2fa25e;border-radius:inherit}
+.uso-m.alto .uso-barra i{background:#d99a2b}
+.uso-m.lleno .uso-barra i{background:#c0392b}
+.uso-m.alto{border-color:#e7c27a;background:#fffaf0}
+.uso-m.lleno{border-color:#e6a39b;background:#fff3f1}
+.uso-m small{color:var(--suave)}
+.uso-huerf h3{margin:0 0 6px}
+.huerf-lista{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.huerf-lista label{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--borde);border-radius:12px;background:#fff;cursor:pointer;min-width:0}
+.huerf-lista img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:#f3e6e9}
+.huerf-lista span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;font-size:.85rem}
+.huerf-lista small{color:var(--suave)}
+@media (max-width:800px){.uso-grid{grid-template-columns:1fr}}
+/* con 9 pestañas: más compactas en pantallas medianas, y en dos filas antes de cortarse */
+@media (max-width:1440px){.tabs button{padding:9px 11px;font-size:.95rem}}
+@media (max-width:1380px) and (min-width:901px){
+  .top{flex-wrap:wrap;row-gap:8px}
+  .tabs{order:3;flex-basis:100%;flex-wrap:wrap;overflow:visible}
+  .top-der{margin-left:auto}
+}

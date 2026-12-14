@@ -2,12 +2,12 @@
    Antes de que Decap reciba una foto:
    - limpia el nombre (sin tildes, ñ, espacios ni símbolos), porque Decap
      rechaza en silencio los nombres con caracteres especiales;
-   - si la foto es grande (más de 1600 px o 500 KB), la reduce y la
+   - si la foto es grande (más de 1200 px o 300 KB), la reduce y la
      convierte a WebP de alta calidad, para que suba rápido y la página cargue ágil. */
 (function () {
   "use strict";
-  var MAX_LADO = 1600;
-  var LIMITE = 500 * 1024;
+  var MAX_LADO = 1200;   // se ve igual en celular y pesa cerca de 40 % menos que 1600 px
+  var LIMITE = 300 * 1024;
 
   function limpiarBase(nombre) {
     var base = String(nombre || "foto").replace(/\.[^.]+$/, "");
@@ -37,7 +37,7 @@
       c.height = Math.round(bmp.height * escala);
       c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
       bmp.close && bmp.close();
-      var blob = await aBlob(c, "image/webp", 0.88);
+      var blob = await aBlob(c, "image/webp", 0.84);
       if (!blob || blob.size >= file.size) return renombrar(file);
       return new File([blob], limpiarBase(file.name) + ".webp", { type: "image/webp" });
     } catch (e) {
