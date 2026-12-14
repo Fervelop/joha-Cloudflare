@@ -38,7 +38,7 @@
   }
   const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   function nuevaFila(datos) {
-    return Object.assign({ id: ++seq, archivo: "", base: "", foto: null, url: "", extras: [], esperaExtras: [], nombre: "", tipo: lote.tipo, para: lote.para, material: lote.material,
+    return Object.assign({ id: ++seq, archivo: "", base: "", foto: null, url: "", extras: [], esperaExtras: [], sinFondo: null, esperaSinFondo: "", nombre: "", tipo: lote.tipo, para: lote.para, material: lote.material,
       stock: lote.stock, costo: lote.costo, precio: lote.precio, minimo: lote.minimo, destacado: false, regalo: lote.regalo, activo: lote.activo, error: "" }, datos);
   }
 
@@ -54,14 +54,30 @@
     fila.extras.push({ foto: f, url: URL.createObjectURL(f), archivo: f.name });
     return true;
   }
-  const soltarUrls = r => { if (r.url) URL.revokeObjectURL(r.url); (r.extras || []).forEach(x => URL.revokeObjectURL(x.url)); };
+  /* «aretes-flor-sin-fondo.png» o «aretes-flor-portada.png» es la foto sin fondo de «aretes-flor.jpg» (solo para la portada) */
+  function raizSinFondo(nombre) {
+    const b = String(nombre || "").replace(/\.[^.]+$/, "");
+    const m = b.match(/^(.*?\S)[\s_-]*(?:\(?\s*(?:sin[\s_-]*fondo|portada)\s*\)?)$/i);
+    return m ? baseArchivo(m[1]) : "";
+  }
+  function ponerSinFondo(fila, f) {
+    if (fila.sinFondo) URL.revokeObjectURL(fila.sinFondo.url);
+    fila.sinFondo = { foto: f, url: URL.createObjectURL(f), archivo: f.name };
+    if (/jpe?g$/i.test(f.type)) C.toast(`«${f.name}» es JPG: esas fotos no tienen fondo transparente. Para la portada usa PNG sin fondo.`, true);
+  }
+  const soltarUrls = r => { if (r.url) URL.revokeObjectURL(r.url); (r.extras || []).forEach(x => URL.revokeObjectURL(x.url)); if (r.sinFondo) URL.revokeObjectURL(r.sinFondo.url); };
   function agregarFotos(lista) {
     // primero las fotos principales, después las extra (así la extra encuentra su pieza aunque vengan juntas)
-    const archivos = [...lista].filter(f => f && f.type !== undefined).sort((a, b) => (raizExtra(a.name) ? 1 : 0) - (raizExtra(b.name) ? 1 : 0));
-    let nuevas = 0, extras = 0, sinCupo = 0, malas = [];
+    const secundaria = f => (raizExtra(f.name) || raizSinFondo(f.name) ? 1 : 0);
+    const archivos = [...lista].filter(f => f && f.type !== undefined).sort((a, b) => secundaria(a) - secundaria(b));
+    let nuevas = 0, extras = 0, sinFondo = 0, sinCupo = 0, malas = [];
     for (const f of archivos) {
       if (!/^image\/(jpeg|png|webp)$/i.test(f.type)) { malas.push(f.name); continue; }
       const base = baseArchivo(f.name);
+      // foto sin fondo para la portada: la pide el Excel (columna «Foto sin fondo») o su nombre termina en -sin-fondo / -portada
+      const rsf = raizSinFondo(f.name);
+      const duenaSf = filas.find(r => r.esperaSinFondo && r.esperaSinFondo === base) || (rsf && filas.find(r => r.base === rsf && (r.foto || r.archivo)));
+      if (duenaSf) { ponerSinFondo(duenaSf, f); sinFondo++; continue; }
       // foto extra: la pide el Excel (columna «Fotos extra») o su nombre termina en -2, -3, (2)…
       const deExcel = filas.find(r => r.esperaExtras.includes(base));
       const raiz = raizExtra(f.name), duenaFila = deExcel || (raiz && filas.find(r => r.base === raiz && (r.foto || r.archivo)));
@@ -79,7 +95,8 @@
     if (sinCupo) C.toast(`${sinCupo} ${sinCupo === 1 ? "foto extra no cupo" : "fotos extra no cupieron"}: cada pieza lleva la principal y hasta ${MAX_EXTRAS} más.`, true);
     if (malas.length) C.toast(`No se pueden usar: ${malas.slice(0, 3).join(", ")}${malas.length > 3 ? "…" : ""}. Usa JPG, PNG o WebP (las HEIC del iPhone, expórtalas como JPG).`, true);
     pintar();
-    if (nuevas || extras) C.toast([nuevas ? `${nuevas} ${nuevas === 1 ? "pieza nueva" : "piezas nuevas"}` : "", extras ? `${extras} ${extras === 1 ? "foto extra" : "fotos extra"}` : ""].filter(Boolean).join(" y ") + ".");
+    if (nuevas || extras || sinFondo) C.toast([nuevas ? `${nuevas} ${nuevas === 1 ? "pieza nueva" : "piezas nuevas"}` : "", extras ? `${extras} ${extras === 1 ? "foto extra" : "fotos extra"}` : "",
+      sinFondo ? `${sinFondo} ${sinFondo === 1 ? "foto sin fondo" : "fotos sin fondo"} para la portada` : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1") + ".");
   }
   async function optimizar(file) {
     const bmp = await createImageBitmap(file);
@@ -178,6 +195,7 @@
   const COLS = {
     nombre: ["nombre", "producto", "pieza"], foto: ["foto", "archivo", "imagen", "archivo de foto", "foto (nombre del archivo)", "foto principal"],
     extras: ["fotos extra", "mas fotos", "otras fotos", "fotos adicionales", "galeria"],
+    sinFondo: ["foto sin fondo", "sin fondo", "foto portada", "foto para portada", "foto sin fondo (portada)", "foto sin fondo para la portada"],
     tipo: ["tipo"], para: ["para", "para quien", "linea"], material: ["material"], stock: ["stock", "cantidad", "unidades", "existencias"],
     costo: ["costo", "costo unitario"], precio: ["precio", "precio de venta"], minimo: ["minimo", "stock minimo"],
     destacado: ["portada", "en portada", "destacado"], regalo: ["regalo", "regalo de temporada"], estado: ["estado", "activo", "activa"]
@@ -199,6 +217,7 @@
       const archivo = get(r, "foto");
       filas.push(nuevaFila({
         nombre: get(r, "nombre").slice(0, 60), archivo, base: archivo ? baseArchivo(archivo) : "",
+        esperaSinFondo: get(r, "sinFondo") ? baseArchivo(get(r, "sinFondo")) : "",
         esperaExtras: get(r, "extras").split(/[,;|\n]+/).map(baseArchivo).filter(Boolean).slice(0, MAX_EXTRAS),
         tipo: buscarOpcion(get(r, "tipo"), tipos()) || lote.tipo,
         para: buscarOpcion(get(r, "para"), PARA) || lote.para,
@@ -312,7 +331,8 @@
     v.innerHTML = `
       <div class="cab"><div><h1>Carga rápida</h1>
         <p>Sube varias piezas de una vez: arrastra las fotos o importa un Excel, completa la tabla y publica todo junto. Se crean las fichas, las fotos optimizadas y su inventario en una sola publicación.</p>
-        <p><b>Varias fotos de una pieza:</b> usa «+ Fotos» en su fila, o nombra los archivos <i>aretes-flor.jpg</i>, <i>aretes-flor-2.jpg</i>, <i>aretes-flor-3.jpg</i>… y arrástralos juntos: la primera es la principal y las demás quedan como fotos extra (hasta ${MAX_EXTRAS}).</p></div>
+        <p><b>Varias fotos de una pieza:</b> usa «+ Fotos» en su fila, o nombra los archivos <i>aretes-flor.jpg</i>, <i>aretes-flor-2.jpg</i>, <i>aretes-flor-3.jpg</i>… y arrástralos juntos: la primera es la principal y las demás quedan como fotos extra (hasta ${MAX_EXTRAS}).</p>
+        <p><b>Foto sin fondo para la portada (opcional):</b> usa «+ Sin fondo» en su fila, o nómbrala <i>aretes-flor-sin-fondo.png</i>. Solo sale en las joyas del inicio, no en el catálogo ni en la página de la pieza.</p></div>
         <a class="btn-sec" href="/admin/gestion/plantilla-productos.xlsx" download>Descargar plantilla de Excel</a></div>
 
       <section class="carga-lote" aria-labelledby="lote-t">
@@ -352,6 +372,9 @@
               ${r.archivo ? `<div class="archivo" title="${esc(r.archivo)}">${esc(r.archivo)}</div>` : ""}
               <div class="extras">${r.extras.map((x, i) => `<span class="extra"><img src="${x.url}" alt="" title="${esc(x.archivo)}"><button type="button" data-quitar-extra="${r.id}:${i}" aria-label="Quitar foto extra ${i + 1}">×</button></span>`).join("")}
                 ${r.extras.length < MAX_EXTRAS ? `<label class="mas-extra" title="Agregar más fotos de esta pieza">+ Fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-extras="${r.id}" hidden></label>` : ""}</div>
+              <div class="sf">${r.sinFondo ? `<span class="extra sf-foto" title="Foto sin fondo para la portada: ${esc(r.sinFondo.archivo)}"><img src="${r.sinFondo.url}" alt=""><button type="button" data-quitar-sf="${r.id}" aria-label="Quitar foto sin fondo">×</button></span><span class="sf-et">Sin fondo</span>`
+                : `<label class="mas-extra sf-btn" title="Opcional: foto PNG sin fondo. Solo sale en la portada del inicio, no en el catálogo">+ Sin fondo<input type="file" accept="image/png,image/webp" data-sf="${r.id}" hidden></label>`}</div>
+              ${r.esperaSinFondo && !r.sinFondo ? `<div class="archivo">Esperando la foto sin fondo</div>` : ""}
               ${r.esperaExtras.length > r.extras.length ? `<div class="archivo">Esperando ${r.esperaExtras.length - r.extras.length} ${r.esperaExtras.length - r.extras.length === 1 ? "foto extra" : "fotos extra"}</div>` : ""}</td>
             <td>${inp("nombre", r.nombre, r.id, 'maxlength="60" placeholder="Nombre de la pieza"')}${r.error ? `<div class="fila-error">${esc(r.error)}</div>` : ""}</td>
             <td>${sel("tipo", r.tipo, tipos(), "Elegir…", r.id)}</td>
@@ -420,6 +443,17 @@
       const r = filas.find(x => x.id === id);
       if (!r || !r.extras[i]) return;
       URL.revokeObjectURL(r.extras[i].url); r.extras.splice(i, 1); pintar();
+    }));
+    v.querySelectorAll("[data-sf]").forEach(inpS => inpS.addEventListener("change", () => {
+      const r = filas.find(x => x.id === +inpS.dataset.sf), f = inpS.files[0];
+      if (!r || !f) return;
+      if (!/^image\/(jpeg|png|webp)$/i.test(f.type)) return C.toast("Usa una foto PNG sin fondo.", true);
+      ponerSinFondo(r, f); pintar();
+    }));
+    v.querySelectorAll("[data-quitar-sf]").forEach(b => b.addEventListener("click", () => {
+      const r = filas.find(x => x.id === +b.dataset.quitarSf);
+      if (!r || !r.sinFondo) return;
+      URL.revokeObjectURL(r.sinFondo.url); r.sinFondo = null; r.esperaSinFondo = ""; pintar();
     }));
     v.querySelectorAll("[data-foto]").forEach(inpF => inpF.addEventListener("change", () => {
       const r = filas.find(x => x.id === +inpF.dataset.foto), f = inpF.files[0];
@@ -505,6 +539,8 @@
         for (let k = 0; k < r.extras.length; k++) galeria.push({ foto: await subir(r.extras[k].foto, `/images/productos/${r.slug}-foto-${k + 2}.webp`) });
         const ficha = { nombre: r.nombre.trim(), tipo: r.tipo, para: r.para, material: r.material, image: foto, galeria, inactivo: !r.activo,
           agotado: false, destacado: !!r.destacado, regalo: !!r.regalo, orden: 100, fecha: hoyISO() };
+        // solo para la portada del inicio: no se suma a las fotos del catálogo
+        if (r.sinFondo) ficha.foto_portada = await subir(r.sinFondo.foto, `/images/productos/${r.slug}-sin-fondo.webp`);
         arbol.push({ path: `content/productos/${r.slug}.json`, mode: "100644", type: "blob", content: JSON.stringify(ficha, null, 2) + "\n" });
       }
 

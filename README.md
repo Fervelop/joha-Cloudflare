@@ -94,6 +94,9 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
 - Cada producto tiene el campo opcional **«Foto sin fondo para la portada»**: si se sube una foto PNG
   transparente, la pieza entra sola en la portada (con su tarjeta). Las agotadas no salen.
 - Las joyas de **Página → Portada → Joyas de la portada** siguen funcionando y se suman a las de los productos.
+- En **Carga rápida** cada fila tiene «+ Sin fondo» (o la columna **«Foto sin fondo»** del Excel, o un archivo
+  llamado como la foto principal terminando en `-sin-fondo`). Esa foto solo va a la portada: no sale en el catálogo
+  ni en la página de la pieza.
 
 ### Ventas (Gestión → Ventas)
 - Cada venta con sus piezas: los **pedidos marcados como vendidos** y las **ventas a mano**
