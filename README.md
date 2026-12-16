@@ -79,15 +79,23 @@ Las tablas se crean solas la primera vez. Opcional: variable `GITHUB_REPO` (por 
   medianoche, oro y plata. Las piezas Premium también salen en Mujer u Hombre con insignia
   «Premium · Baño en oro» o «Premium · Plata». Enlace directo: `?para=premium`.
 
-### Productos (Gestión → Productos)
-- Todas las piezas, **activas e inactivas**, con foto, tipo, para quién, material, fotos, stock y precio.
-- Filtros **Todos / Activos / Inactivos** (con cuántas hay), por tipo y búsqueda por nombre; 20 por página.
-- **Precio** en cada pieza (botón con el valor, o «Poner precio»): abre el mismo editor de Inventario (precio,
-  precio antes / descuento, costo, mínimo) y se guarda al instante. Filtro **«Sin precio»**.
-- **Interruptor Activo / Inactivo** en cada pieza y botones «Activar todos» / «Desactivar todos» para lo filtrado.
-- **«Editar»**: edición rápida de nombre, tipo, para quién, material, activo, portada, regalo y agotado
-  (las fotos se cambian en el panel de contenido; precio y stock en Inventario).
-- Los cambios quedan marcados «Sin guardar» y **«Guardar cambios»** los publica todos en una sola publicación.
+### Inventario (Gestión → Inventario)
+Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la antigua pestaña «Productos»).
+- **Colores por existencias:** verde Disponible · ámbar Pocas (stock en el mínimo o menos) · rojo Agotada ·
+  gris Sin controlar (no lleva existencias). Las inactivas se ven en gris y dicen «Inactiva».
+- **Resumen arriba:** cuántas hay en cada estado (al tocar uno se filtra), valor del inventario (a costo y a
+  precio de venta) y espacio usado en Cloudflare (archivos de 20.000).
+- **Filtros:** existencias, activas / inactivas, tipo, material, para quién, faltantes (sin precio, sin costo,
+  sin foto sin fondo, con cambios sin publicar) y búsqueda. Vista en **tarjetas** o **tabla** (se recuerda).
+- **Editar** (botón o tocar la foto): fotos (agregar hasta 6, quitar, ordenar, elegir la principal, foto sin
+  fondo), nombre, tipo, para quién, material, fecha, posición, activa, portada, regalo, no se vuelve a traer y
+  agotada. Desde ahí mismo: precio/costo/descuento, registrar compra y corregir el stock.
+- Los cambios de la ficha quedan «Sin publicar» y **«Publicar N cambios»** los sube en una sola publicación.
+  Las fotos que se quitan y no usa ninguna otra pieza se borran en esa misma publicación.
+  Precio, costo, compras y conteos se guardan al instante (no publican el sitio).
+- **Selección con casillas** (o «Seleccionar las N del filtro»): Activar, Desactivar o **Borrar definitivamente**.
+  Borrar quita la ficha, sus fotos y su fila de inventario en una sola publicación, pidiendo escribir **BORRAR**.
+  Las ventas y movimientos de esas piezas se conservan.
 
 ### Portada que se renueva sola (diseño Vitrina)
 - Las joyas sin fondo del inicio salen **en otro orden en cada visita** (hasta 8 al azar).

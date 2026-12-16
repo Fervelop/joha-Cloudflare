@@ -91,6 +91,7 @@
       E.tot = new Map(datos.totales.map(t => [t.slug, t]));
       E.avisos = new Map((datos.avisos || []).map(a => [a.slug, a.n]));
       pintar();
+      document.dispatchEvent(new Event("joha:datos"));
     } catch (e) {
       if (e.status === 401) return acceso("Inicia sesión", "Para ver pedidos e inventario, entra primero al panel con tu cuenta de GitHub y vuelve aquí.");
       if (e.status === 503) return acceso("Falta la base de datos", "Conecta la base de datos D1 en Cloudflare con el nombre «DB» y vuelve a publicar. Los pasos están en el README.", true);
@@ -154,7 +155,7 @@
     $("n-pedidos").textContent = nuevas; $("n-pedidos").hidden = !nuevas;
     $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
     document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, productos: vProductos, ventas: vVentas }[E.vista] || vResumen)(sug);
+    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, ventas: vVentas }[E.vista] || vResumen)(sug);
     etiquetasTablas();
   }
 
@@ -295,34 +296,13 @@
       <div class="acc">${acc}</div></article>`;
   }
 
-  function filaInv(p, i) {
-    const t = E.tot.get(p.id) || {};
-    const cls = i.stock <= 0 ? "cero" : (i.minimo > 0 && i.stock <= i.minimo ? "bajo" : "");
-    return `<tr><td>${celdaPieza(p)}</td>
-      <td class="num"><span class="stock ${cls}">${i.stock}</span></td>
-      <td class="num">${i.minimo}</td><td class="num">${t.compradas || 0}</td><td class="num">${Math.max(0, t.vendidas || 0)}</td>
-      <td class="num">${i.costo ? pesos(i.costo) : "—"}</td><td class="num">${i.precio ? pesos(i.precio) : "—"}${(a => a ? `<div class="antes-inv"><s>${pesos(a.antes)}</s> −${a.pct}%${a.auto ? " · auto" : ""}</div>` : (i.precio && i.precio_antes === 0 ? '<div class="antes-inv">sin descuento</div>' : ""))(antesDe(i))}</td>
-      <td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="compra" data-slug="${esc(p.id)}">Compra</button>
-        <button type="button" class="btn-min" data-dlg="ajuste" data-slug="${esc(p.id)}">Contar</button>
-        <button type="button" class="btn-min" data-dlg="editar" data-slug="${esc(p.id)}">Editar</button></div></td></tr>`;
-  }
   const celdaPieza = p => `<div class="pieza">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : ""}<div><div class="nom">${esc(p.nombre)}</div><div class="tipo">${esc(E.tipos[p.tipo] || "")}${p.premium ? " · Premium" : ""}${retirada(p.id) ? ` <span class="ret" title="${p.descontinuada ? "Marcada «No se vuelve a traer»" : `Más de ${(E.datos && E.datos.dias_retiro) || 30} días agotada`}">Retirada del catálogo</span>` : ""}</div></div></div>`;
 
   function vInventario() {
-    const prods = [...E.productos.values()];
-    const q = E.buscarInv.trim().toLowerCase();
-    const coincide = p => !q || [p.nombre, E.tipos[p.tipo] || ""].join(" ").toLowerCase().includes(q);
-    const con = prods.filter(p => E.inv.has(p.id) && coincide(p)), sin = prods.filter(p => !E.inv.has(p.id) && coincide(p));
-    const pc = paginar("inv", con), ps = paginar("sin", sin);
-    $("vista").innerHTML = `
-      <div class="cab"><div><h1>Inventario</h1><p>Registra cada compra para sumar existencias. Las ventas se descuentan al marcar un pedido como vendido. Al llegar a 0, la página muestra la pieza como «Agotado».</p></div></div>
-      <div class="barra"><input class="buscar" id="buscar-inv" type="search" placeholder="Buscar pieza por nombre o tipo" value="${esc(E.buscarInv)}" aria-label="Buscar en el inventario"></div>
-      ${con.length ? `<div class="tabla-caja"><table><thead><tr><th>Pieza</th><th class="num">En stock</th><th class="num">Mínimo</th><th class="num">Compradas</th><th class="num">Vendidas</th><th class="num">Costo</th><th class="num">Precio</th><th></th></tr></thead>
-        <tbody>${pc.items.map(p => filaInv(p, E.inv.get(p.id))).join("")}</tbody></table></div>${pc.nav}` : `<p class="vacio">${q ? "Ninguna pieza del inventario coincide con la búsqueda." : "Aún no hay piezas en el inventario. Agrégalas desde la lista de abajo."}</p>`}
-      ${sin.length ? `<div class="seccion"><h2>Piezas sin controlar</h2><p>Estas piezas están en el catálogo pero no llevan inventario: nunca se marcan agotadas solas.</p>
-        <div class="tabla-caja"><table><tbody>${ps.items.map(p => `<tr><td>${celdaPieza(p)}</td><td><div class="acc-fila"><button type="button" class="btn-min pri" data-dlg="agregar" data-slug="${esc(p.id)}">Agregar al inventario</button></div></td></tr>`).join("")}</tbody></table></div>${ps.nav}</div>` : ""}`;
-    const b = $("buscar-inv");
-    b.addEventListener("input", () => { E.buscarInv = b.value; E.pag.inv = E.pag.sin = 1; clearTimeout(vInventario.t); vInventario.t = setTimeout(() => { vInventario(); etiquetasTablas(); const n = $("buscar-inv"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); });
+    if (!window.JohaInventario) return acceso("No disponible", "No se pudo cargar el inventario.", true);
+    window.JohaInventario.vista({ E, vista: $("vista"), toast, cargar, token, paginar, pesos, api, etiquetas: etiquetasTablas,
+      // compra, conteo, precio o empezar a llevar existencias: el diálogo de siempre, con el nombre de la ficha
+      abrir: (tipo, slug, nombre) => { abrir(tipo, slug); if (nombre) $("dlg-sub").textContent = nombre; } });
   }
 
   function vSugerencias(sug) {
@@ -355,14 +335,8 @@
     if (!window.JohaVentas) return acceso("No disponible", "No se pudo cargar el apartado de ventas.", true);
     window.JohaVentas.vista({ E, vista: $("vista"), toast, cargar, api, paginar, pesos });
   }
-  function vProductos() {
-    if (!window.JohaProductos) return acceso("No disponible", "No se pudo cargar la lista de productos.", true);
-    window.JohaProductos.vista({ E, vista: $("vista"), toast, cargar, token, paginar, pesos,
-      // precio desde Productos: si la pieza aún no está en el inventario, se agrega con su precio
-      abrirPrecio: (slug, nombre) => { abrir(E.inv.has(slug) ? "editar" : "agregar", slug); $("dlg-sub").textContent = nombre; } });
-  }
   window.addEventListener("beforeunload", e => {
-    if ((window.JohaCarga && window.JohaCarga.pendientes()) || (window.JohaProductos && window.JohaProductos.pendientes())) { e.preventDefault(); e.returnValue = ""; }
+    if ((window.JohaCarga && window.JohaCarga.pendientes()) || (window.JohaInventario && window.JohaInventario.pendientes())) { e.preventDefault(); e.returnValue = ""; }
   });
 
   /* ---------- diálogos ---------- */
@@ -449,7 +423,7 @@
 
   /* ---------- eventos ---------- */
   $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b || !E.datos) return;
-    if (E.vista === "productos" && b.dataset.v !== "productos" && window.JohaProductos && window.JohaProductos.pendientes() && !confirm("Tienes cambios sin guardar en Productos. Se conservan mientras no cierres la página. ¿Cambiar de pestaña?")) return;
+    if (E.vista === "inventario" && b.dataset.v !== "inventario" && window.JohaInventario && window.JohaInventario.pendientes() && !confirm("Tienes cambios sin publicar en Inventario. Se conservan mientras no cierres la página. ¿Cambiar de pestaña?")) return;
     E.vista = b.dataset.v; pintar(); window.scrollTo(0, 0); });
   $("recargar").addEventListener("click", () => cargar().then(() => E.datos && toast("Actualizado")));
   $("vista").addEventListener("change", e => {
