@@ -745,14 +745,6 @@ collections:
             required: false
             hint: "Sin @. Si lo dejas vacío, el enlace no aparece."
             pattern: ['^[A-Za-z0-9._]{0,30}$', 'Solo letras, números, puntos y guion bajo']
-          - name: tema_inicial
-            label: "Modo con el que abre la página"
-            widget: select
-            default: oscuro
-            options:
-              - { label: "Oscuro", value: "oscuro" }
-              - { label: "Claro", value: "claro" }
-            hint: "Cada visitante puede cambiarlo con el botón de luna/sol; su elección se recuerda."
           - name: carrito_activo
             label: "¿Activar «Mi cotización»?"
             widget: boolean

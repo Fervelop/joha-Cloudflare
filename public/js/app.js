@@ -240,26 +240,7 @@ function htmlPrecio(p) {
     (x.antes ? `<span class="dto">−${x.pct}%</span>` : "");
 }
 
-/* ---------- modo claro / oscuro (oscuro por defecto) ---------- */
-let temaSync = () => {};
-let temaElegido = false;
-try { temaElegido = !!localStorage.getItem("joha-tema"); } catch (e) {}
-(() => {
-  const root = document.documentElement, btn = $("tema");
-  const sys = matchMedia("(prefers-color-scheme: dark)");
-  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : sys.matches;
-  const sync = () => btn.setAttribute("aria-label", isDark() ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
-  btn.addEventListener("click", () => {
-    const t = isDark() ? "light" : "dark";
-    root.dataset.theme = t;
-    try { localStorage.setItem("joha-tema", t); } catch (e) {}
-    temaElegido = true;
-    sync();
-  });
-  sys.addEventListener("change", sync);
-  temaSync = sync;
-  sync();
-})();
+/* modo oscuro fijo: lo pone js/tema.js antes de pintar */
 
 $("yr").textContent = new Date().getFullYear();
 
@@ -1414,8 +1395,6 @@ function aplicarAjustes(a, secciones) {
   if (horario) { $("pie-horario").textContent = horario; $("pie-horario").hidden = false; }
   const entrega = String(a.entrega_texto || "").trim();
   if (entrega) { $("pie-entrega").textContent = entrega; $("pie-entregas").hidden = false; }
-
-  if (!temaElegido && a.tema_inicial === "claro") { document.documentElement.dataset.theme = "light"; temaSync(); }
 
   // compatibilidad: antes las secciones se apagaban en Ajustes generales
   const sec = secciones && Array.isArray(secciones.lista) && secciones.lista.length ? {} : (a.secciones || {});

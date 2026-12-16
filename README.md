@@ -87,6 +87,10 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
   precio de venta) y espacio usado en Cloudflare (archivos de 20.000).
 - **Filtros:** existencias, activas / inactivas, tipo, material, para quién, faltantes (sin precio, sin costo,
   sin foto sin fondo, con cambios sin publicar) y búsqueda. Vista en **tarjetas** o **tabla** (se recuerda).
+- **Ordenar:** más recientes (por defecto), precio mayor/menor, activas o inactivas primero, agotadas primero,
+  más/menos stock, más vendidas y nombre A-Z.
+- En la **tabla**, las acciones de cada fila están en el botón **«⋯»** (editar, precio, compra, contar,
+  activar/desactivar, borrar), así la tabla cabe completa; en el celular cada fila se ve compacta.
 - **Editar** (botón o tocar la foto): fotos (agregar hasta 6, quitar, ordenar, elegir la principal, foto sin
   fondo), nombre, tipo, para quién, material, fecha, posición, activa, portada, regalo, no se vuelve a traer y
   agotada. Desde ahí mismo: precio/costo/descuento, registrar compra y corregir el stock.
@@ -311,7 +315,7 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - **Ventana de bienvenida** configurable (por ahora: precios de lanzamiento). Con «Al entrar a la página» sale
   cuando la clienta llega desde fuera (Instagram, Google, un enlace o escribiendo la dirección); no vuelve a salir
   al regresar al inicio desde el catálogo, con «atrás» ni al recargar. Si sale del sitio y vuelve a entrar, sale de nuevo.
-- **Modo oscuro por defecto**, con botón para cambiar a claro (se recuerda la elección).
+- **Siempre en modo oscuro** (no hay botón de claro/oscuro; una elección vieja de modo claro se borra sola).
 - Diseño adaptable a celular, tablet y computador; respeta la preferencia de «reducir movimiento».
 
 ### Fotos en grande
@@ -434,7 +438,7 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 | --- | --- |
 | `public/index.html` | La página (estructura y estilos). Al publicar se copia también como `/catalogo/`, que muestra solo el catálogo |
 | `public/js/app.js` | Catálogo, ruleta, ventana de bienvenida, «Mi cotización», textos y ajustes |
-| `public/js/tema.js` | Modo oscuro por defecto y elección guardada |
+| `public/js/tema.js` | Pone el modo oscuro fijo antes de pintar |
 | `public/data/*.json` | Portada, ventana de bienvenida, textos, ajustes y temporada (los edita el panel) |
 | `public/data/galeria.json` | Fotos de «Así se ven puestas» |
 | `public/data/temporada.json` | Diseño de temporada: fechas, textos de la franja, regalos y ventana |

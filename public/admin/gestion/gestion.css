@@ -543,3 +543,37 @@ tr.con-error td{background:#fff6f5}
 .inv-tabla .est small{display:none}
 .inv-tabla .sw-t{display:none}
 .inv-tabla .sw{padding:4px}
+
+/* ordenar y menú «⋯» */
+.inv-orden{display:flex;align-items:center;gap:6px;font-size:.88rem;font-weight:700;color:var(--suave)}
+.btn-menu{width:38px;height:38px;border-radius:50%;border:1px solid var(--borde);background:#fff;color:var(--vino);font-size:1.3rem;line-height:1;cursor:pointer;display:grid;place-items:center}
+.btn-menu:hover,.btn-menu[aria-expanded="true"]{border-color:var(--dorado);background:#fbf3f5}
+.inv-tabla .menu-td{width:52px;text-align:right}
+.menu-flot{position:fixed;z-index:60;min-width:230px;padding:6px;background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:0 18px 40px -14px rgba(43,26,31,.45);display:flex;flex-direction:column}
+.menu-flot button{border:0;background:none;text-align:left;padding:10px 12px;border-radius:10px;font:inherit;font-weight:600;color:var(--tinta);cursor:pointer}
+.menu-flot button:hover,.menu-flot button:focus-visible{background:#fbf3f5;outline:none}
+.menu-flot .peligro{color:#a12a2a}
+.inv-tabla td,.inv-tabla th{padding-left:10px;padding-right:10px}
+.inv-tabla .pieza{min-width:180px}
+.inv-tabla .prod-precio{white-space:nowrap}
+@media (max-width:640px){.inv-orden{flex:1 1 100%}.inv-orden select{flex:1}}
+@media (max-width:1100px){.inv-tabla td,.inv-tabla th{padding-left:7px;padding-right:7px}.inv-tabla .pieza img{width:40px;height:40px}}
+/* tabla del inventario en celular: filas compactas (pieza arriba; estado, página, stock, precio y ⋯ abajo) */
+@media (max-width:700px){
+  .inv-tabla table.con-cab tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-left:5px solid var(--c-sin)}
+  .inv-tabla table.con-cab tr.e-disponible{border-left-color:var(--c-disponible)}
+  .inv-tabla table.con-cab tr.e-pocas{border-left-color:var(--c-pocas)}
+  .inv-tabla table.con-cab tr.e-agotada{border-left-color:var(--c-agotada)}
+  .inv-tabla table.con-cab td{display:flex;width:auto;padding:0;border:0;align-items:center;justify-content:flex-start;text-align:left;box-shadow:none!important}
+  .inv-tabla table.con-cab td::before,.inv-tabla table.con-cab td[data-et]::before{display:none}
+  .inv-tabla table.con-cab td:first-child{display:flex;padding:0}
+  .inv-tabla table.con-cab td:nth-child(2){flex:1 1 0;min-width:0}
+  .inv-tabla table.con-cab td:nth-child(6),.inv-tabla table.con-cab td:nth-child(7),.inv-tabla table.con-cab td:nth-child(8){display:none}
+  .inv-tabla table.con-cab td:nth-child(3){flex-basis:100%;padding-left:28px;order:3}
+  .inv-tabla table.con-cab td:nth-child(4){order:4;padding-left:28px}
+  .inv-tabla table.con-cab td:nth-child(5){order:5;font-weight:700}
+  .inv-tabla table.con-cab td:nth-child(5)::before{display:inline!important;content:"Stock";font-weight:600;color:var(--suave);margin-right:6px}
+  .inv-tabla table.con-cab td:nth-child(9){order:6}
+  .inv-tabla table.con-cab td.menu-td{order:7;margin-left:auto}
+  .inv-tabla .est small{display:none}
+}

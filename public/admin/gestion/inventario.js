@@ -24,6 +24,7 @@
     fotos: new Map(),            // ruta pública nueva (/images/productos/x.webp) -> { blob, url }
     sel: new Set(),
     f: { stock: "", act: "", tipo: "", mat: "", para: "", falta: "", q: "" },
+    orden: "recientes",
     vistaTabla: false, ocupado: false
   };
   try { S.vistaTabla = localStorage.getItem("joha-inv-vista") === "tabla"; } catch (e) {}
@@ -121,7 +122,32 @@
     const q = norm(F.q);
     return !q || norm([f.nombre, x.slug, C.E.tipos[f.tipo] || f.tipo].join(" ")).includes(q);
   }
-  const filtradas = () => S.lista.filter(x => pasa(x));
+  /* ordenar */
+  const ORDEN = [["recientes", "Más recientes"], ["precio-desc", "Precio: mayor a menor"], ["precio-asc", "Precio: menor a mayor"],
+    ["activas", "Activas primero"], ["inactivas", "Inactivas primero"], ["agotadas", "Agotadas primero"],
+    ["stock-desc", "Más stock primero"], ["stock-asc", "Menos stock primero"], ["vendidas", "Más vendidas"], ["nombre", "Nombre (A-Z)"]];
+  const RANGO_EST = { agotada: 0, pocas: 1, disponible: 2, sin: 3 };
+  function ordenar(l) {
+    const f = x => actual(x), inv = x => C.E.inv.get(x.slug);
+    const precio = x => (inv(x) && inv(x).precio) || 0, stock = x => (inv(x) ? Number(inv(x).stock) : -1);
+    const vend = x => Math.max(0, (C.E.tot.get(x.slug) || {}).vendidas || 0);
+    const rec = (a, b) => String(f(b).fecha || "").localeCompare(String(f(a).fecha || "")) || String(f(a).nombre).localeCompare(String(f(b).nombre), "es");
+    const cmp = {
+      recientes: rec,
+      "precio-desc": (a, b) => (precio(b) - precio(a)) || rec(a, b),
+      // las que no tienen precio van al final
+      "precio-asc": (a, b) => ((precio(a) || Infinity) - (precio(b) || Infinity)) || rec(a, b),
+      activas: (a, b) => (inactiva(f(a)) - inactiva(f(b))) || rec(a, b),
+      inactivas: (a, b) => (inactiva(f(b)) - inactiva(f(a))) || rec(a, b),
+      agotadas: (a, b) => (RANGO_EST[estado(a.slug, f(a))] - RANGO_EST[estado(b.slug, f(b))]) || rec(a, b),
+      "stock-desc": (a, b) => (stock(b) - stock(a)) || rec(a, b),
+      "stock-asc": (a, b) => ((stock(a) < 0 ? Infinity : stock(a)) - (stock(b) < 0 ? Infinity : stock(b))) || rec(a, b),
+      vendidas: (a, b) => (vend(b) - vend(a)) || rec(a, b),
+      nombre: (a, b) => String(f(a).nombre || a.slug).localeCompare(String(f(b).nombre || b.slug), "es")
+    }[S.orden] || rec;
+    return l.slice().sort((a, b) => cmp(a, b) || (a.slug < b.slug ? -1 : 1));
+  }
+  const filtradas = () => ordenar(S.lista.filter(x => pasa(x)));
 
   /* ---------- vista ---------- */
   const opciones = (lista, valor) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === valor ? " selected" : ""}>${esc(t)}</option>`).join("");
@@ -177,7 +203,7 @@
       <td>${sw(act, x.slug)}</td>
       <td class="num">${i ? i.stock : "—"}</td><td class="num">${i ? i.minimo : "—"}</td><td class="num">${Math.max(0, t.vendidas || 0)}</td>
       <td class="num">${i && i.costo ? C.pesos(i.costo) : "—"}</td><td class="num">${precioBtn(x)}</td>
-      <td><div class="acc-fila">${botones(x)}</div></td></tr>`;
+      <td class="menu-td"><button type="button" class="btn-menu" data-menu="${esc(x.slug)}" aria-label="Acciones de ${esc(f.nombre)}" aria-haspopup="menu">⋯</button></td></tr>`;
   }
 
   function pintar() {
@@ -224,6 +250,7 @@
         <select data-fsel="para" aria-label="Para quién"><option value="">Para todos</option>${opciones(PARA, F.para)}</select>
         <select data-fsel="falta" aria-label="Faltantes"><option value="">Sin filtro de faltantes</option>${opciones([["precio", "Sin precio"], ["costo", "Sin costo"], ["sinfondo", "Sin foto sin fondo"], ["cambios", "Con cambios sin publicar"]], F.falta)}</select>
         <input class="buscar" id="i-buscar" type="search" placeholder="Buscar por nombre" value="${esc(F.q)}" aria-label="Buscar pieza">
+        <label class="inv-orden"><span>Ordenar</span><select id="i-orden" aria-label="Ordenar">${opciones(ORDEN, S.orden)}</select></label>
         <div class="inv-vista" role="group" aria-label="Vista"><button type="button" class="chip" data-vt="0" aria-pressed="${!S.vistaTabla}">Tarjetas</button><button type="button" class="chip" data-vt="1" aria-pressed="${S.vistaTabla}">Tabla</button></div>
       </div>
       <div class="inv-sel">
@@ -270,6 +297,8 @@
       S.f.q = q.value; C.E.pag.inv = 1; clearTimeout(pintar.t);
       pintar.t = setTimeout(() => { pintar(); if (C.etiquetas) C.etiquetas(); const n = C.vista.querySelector("#i-buscar"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250);
     });
+    v.querySelector("#i-orden").addEventListener("change", e => { S.orden = e.target.value; rp(); if (C.etiquetas) C.etiquetas(); });
+    v.querySelectorAll("[data-menu]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); menu(b); }));
     const lim = v.querySelector("#i-limpiar"); if (lim) lim.addEventListener("click", () => { S.f = { stock: "", act: "", tipo: "", mat: "", para: "", falta: "", q: "" }; rp(); });
     v.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
       const x = buscar(b.dataset.act); if (!x) return;
@@ -296,6 +325,49 @@
     const d = v.querySelector("#i-deshacer"); if (d) d.addEventListener("click", () => { if (confirm("¿Descartar los cambios sin publicar?")) { limpiarCambios(); pintar(); } });
     const g = v.querySelector("#i-publicar"); if (g) g.addEventListener("click", publicar);
   }
+  /* menú «⋯» de cada fila de la tabla: flota sobre la página para que la tabla no se corte */
+  let menuAbierto = null;
+  function cerrarMenu() { if (menuAbierto) { menuAbierto.el.remove(); menuAbierto.btn.setAttribute("aria-expanded", "false"); menuAbierto = null; } }
+  function menu(btn) {
+    const mismo = menuAbierto && menuAbierto.btn === btn;
+    cerrarMenu(); if (mismo) return;
+    const x = buscar(btn.dataset.menu); if (!x) return;
+    const i = C.E.inv.get(x.slug);
+    const el = document.createElement("div");
+    el.className = "menu-flot"; el.setAttribute("role", "menu");
+    el.innerHTML = `<button type="button" role="menuitem" data-m="editar">Editar pieza y fotos</button>
+      <button type="button" role="menuitem" data-m="${i ? "editar-precio" : "agregar"}">${i ? "Precio, costo y descuento" : "Llevar existencias y precio"}</button>
+      ${i ? `<button type="button" role="menuitem" data-m="compra">Registrar compra</button><button type="button" role="menuitem" data-m="ajuste">Corregir stock (contar)</button>` : ""}
+      <button type="button" role="menuitem" data-m="act">${inactiva(actual(x)) ? "Activar" : "Desactivar"}</button>
+      <button type="button" role="menuitem" class="peligro" data-m="borrar">Borrar definitivamente</button>`;
+    document.body.appendChild(el);
+    const r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    const arriba = r.bottom + h + 8 > innerHeight && r.top - h - 8 > 0;
+    el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+    el.style.top = (arriba ? r.top - h - 6 : r.bottom + 6) + "px";
+    btn.setAttribute("aria-expanded", "true");
+    menuAbierto = { el, btn };
+    el.querySelector("button").focus();
+    el.addEventListener("click", e => {
+      const b = e.target.closest("[data-m]"); if (!b) return;
+      const m = b.dataset.m; cerrarMenu();
+      if (m === "editar") editar(x.slug);
+      else if (m === "editar-precio") C.abrir("editar", x.slug, actual(x).nombre);
+      else if (m === "act") { cambiar(x.slug, { inactivo: !inactiva(actual(x)) }); pintar(); if (C.etiquetas) C.etiquetas(); }
+      else if (m === "borrar") borrar([x.slug]);
+      else C.abrir(m, x.slug, actual(x).nombre);
+    });
+    el.addEventListener("keydown", e => {
+      const bs = [...el.querySelectorAll("button")], k = bs.indexOf(document.activeElement);
+      if (e.key === "Escape") { cerrarMenu(); btn.focus(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); bs[(k + 1) % bs.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); bs[(k - 1 + bs.length) % bs.length].focus(); }
+    });
+  }
+  document.addEventListener("click", e => { if (menuAbierto && !menuAbierto.el.contains(e.target)) cerrarMenu(); });
+  addEventListener("scroll", cerrarMenu, true);
+  addEventListener("resize", cerrarMenu);
+
   function limpiarCambios() {
     S.cambios.clear();
     S.fotos.forEach(f => URL.revokeObjectURL(f.url)); S.fotos.clear();
