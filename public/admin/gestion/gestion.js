@@ -92,6 +92,8 @@
       E.avisos = new Map((datos.avisos || []).map(a => [a.slug, a.n]));
       pintar();
       document.dispatchEvent(new Event("joha:datos"));
+      // aviso de cuentas por activar y menciones por revisar (pestaña Clientas), una vez por carga del panel
+      if (window.JohaFid && !E.fidPedido) { E.fidPedido = true; window.JohaFid.cargar({ E, vista: $("vista"), toast, cargar, api, paginar, pesos }).catch(() => {}); }
     } catch (e) {
       if (e.status === 401) return acceso("Inicia sesión", "Para ver pedidos e inventario, entra primero al panel con tu cuenta de GitHub y vuelve aquí.");
       if (e.status === 503) return acceso("Falta la base de datos", "Conecta la base de datos D1 en Cloudflare con el nombre «DB» y vuelve a publicar. Los pasos están en el README.", true);
@@ -155,7 +157,7 @@
     $("n-pedidos").textContent = nuevas; $("n-pedidos").hidden = !nuevas;
     $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
     document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, ventas: vVentas }[E.vista] || vResumen)(sug);
+    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, ventas: vVentas, clientas: vClientas }[E.vista] || vResumen)(sug);
     etiquetasTablas();
   }
 
@@ -163,7 +165,7 @@
     const hace = Date.now() - DIAS30;
     const vendidas = E.datos.pedidos.filter(p => p.estado === "vendida" && new Date(p.vendido || p.actualizado || p.creado).getTime() > hace);
     let ingresos = 0, ganancia = 0, unidades = 0;
-    vendidas.forEach(p => p.items.forEach(i => { ingresos += i.cant * i.precio; ganancia += i.cant * (i.precio - i.costo); unidades += i.cant; }));
+    vendidas.forEach(p => { p.items.forEach(i => { ingresos += i.cant * i.precio; ganancia += i.cant * (i.precio - i.costo); unidades += i.cant; }); ingresos -= p.descuento || 0; ganancia -= p.descuento || 0; });
     let valor = 0, enStock = 0;
     E.inv.forEach(i => { valor += i.stock * i.costo; enStock += i.stock; });
     const nuevas = E.datos.pedidos.filter(p => p.estado === "nueva");
@@ -291,7 +293,9 @@
         <div class="fecha">${fecha(p.creado)}</div>
         <div class="cli">${esc(p.nombre)}</div>
         <div class="dato">${esc(p.ciudad)} · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${esc(p.celular)}</a></div>
-        ${p.nota ? `<div class="nota">${esc(p.nota)}</div>` : ""}</div>
+        ${p.nota ? `<div class="nota">${esc(p.nota)}</div>` : ""}
+        ${p.beneficio_pedido && !p.beneficio_id ? `<div class="nota fid-nota">✨ Pidió usar un beneficio: se aplica solo al marcarla vendida.</div>` : ""}
+        ${p.codigo_ref ? `<div class="nota fid-nota">💌 La recomendó el código ${esc(p.codigo_ref)}</div>` : ""}</div>
       <div><ul>${items}</ul>${total ? `<div class="total">${conPrecio ? "Total" : "Total parcial"}: ${pesos(total)}</div>` : ""}</div>
       <div class="acc">${acc}</div></article>`;
   }
@@ -330,6 +334,10 @@
   function vCarga() {
     if (!window.JohaCarga) return acceso("No disponible", "No se pudo cargar la herramienta de carga rápida.", true);
     window.JohaCarga.vista({ E, vista: $("vista"), api, toast, cargar, token, irA: v => { E.vista = v; pintar(); window.scrollTo(0, 0); } });
+  }
+  function vClientas() {
+    if (!window.JohaFid) return acceso("No disponible", "No se pudo cargar el apartado de clientas.", true);
+    window.JohaFid.vista({ E, vista: $("vista"), toast, cargar, api, paginar, pesos });
   }
   function vVentas() {
     if (!window.JohaVentas) return acceso("No disponible", "No se pudo cargar el apartado de ventas.", true);
@@ -444,8 +452,10 @@
       if (p) {
         // al marcar vendida, el vendedor es la tienda (el primero de Ajustes → Vendedores); se cambia en Ventas
         const vend = Array.isArray(E.ajustes && E.ajustes.vendedores) && E.ajustes.vendedores.length ? String(E.ajustes.vendedores[0].nombre || E.ajustes.vendedores[0]) : "JOHA";
-        await api("pedido", { id: +p.dataset.ped, estado: p.dataset.est, vendedor: vend });
-        toast({ vendida: "Venta registrada. Inventario actualizado.", cancelada: "Pedido cancelado.", nueva: "Pedido reabierto." }[p.dataset.est]);
+        const r = await api("pedido", { id: +p.dataset.ped, estado: p.dataset.est, vendedor: vend });
+        if (r && r.aviso) toast(r.aviso, true);
+        else toast({ vendida: "Venta registrada. Inventario actualizado.", cancelada: "Pedido cancelado.", nueva: "Pedido reabierto." }[p.dataset.est]);
+        if (p.dataset.est === "vendida" && window.JohaFid && E.fid) window.JohaFid.cargar().catch(() => {});
       } else {
         if (!confirm("¿Eliminar este pedido y los datos de la clienta? No se puede deshacer.")) { btn.disabled = false; return; }
         await api("pedido-borrar", { id: +b.dataset.borrar });

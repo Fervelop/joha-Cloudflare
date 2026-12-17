@@ -586,6 +586,7 @@ const Carrito = (() => {
     });
     $("cart-nota-box").addEventListener("submit", e => e.preventDefault());
     cargarCliente();
+    cargarBeneficios();
     // al enviar por WhatsApp: se validan los datos, el pedido queda registrado en el panel
     // y la cotización se vacía (con opción de recuperarla unos segundos)
     $("cart-enviar").addEventListener("click", e => {
@@ -745,6 +746,32 @@ const Carrito = (() => {
       if (c.ciudad) $("cli-ciudad").value = c.ciudad;
     } catch (e) {}
   }
+  /* programa de beneficios: código de quien la recomendó (llega en ?ref=) y beneficios de la sesión «Soy cliente» */
+  let beneficios = [];
+  try {
+    const r = new URLSearchParams(location.search).get("ref");
+    if (r && /^JOHA-[A-Z0-9]{2,12}$/i.test(r)) localStorage.setItem("joha-ref", r.toUpperCase());
+    const g = localStorage.getItem("joha-ref");
+    if (g) $("cli-codigo").value = g;
+  } catch (e) {}
+  async function cargarBeneficios() {
+    let sesion = false;
+    try { sesion = localStorage.getItem("joha-cliente-sesion") === "1"; } catch (e) {}
+    if (!sesion) return;
+    try {
+      const r = await fetch("/api/cliente/yo", { credentials: "same-origin" });
+      if (!r.ok) { try { localStorage.removeItem("joha-cliente-sesion"); } catch (e) {} return; }
+      const d = await r.json();
+      beneficios = (d.beneficios || []).filter(b => b.estado === "disponible");
+      $("cod-box").hidden = true;   // ya es clienta: el código de recomendación es para personas nuevas
+      if (!beneficios.length) return;
+      $("cli-ben").innerHTML = `<option value="">No usar ahora</option>` + beneficios.map(b => `<option value="${b.id}">${esc(b.titulo)} · ${esc(b.que)}</option>`).join("");
+      $("bens-box").hidden = false;
+      $("cli-ben").addEventListener("change", actualizarEnlace);
+    } catch (e) {}
+  }
+  const beneficioElegido = () => beneficios.find(b => String(b.id) === $("cli-ben").value);
+  const codigoRef = () => { const c = campo("cli-codigo").toUpperCase().replace(/\s+/g, ""); return $("cod-box").hidden || !/^JOHA-[A-Z0-9]{2,12}$/.test(c) ? "" : c; };
   function guardarCliente() {
     try { localStorage.setItem(CLI, JSON.stringify({ nombre: campo("cli-nombre"), celular: campo("cli-celular"), ciudad: campo("cli-ciudad") })); } catch (e) {}
   }
@@ -787,6 +814,7 @@ const Carrito = (() => {
           ref, nombre: campo("cli-nombre"), celular: campo("cli-celular"), ciudad: campo("cli-ciudad"),
           nota: campo("cart-nota"), acepta: true, web: campo("cli-web"), seg: Math.round((Date.now() - T0) / 1000),
           regalo: $("cli-regalo").checked, regalo_msg: $("cli-regalo").checked ? campo("regalo-msg") : "",
+          codigo: codigoRef(), beneficio: beneficioElegido() ? beneficioElegido().id : null,
           items: items.map(i => ({ id: (porNombre.get(i.nombre) || {}).id, cant: i.cant }))
         })
       }).catch(() => {});
@@ -819,6 +847,8 @@ const Carrito = (() => {
       (ref ? `\n\n*PEDIDO: ${ref}*` : "") +
       `\n\n${lineas.join("\n")}` + total +
       (nota ? `\n\n📝 *Nota:* ${nota}` : "") + regalo +
+      (beneficioElegido() ? `\n\n✨ *Quiero usar mi beneficio:* ${beneficioElegido().titulo} (${beneficioElegido().que})` : "") +
+      (codigoRef() ? `\n\n💌 *Me recomendó:* ${codigoRef()}` : "") +
       `\n\n${sub.total && !sub.sinPrecio ? "¿Me confirmas disponibilidad, formas de pago y entrega? 💕" : "¿Me confirmas precio, disponibilidad y entrega? 💕"}` +
       `\n\n🌹 *JOHA – Brilla con tu esencia.*`;
   }

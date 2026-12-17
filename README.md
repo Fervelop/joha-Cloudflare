@@ -110,6 +110,33 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
   llamado como la foto principal terminando en `-sin-fondo`). Esa foto solo va a la portada: no sale en el catálogo
   ni en la página de la pieza.
 
+### Programa de beneficios y «Soy cliente»
+- **Reglas** (en `lib/fidelidad.js`, objeto `REGLAS`):
+  - Sello: cada compra **pagada** desde $40.000 (valor ya con descuento). Con 5 sellos: 30 % en la próxima compra
+    (máx. $30.000); si esa compra pasa de $200.000: 20 % (máx. $40.000).
+  - Recomendación: la persona nueva llega con el código de una clienta (enlace `/?ref=CODIGO`, campo en la cotización
+    o al crear su cuenta) y tiene 5 %; quien la recomendó recibe 15 % cuando la compra de la nueva queda pagada.
+    Solo cuenta si la nueva nunca había comprado con ese celular, y una sola vez.
+  - Redes: publicación con la pieza = $5.000 de saldo; historia = 5 %. La clienta lo reporta en «Soy cliente»
+    (usuario + enlace o captura; captura obligatoria si la cuenta es privada) y se aprueba en Gestión → Clientas.
+  - Un beneficio por compra; todos vencen a los 60 días.
+- **«Soy cliente»** (`/cliente/`, enlace en el menú y en el pie): la clienta escribe su celular; si no tiene cuenta,
+  da nombres, apellidos (en campos separados), ciudad e Instagram. La cuenta queda **por activar** hasta que JOHA le envía por WhatsApp, desde
+  Gestión → Clientas, un enlace de un solo uso (48 h) para crear su contraseña. «Olvidé mi contraseña» deja un aviso
+  en Gestión y se responde igual, con un enlace nuevo. Ve sus sellos, beneficios, código para recomendar, compras
+  y el estado de sus menciones. La tarjeta de sellos usa la rosa de JOHA: los sellos ganados se «estampan» uno por uno con brillo, el siguiente late suave y, al completar los 5, la tarjeta resplandece con destellos (sin animación si el teléfono pide reducir movimiento). Si tiene la sesión abierta, en la cotización elige el beneficio a usar.
+- **Seguridad:** consultas preparadas (sin inyección SQL), contraseñas con PBKDF2-SHA256 y sal, sesión de 7 días en
+  cookie HttpOnly/Secure/SameSite=Strict, enlaces y sesiones guardados solo como hash, límite de intentos (5 claves
+  malas por hora y número), control de origen, política de contenido estricta y página fuera de buscadores.
+  Opcional: verificación anti-robots de Cloudflare (Turnstile) con las variables `TURNSTILE_SITE_KEY` y
+  `TURNSTILE_SECRET` en Cloudflare Pages → Settings → Variables.
+- **Gestión → Clientas:** cuentas por activar / contraseñas por recuperar (botón que abre WhatsApp con el enlace),
+  menciones por revisar (ver captura, aprobar o rechazar), ficha de cada clienta (sellos, beneficios, código,
+  recomendaciones), enviar su estado por WhatsApp, editar o bloquear la cuenta y anular beneficios.
+- **En Ventas:** cada venta muestra los beneficios disponibles de esa clienta (por celular) para aplicarlos;
+  el descuento baja el total y la ganancia. Si la clienta eligió un beneficio en su cotización, se aplica solo al
+  marcarla vendida. «Registrar venta» también permite elegir el beneficio.
+
 ### Ventas (Gestión → Ventas)
 - Cada venta con sus piezas: los **pedidos marcados como vendidos** y las **ventas a mano**
   («+ Registrar venta»: WhatsApp, en persona, Instagram). La venta a mano descuenta el inventario.

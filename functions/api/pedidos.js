@@ -1,6 +1,7 @@
 /* Público: registra una cotización enviada desde «Mi cotización».
    No es una venta: queda como «nueva» hasta que se confirme en el panel. */
 import { json, hayDB, esquema, ahora, texto, entero, sha256, catalogo } from "../../lib/db.js";
+import { sesion, normCel } from "../../lib/fidelidad.js";
 
 const MAX_ITEMS = 40, MAX_CANT = 5, MAX_POR_HORA = 8, MAX_POR_DIA = 20, MAX_TOTAL_HORA = 120;
 
@@ -63,9 +64,19 @@ export async function onRequestPost({ request, env }) {
     const { results } = await env.DB.prepare("SELECT slug, precio, costo FROM inventario").all();
     results.forEach(r => precios.set(r.slug, r));
 
+    // programa de beneficios: código de quien la recomendó y beneficio elegido (solo si es de su sesión)
+    const codigo = texto(cuerpo.codigo, 20).toUpperCase().replace(/\s+/g, "");
+    const codigoRef = /^JOHA-[A-Z0-9]{2,12}$/.test(codigo) ? codigo : "";
+    let beneficio = null;
+    const bid = entero(cuerpo.beneficio, 1, 1e12);
+    if (bid) {
+      const s = await sesion(env, request);
+      const b = s && await env.DB.prepare("SELECT id FROM beneficios WHERE id = ? AND clienta_id = ? AND estado = 'disponible' AND vence > ?").bind(bid, s.id, ahora()).first();
+      if (b && normCel(celular) === s.celular) beneficio = b.id;
+    }
     const ins = await env.DB.prepare(
-      "INSERT INTO pedidos (ref, creado, nombre, celular, ciudad, nota, estado, origen) VALUES (?, ?, ?, ?, ?, ?, 'nueva', ?)")
-      .bind(ref || "JH", ahora(), nombre, celular, ciudad, nota, huella).run();
+      "INSERT INTO pedidos (ref, creado, nombre, celular, ciudad, nota, estado, origen, codigo_ref, beneficio_pedido) VALUES (?, ?, ?, ?, ?, ?, 'nueva', ?, ?, ?)")
+      .bind(ref || "JH", ahora(), nombre, celular, ciudad, nota, huella, codigoRef, beneficio).run();
     const id = ins.meta.last_row_id;
     await env.DB.batch(items.map(i => {
       const pr = precios.get(i.slug) || {};

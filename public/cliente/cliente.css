@@ -1,0 +1,140 @@
+:root{--bg:#2a141b;--sup:#361b23;--sup2:#41212b;--tinta:#FBE5E8;--suave:#e2b9c3;--dorado:#BD8A42;--oro:#E8C9A0;--rosa:#F6BFCB;--vino:#5B2937;--linea:rgba(189,138,66,.35);--ok:#7fd3a0;--mal:#ff9b9b;
+  --serif:"Bodoni Moda",Didot,"Times New Roman",serif;--sans:"Jost",system-ui,sans-serif;--script:"Pinyon Script",cursive}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,#3a1c26 0%,var(--bg) 60%);color:var(--tinta);font-family:var(--sans);font-weight:300;font-size:1.0625rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--oro)}
+:focus-visible{outline:2px solid var(--dorado);outline-offset:3px;border-radius:6px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px max(16px,calc(50% - 300px));border-bottom:1px solid var(--linea)}
+.logo{display:block;line-height:0}.logo svg{display:block}
+.volver{font-size:.95rem}
+.caja{width:min(600px,100% - 32px);margin:28px auto 40px;flex:1}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,6vw,2.4rem);line-height:1.15;margin:0 0 8px}
+h2{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0 0 10px;color:var(--oro)}
+.sub{color:var(--suave);margin:0 0 20px}
+section{background:var(--sup);border:1px solid var(--linea);border-radius:22px;padding:20px;margin:16px 0}
+form{display:flex;flex-direction:column;gap:6px}
+label{font-weight:500;font-size:.95rem;margin-top:8px}
+label small{font-weight:300;color:var(--suave)}
+input:not([type=checkbox]):not([type=radio]):not([type=file]){width:100%;font:inherit;color:var(--tinta);background:var(--sup2);border:1px solid var(--linea);border-radius:14px;padding:12px 14px;min-height:48px}
+input::placeholder{color:#b8909b}
+input[type=file]{font:inherit;color:var(--suave)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;margin-top:14px;border-radius:999px;border:1px solid var(--rosa);background:var(--rosa);color:#5B2937;font:inherit;font-weight:500;text-decoration:none;cursor:pointer;transition:transform .15s ease,filter .15s ease}
+.btn:hover{filter:brightness(1.05)}.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.sec{background:transparent;color:var(--tinta);border-color:var(--linea)}
+.link{background:none;border:0;color:var(--oro);font:inherit;text-decoration:underline;cursor:pointer;padding:6px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:300;font-size:.92rem;cursor:pointer}
+.chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--dorado);flex:none}
+.error{color:var(--mal);margin:8px 0 0}
+.ok{color:var(--ok);background:rgba(127,211,160,.08);border:1px solid rgba(127,211,160,.3);border-radius:14px;padding:10px 14px}
+.nota{color:var(--suave);font-size:.92rem}
+.vacio{color:var(--suave)}
+.cargando{color:var(--suave);text-align:center;margin-top:40px}
+.clave{display:flex;gap:8px}.clave input{flex:1}
+.ver{background:var(--sup2);border:1px solid var(--linea);color:var(--tinta);border-radius:14px;padding:0 14px;font:inherit;cursor:pointer}
+.req{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:.9rem;color:var(--suave)}
+.req li::before{content:"○ ";color:var(--suave)}
+.req li.si{color:var(--ok)}.req li.si::before{content:"✓ ";color:var(--ok)}
+.hola{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bens{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ben b{color:var(--oro);font-weight:500}.ben small{color:var(--suave)}
+.viejos .ben{opacity:.7}
+details summary{cursor:pointer;color:var(--suave);margin-top:10px}
+.codigo{font-family:var(--serif);font-size:1.3rem;letter-spacing:.06em;color:var(--oro);user-select:all}
+.acc{display:flex;flex-wrap:wrap;gap:10px}.acc .btn{flex:1 1 200px}
+.tipo{border:0;padding:0;margin:4px 0 0;display:flex;gap:18px;flex-wrap:wrap}
+.tipo legend{font-weight:500;font-size:.95rem;margin-bottom:4px}
+.cap-prev{max-width:180px;border-radius:12px;border:1px solid var(--linea);margin-top:6px}
+.mens,.compras{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.mens li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:.92rem;padding:8px 0;border-top:1px solid var(--linea)}
+.mens small{flex-basis:100%;color:var(--suave)}
+.m-revisar{color:var(--oro)}.m-aprobada{color:var(--ok)}.m-rechazada{color:var(--mal)}
+.compras li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;font-size:.92rem;padding:8px 0;border-top:1px solid var(--linea)}
+.compras li span:first-child{color:var(--suave);white-space:nowrap}
+.reglas{background:transparent}
+.reglas ul{margin:0;padding-left:18px;display:grid;gap:8px;color:var(--suave);font-size:.95rem}
+.reglas b{color:var(--tinta);font-weight:500}
+.pie{padding:18px 16px 28px;text-align:center;font-size:.85rem;color:var(--suave);border-top:1px solid var(--linea)}
+.dlg{max-width:min(520px,calc(100% - 32px));background:var(--sup);color:var(--tinta);border:1px solid var(--linea);border-radius:22px;padding:22px}
+.dlg::backdrop{background:rgba(10,4,7,.7)}
+.priv-texto{font-size:.95rem;color:var(--suave)}
+.ts{margin-top:10px;min-height:0}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+.et-cap{font-weight:500;font-size:.95rem;margin-top:8px}.et-cap small{font-weight:300;color:var(--suave)}
+.subir{margin-top:4px;align-self:flex-start;min-height:44px;font-weight:500}
+.oculto{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ---------- detalles de marca ---------- */
+.script{font-family:var(--script);font-size:1.9rem;line-height:1;color:var(--oro);display:block}
+.intro{text-align:center;margin-bottom:8px}
+.intro .sub{max-width:420px;margin-inline:auto}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dos > div{display:flex;flex-direction:column;gap:6px}
+@media (max-width:420px){.dos{grid-template-columns:1fr}}
+.hola{align-items:flex-end}
+.hola h1{margin:0}
+section h2{display:flex;align-items:center;gap:8px}
+section h2::before{content:"";width:18px;height:1px;background:var(--dorado)}
+
+/* ---------- tarjeta de sellos con la rosa de JOHA ---------- */
+.tarjeta-sellos{position:relative;overflow:hidden;text-align:center;padding:22px 18px 20px;border:1px solid rgba(217,169,83,.65);
+  background:radial-gradient(120% 90% at 50% 0%,#5a2a39 0%,#3a1c26 55%,#2c1520 100%);
+  box-shadow:0 18px 40px -20px rgba(0,0,0,.7),inset 0 0 0 1px rgba(247,223,166,.08)}
+.tarjeta-sellos::before{content:"";position:absolute;inset:8px;border:1px solid rgba(217,169,83,.25);border-radius:16px;pointer-events:none}
+.ts-cab{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:8px}
+.ts-logo{width:84px;height:44px}
+.ts-cab .script{font-size:1.7rem}
+.sellos{display:flex;justify-content:center;gap:clamp(8px,2.6vw,14px);margin:10px 0 14px}
+.medalla{position:relative;width:clamp(48px,14vw,64px);aspect-ratio:1;border-radius:50%;flex:none}
+.medalla .cara{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  border:1.5px dashed rgba(232,201,160,.38);background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.05),rgba(0,0,0,.18))}
+.medalla svg{width:66%;height:66%;fill:rgba(232,201,160,.16);transition:fill .3s ease}
+.medalla.on .cara{border:2px solid #D9A953;background:radial-gradient(circle at 50% 35%,#55283a,#2a141b);
+  box-shadow:0 0 0 3px rgba(217,169,83,.16),0 8px 18px -6px rgba(0,0,0,.6)}
+.medalla.on svg{fill:url(#sello-oro);filter:drop-shadow(0 0 6px rgba(247,223,166,.45))}
+.medalla.on{animation:sellar .75s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--i) * .22s + .25s)}
+.medalla.on::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #F7DFA6;opacity:0;pointer-events:none;
+  animation:onda .9s ease-out both;animation-delay:calc(var(--i) * .22s + .55s)}
+.brillo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,244,214,.55) 50%,transparent 65%);transform:translateX(-120%);
+  animation:brillo 4.5s ease-in-out infinite;animation-delay:calc(var(--i) * .22s + 1.4s)}
+.medalla.sig .cara{animation:latido 2.4s ease-in-out infinite;animation-delay:1.6s}
+@keyframes sellar{0%{transform:scale(1.9) rotate(-22deg);opacity:0}55%{transform:scale(.9) rotate(5deg);opacity:1}78%{transform:scale(1.05) rotate(-1deg)}100%{transform:none;opacity:1}}
+@keyframes onda{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes brillo{0%,62%{transform:translateX(-120%)}82%,100%{transform:translateX(120%)}}
+@keyframes latido{0%,100%{border-color:rgba(232,201,160,.38);box-shadow:none}50%{border-color:rgba(247,223,166,.9);box-shadow:0 0 14px rgba(247,223,166,.25)}}
+.ts-pie{margin:0;color:var(--suave)}
+.ts-pie b{color:var(--tinta);font-weight:500}
+/* tarjeta completa: borde dorado que brilla y destellos */
+.tarjeta-sellos.completa{border-color:#F7DFA6;animation:resplandor 3s ease-in-out infinite}
+@keyframes resplandor{0%,100%{box-shadow:0 18px 40px -20px rgba(0,0,0,.7),0 0 0 0 rgba(247,223,166,0)}50%{box-shadow:0 18px 40px -20px rgba(0,0,0,.7),0 0 26px 2px rgba(247,223,166,.28)}}
+.destellos i{position:absolute;font-style:normal;color:#F7DFA6;opacity:0;font-size:.9rem;animation:destello 3.2s ease-in-out infinite}
+.destellos i:nth-child(1){left:8%;top:22%;animation-delay:.2s}.destellos i:nth-child(2){left:88%;top:18%;animation-delay:.9s}
+.destellos i:nth-child(3){left:15%;top:78%;animation-delay:1.6s}.destellos i:nth-child(4){left:80%;top:74%;animation-delay:2.2s}
+.destellos i:nth-child(5){left:50%;top:6%;animation-delay:1.2s}.destellos i:nth-child(6){left:30%;top:46%;animation-delay:2.7s}
+.destellos i:nth-child(7){left:68%;top:44%;animation-delay:.5s}.destellos i:nth-child(8){left:94%;top:52%;animation-delay:1.9s}
+@keyframes destello{0%,100%{opacity:0;transform:scale(.4) rotate(0)}45%{opacity:1;transform:scale(1.1) rotate(45deg)}70%{opacity:0;transform:scale(.6) rotate(90deg)}}
+/* tarjeta pequeña de muestra en la entrada */
+.mini-tarjeta{display:flex;justify-content:center;gap:8px;margin:6px 0 6px}
+.mini-tarjeta .medalla{width:40px}
+
+/* ---------- beneficios como cupones ---------- */
+.cupon{display:grid;grid-template-columns:64px 1fr;border-radius:16px;overflow:hidden;background:linear-gradient(90deg,#4a2330,#3a1c26);
+  border:1px solid rgba(217,169,83,.45);position:relative;animation:entrar .5s ease both;animation-delay:calc(var(--i) * .08s + .2s)}
+.cupon-izq{display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#5a2a39,#2c1520);border-right:2px dashed rgba(217,169,83,.45);position:relative}
+.cupon-izq::before,.cupon-izq::after{content:"";position:absolute;right:-9px;width:16px;height:16px;border-radius:50%;background:var(--sup)}
+.cupon-izq::before{top:-8px}.cupon-izq::after{bottom:-8px}
+.cupon-izq svg{width:36px;height:30px;fill:url(#sello-oro)}
+.cupon-der{display:grid;gap:2px;padding:12px 14px}
+.cupon-der b{color:var(--oro);font-weight:500}
+.cupon-der small{color:var(--suave)}
+.viejos .ben{display:grid;gap:2px;padding:10px 14px;border-radius:14px;background:var(--sup2);border:1px solid var(--linea);opacity:.7}
+@keyframes entrar{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .medalla.on,.medalla.on::after,.brillo,.medalla.sig .cara,.tarjeta-sellos.completa,.destellos i,.cupon{animation:none!important}
+  .medalla.on{opacity:1}
+}
+
+/* retrasos de las animaciones (sin estilos en línea: la política de contenido los bloquea) */
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.d0{--i:0}.d1{--i:1}.d2{--i:2}.d3{--i:3}.d4{--i:4}.d5{--i:5}.d6{--i:6}.d7{--i:7}.d8{--i:8}.d9{--i:9}

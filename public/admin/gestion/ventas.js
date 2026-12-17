@@ -33,14 +33,16 @@
   const dia = f => { const d = new Date(f); return isNaN(d) ? "" : d.toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" }); };
 
   function calc(p) {
-    const total = p.items.reduce((s, i) => s + i.cant * (i.precio || 0), 0);
+    // total = piezas menos el beneficio de la clienta (si usó uno)
+    const bruto = p.items.reduce((s, i) => s + i.cant * (i.precio || 0), 0), descuento = Math.min(bruto, p.descuento || 0);
+    const total = bruto - descuento;
     const costo = p.items.reduce((s, i) => s + i.cant * (i.costo || 0), 0);
     const cobrado = (p.abonos || []).filter(a => a.tipo === "cobro").reduce((s, a) => s + a.valor, 0);
     const entregado = (p.abonos || []).filter(a => a.tipo === "entrega").reduce((s, a) => s + a.valor, 0);
     const vend = p.vendedor || tienda();
     const esTienda = norm(vend) === norm(tienda());
     return {
-      total, costo, ganancia: total - costo, sinCosto: p.items.some(i => !i.costo),
+      bruto, descuento, total, costo, ganancia: total - costo, sinCosto: p.items.some(i => !i.costo),
       cobrado, saldo: Math.max(0, total - cobrado), entregado, vend, esTienda,
       porEntregar: esTienda ? 0 : Math.max(0, cobrado - entregado),
       ent: entregaDe(p)
@@ -183,6 +185,26 @@
     d.showModal();
   }
 
+  /* beneficio de la clienta (programa «Soy cliente»): uno por compra */
+  const Fid = () => window.JohaFid;
+  function bloqueBeneficio(p, k) {
+    if (!Fid() || !C.E.fid) return "";
+    const f = C.E.fid, cl = Fid().clientaDe(p.celular);
+    if (p.beneficio_id) {
+      const b = f.beneficios.find(x => x.id === p.beneficio_id);
+      return `<div class="ven-ben usado">✨ <span><b>${esc(b ? b.titulo : "Beneficio")}</b>${b ? " · " + esc(b.que) : ""}</span><b class="menos">− ${C.pesos(k.descuento)}</b>
+        <button type="button" class="link" data-ben-quitar="${p.id}">Quitar</button></div>`;
+    }
+    if (!cl) return "";
+    const bs = Fid().beneficiosDe(p.celular);
+    const pide = p.beneficio_pedido && bs.find(b => b.id === p.beneficio_pedido);
+    const wa = /^3\d{9}$/.test(cl.celular) ? `<a class="btn-min wa" href="${esc(Fid().waEstado(cl))}" target="_blank" rel="noopener">Enviar sellos por WhatsApp</a>` : "";
+    if (!bs.length) return `<div class="ven-ben"><span class="fid-mini">✦ ${cl.sellos}/${f.reglas.sellosTarjeta} sellos${cl.estado === "activa" ? " · tiene cuenta" : ""}</span>${wa}</div>`;
+    return `<div class="ven-ben${pide ? " pide" : ""}">✨ <span>${pide ? "<b>La clienta pidió usar un beneficio</b>" : `<b>${bs.length} ${bs.length === 1 ? "beneficio disponible" : "beneficios disponibles"}</b>`}</span>
+      <select data-ben-sel="${p.id}" aria-label="Beneficio a usar">${bs.map(b => `<option value="${b.id}"${pide && pide.id === b.id ? " selected" : ""}>${esc(b.titulo)} · −${C.pesos(Fid().valor(b, k.bruto))}</option>`).join("")}</select>
+      <button type="button" class="btn-min pri" data-ben-usar="${p.id}">Aplicar</button>${wa}</div>`;
+  }
+
   function tarjeta(p, k, lv) {
     const P = C.pesos;
     const opts = [...new Set([...lv, k.vend])].map(n => `<option${norm(n) === norm(k.vend) ? " selected" : ""}>${esc(n)}</option>`).join("");
@@ -195,7 +217,8 @@
         <button type="button" class="ven-precio" data-vp="${p.id}" data-slug="${esc(i.slug)}" data-nom="${esc(i.nombre)}" data-val="${i.precio || 0}" title="Cambiar el valor vendido">${P(i.precio || 0)} c/u<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
         <span class="st">${P((i.precio || 0) * i.cant)}</span>
         <button type="button" class="ent-chip e-${estEnt(i)}" data-ent="${p.id}" data-iid="${i.iid}" title="Cambiar la entrega de esta pieza">${chipEnt(i)}</button></li>`).join("")}</ul>
-      <div class="ven-tot"><span>Total <b>${P(k.total)}</b></span><span>Ganancia <b>${P(k.ganancia)}</b>${k.sinCosto ? ' <small title="Hay piezas sin costo registrado">*</small>' : ""}</span></div>
+      ${bloqueBeneficio(p, k)}
+      <div class="ven-tot">${k.descuento ? `<span>Subtotal ${P(k.bruto)}</span>` : ""}<span>Total <b>${P(k.total)}</b></span><span>Ganancia <b>${P(k.ganancia)}</b>${k.sinCosto ? ' <small title="Hay piezas sin costo registrado">*</small>' : ""}</span></div>
       <div class="ven-pagos">
         ${bloqueEntrega(p, k)}
         <div class="pago"><span class="et">Clienta</span>
@@ -262,6 +285,19 @@
       if (r && r.valor > 0) hacer({ accion: "abono", id: +b.dataset.abono, tipo: b.dataset.tipo, valor: r.valor, nota: r.nota }, cobro ? "Abono registrado." : "Entrega registrada.");
     }));
     const venta = id => ventas().find(x => x.id === id);
+    v.querySelectorAll("[data-ben-usar]").forEach(b => b.addEventListener("click", async () => {
+      const id = +b.dataset.benUsar, sel = v.querySelector(`[data-ben-sel="${id}"]`);
+      const p = ventas().find(x => x.id === id), k = p && calc(p);
+      if (k && k.cobrado > 0 && !confirm("Esta venta ya tiene pagos registrados. Al aplicar el beneficio baja el total; revisa después los abonos. ¿Aplicarlo?")) return;
+      b.disabled = true;
+      try { const r = await Fid().usar(id, +sel.value); C.toast(`Beneficio aplicado: −${C.pesos(r.descuento)}.`); await Fid().cargar(); await C.cargar(); }
+      catch (x) { C.toast(x.message, true); b.disabled = false; }
+    }));
+    v.querySelectorAll("[data-ben-quitar]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("¿Quitar el beneficio de esta venta? Vuelve a quedar disponible para la clienta.")) return;
+      try { await Fid().quitar(+b.dataset.benQuitar); C.toast("Beneficio quitado."); await Fid().cargar(); await C.cargar(); }
+      catch (x) { C.toast(x.message, true); }
+    }));
     v.querySelectorAll("[data-ent]").forEach(b => b.addEventListener("click", () => {
       const p = venta(+b.dataset.ent), i = p && p.items.find(x => x.iid === +b.dataset.iid);
       if (i) dialogoEntrega(p, [i]);
@@ -306,6 +342,7 @@
         <div class="campo"><label for="vn-nombre">Cliente (opcional)</label><input id="vn-nombre" maxlength="80"></div>
         <div class="campo"><label for="vn-cel">Celular (opcional)</label><input id="vn-cel" inputmode="tel" maxlength="20"></div>
       </div>
+      <div class="campo vn-ben" id="vn-ben-box" hidden><label for="vn-ben">Beneficio de la clienta (uno por compra)</label><select id="vn-ben"></select></div>
       <div class="vn-items" id="vn-items"></div>
       <p class="vn-lista">${nDisp} ${nDisp === 1 ? "pieza disponible" : "piezas disponibles"}${nAgot ? `<label class="chk"><input type="checkbox" id="vn-agotadas"> Mostrar también las ${nAgot} agotadas</label>` : ""}</p>
       <button type="button" class="btn-min" id="vn-mas">+ Otra pieza</button>
@@ -352,7 +389,24 @@
       cont.appendChild(f);
     };
     const items = () => [...cont.children].map(f => ({ slug: f.dataset.slug || "", nombre: f.querySelector(".vn-p").value.trim(), cant: Math.max(1, +f.querySelector(".vn-c").value || 1), precio: JohaPesos.leer(f.querySelector(".vn-v").value) || 0 }));
-    const total = () => { const t = items().reduce((s, i) => s + i.cant * i.precio, 0); d.querySelector("#vn-total").textContent = C.pesos(t); return t; };
+    // beneficios disponibles del celular escrito
+    let bensCel = [];
+    const benSel = () => bensCel.find(b => String(b.id) === d.querySelector("#vn-ben").value);
+    const total = () => {
+      const bruto = items().reduce((s, i) => s + i.cant * i.precio, 0), b = benSel(), menos = b && Fid() ? Fid().valor(b, bruto) : 0;
+      d.querySelector("#vn-total").innerHTML = menos ? `${C.pesos(bruto - menos)} <small>(${C.pesos(bruto)} − beneficio ${C.pesos(menos)})</small>` : C.pesos(bruto);
+      return bruto - menos;
+    };
+    const verBens = () => {
+      bensCel = Fid() && C.E.fid ? Fid().beneficiosDe(d.querySelector("#vn-cel").value) : [];
+      const cl = Fid() && C.E.fid ? Fid().clientaDe(d.querySelector("#vn-cel").value) : null;
+      d.querySelector("#vn-ben").innerHTML = `<option value="">No usar ahora</option>` + bensCel.map(b => `<option value="${b.id}">${esc(b.titulo)} · ${esc(b.que)}</option>`).join("");
+      d.querySelector("#vn-ben-box").hidden = !bensCel.length;
+      if (cl && !d.querySelector("#vn-nombre").value) d.querySelector("#vn-nombre").value = [cl.nombre, cl.apellidos].filter(Boolean).join(" ");
+      total();
+    };
+    d.querySelector("#vn-cel").addEventListener("input", verBens);
+    d.querySelector("#vn-ben").addEventListener("change", total);
     fila();
     d.querySelector("#vn-mas").addEventListener("click", fila);
     const chkAg = d.querySelector("#vn-agotadas");
@@ -372,9 +426,10 @@
       const entrega = !entregoL.hidden && d.querySelector("#vn-entrego").checked ? cobro : 0;
       const btn = d.querySelector("#vn-ok"); btn.disabled = true; btn.textContent = "Registrando…";
       try {
-        const r = await C.api("venta", { accion: "nueva", vendedor: vend.value, fecha: d.querySelector("#vn-fecha").value, nombre: d.querySelector("#vn-nombre").value, celular: d.querySelector("#vn-cel").value, items: it, cobro, entrega, estadoEntrega: d.querySelector("#vn-ent").value });
+        const r = await C.api("venta", { accion: "nueva", vendedor: vend.value, fecha: d.querySelector("#vn-fecha").value, nombre: d.querySelector("#vn-nombre").value, celular: d.querySelector("#vn-cel").value, items: it, cobro, entrega, estadoEntrega: d.querySelector("#vn-ent").value, beneficio: benSel() ? benSel().id : null });
         d.close("ok"); d.remove();
-        C.toast(`Venta ${r.ref || ""} registrada. Inventario actualizado.`);
+        C.toast(r.aviso ? r.aviso : `Venta ${r.ref || ""} registrada. Inventario actualizado.`, !!r.aviso);
+        if (Fid()) Fid().cargar();
         S.periodo = d.querySelector("#vn-fecha").value.slice(0, 7) || S.periodo;
         await C.cargar();
       } catch (x) { err.textContent = x.message; err.hidden = false; btn.disabled = false; btn.textContent = "Registrar venta"; }
@@ -383,5 +438,11 @@
     d.showModal();
   }
 
-  window.JohaVentas = { vista(ctx) { C = ctx; pintar(); } };
+  window.JohaVentas = {
+    vista(ctx) {
+      C = ctx; pintar();
+      // sellos y beneficios de las clientas (se cargan una vez y se refrescan al usarlos)
+      if (window.JohaFid && !C.E.fid) window.JohaFid.cargar(ctx).then(() => { if (C.E.vista === "ventas") pintar(); }).catch(() => {});
+    }
+  };
 })();
