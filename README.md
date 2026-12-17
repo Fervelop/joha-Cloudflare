@@ -170,24 +170,6 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - Los valores en pesos (ventas, abonos, precios, costos) se escriben como en Colombia, con o sin puntos
   (`25.000` o `25000`), aceptan cualquier valor y se muestran con puntos de miles al escribir.
 
-### Gestión tipo ERP: Equipo, Compras, Dinero y Reportes
-- **Equipo** (solo administradores): cada persona entra con **su propia cuenta de GitHub** (debe tener acceso al repositorio) y tiene un rol:
-  - **Administrador**: todo.
-  - **Vendedor**: Ventas, Pedidos y Clientes. Solo ve y registra **sus** ventas (quedan a su nombre de vendedor) y no ve costos ni ganancias.
-  - **Inventario**: Inventario, Por comprar, Movimientos, Carga rápida y Compras.
-  - **Solo lectura**: ve todo menos Carga rápida y Equipo, y no puede cambiar nada (por ejemplo, un contador).
-  - Mientras la lista esté vacía, todos los que tengan acceso al repositorio entran como administradores (como antes). **Agrégate primero tú como Administrador**; desde ese momento quien no esté en la lista no entra a Gestión. El equipo nunca puede quedar sin un administrador.
-  - Los permisos se revisan en el servidor (no basta con ocultar botones). Ojo: el panel de **Contenido** (Decap) depende solo del acceso al repositorio en GitHub.
-  - **Registro de cambios**: quién hizo qué y cuándo (los 400 más recientes).
-- **Compras**: pedidos a proveedores (Pedida → En camino → Recibida). Al marcarla **recibida**, las piezas suman al inventario, el envío, los impuestos y otros gastos se reparten entre las piezas según su valor, y el costo queda en **costo promedio ponderado**. Lo pagado al proveedor se puede actualizar en cualquier momento («Por pagar a proveedores»). «Registrar compra» en Inventario también usa costo promedio.
-- **Dinero**: saldo de cada **medio de pago** (Efectivo, Nequi, Daviplata, Transferencia; se cambian en Contenido → Ajustes generales → Medios de pago). Saldo = saldo inicial + pagos de clientes + aportes − gastos − compras pagadas − pagos a personas − retiros.
-  - **Gastos** por categoría (Envíos y domicilios, Empaques y bolsas, Publicidad y redes, Otros…; también se editan en Ajustes).
-  - **Caja**: saldo inicial de cada medio (una sola vez), aportes, retiros y traslados entre medios.
-  - **Pago a cada quien**: comisiones, utilidades o sueldos, por persona.
-  - Al registrar un abono o una venta se elige el **medio de pago**. Los pagos anteriores aparecen como «Sin medio registrado».
-- **Reportes**: estado de resultados (ventas brutas, descuentos por beneficios, ventas netas, costo de lo vendido, utilidad bruta, gastos por categoría, utilidad operacional, pagos a personas y resultado), los últimos 12 meses, lo más vendido, por vendedor, por canal y por medio de pago. **Descargar Excel** baja un archivo que abre directo en Excel (también en Dinero y Compras).
-- Facturación electrónica (DIAN): no incluida por ahora.
-
 ### Uso del plan gratis (Gestión → Resumen)
 - **Publicaciones del mes** frente a las 500 del plan gratis de Cloudflare Pages (las de precios, stock,
   pedidos y ventas no cuentan) y **archivos del sitio** frente a 20.000, con cuántas piezas más caben.
