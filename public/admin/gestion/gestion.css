@@ -610,3 +610,59 @@ tr.con-error td{background:#fff6f5}
 .fid-cap img{display:block;max-width:min(80vw,520px);max-height:70vh;border-radius:12px;margin:0 auto 12px}
 .btn-min.wa{background:#e9f7ef;border-color:#b9dfc8;color:#1f6b40;text-decoration:none}
 @media (max-width:640px){.fid-clientas{grid-template-columns:1fr}.fid-lista .acc-fila{width:100%}}
+
+/* ---------- ERP: Dinero, Compras, Reportes y Equipo ---------- */
+.erp-saldos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:8px}
+.erp-saldos .kpi{display:flex;flex-direction:column;gap:2px;min-width:0;padding:14px 16px}
+.erp-saldos .val{font-size:1.45rem}
+.erp-saldos .erp-total{background:var(--vino);border-color:var(--vino)}
+.erp-saldos .erp-total .et,.erp-saldos .erp-total .val,.erp-saldos .erp-total small{color:#fff}
+.erp-nota,.erp-ayuda{color:var(--suave);font-size:.9rem;margin:0 0 14px;max-width:80ch}
+.erp-acc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.erp-acc select,.cab > select,.erp-compra select{border:1px solid var(--borde);border-radius:12px;padding:9px 12px;background:#fff;font:inherit}
+.erp-cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.erp-cat{background:var(--sup);border:1px solid var(--borde);border-radius:999px;padding:6px 14px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.erp-cat b{color:var(--vino);margin-right:4px}
+.erp-compra .cli{width:100%;font-weight:700;color:var(--vino);font-size:1.05rem}
+.erp-compra .fecha{color:var(--suave);font-size:.9rem;margin-left:auto}
+.erp-compra .estado.e-pedido{background:var(--alertaf);color:var(--alerta)}
+.erp-compra .estado.e-en_camino{background:#e6eefb;color:#2c4f8a}
+.erp-compra .estado.e-recibido{background:var(--okf);color:var(--ok)}
+.erp-compra .estado.e-cancelado{background:var(--gris);color:var(--suave)}
+.erp-compra .ven-items li{grid-template-columns:minmax(0,1fr) auto}
+.erp-compra .ven-items small{color:var(--suave);font-weight:400}
+.erp-compra .nota{color:var(--suave);margin:4px 0 8px}
+.erp-compra .acc-fila{justify-content:flex-start;margin-top:8px}
+.erp-compra .acc-fila select{padding:6px 10px;border-radius:10px}
+.erp-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.erp-dlg .vn-aviso{grid-column:1/-1;margin:0;color:var(--ok);background:#eef7f1;font-size:.85rem}
+.erp-rec{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px}
+.erp-rec li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:8px 12px;border:1px solid var(--borde);border-radius:12px;background:#fff}
+.erp-rec small{width:100%;color:var(--suave)}
+.erp-er td small{display:block;color:var(--suave);font-size:.82rem}
+.erp-er tr.det td:first-child{padding-left:28px;color:var(--suave)}
+.erp-er tr.sub td{font-weight:700;color:var(--vino);border-top:1px solid var(--borde)}
+.erp-er tr.total td{font-weight:700;font-size:1.1rem;border-top:2px solid var(--vino)}
+.erp-er tr.total.pos td{color:var(--ok)}
+.erp-er tr.total.neg td{color:#b03a2e}
+.erp-barras{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:170px;padding:12px;background:var(--sup);border:1px solid var(--borde);border-radius:18px}
+.erp-mes{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-width:0}
+.erp-mes span{font-size:.75rem;color:var(--suave)}
+.erp-b{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.erp-b i{display:block;width:42%;max-width:14px;border-radius:4px 4px 0 0;min-height:1px}
+.erp-b i.v,.erp-ley i.v{background:var(--vino)}
+.erp-b i.r,.erp-ley i.r{background:var(--dorado)}
+.erp-b i.r.neg{background:#c0392b}
+.erp-ley{display:flex;gap:6px 14px;align-items:center;color:var(--suave);font-size:.88rem;margin:8px 0 0}
+.erp-ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:-8px}
+.erp-aviso{background:#fffaf0;border:1px solid #e7c27a;border-radius:16px;padding:14px 16px;margin:0 0 16px;line-height:1.5}
+.erp-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 18px}
+.erp-roles .kpi{display:flex;flex-direction:column;gap:4px;padding:12px 14px}
+.erp-roles .et{font-weight:700;color:var(--vino)}
+.erp-roles small{color:var(--suave)}
+.erp-h2{font-size:1.4rem;margin:28px 0 4px}
+.erp-det{font-size:.82rem;color:var(--suave);max-width:420px;overflow-wrap:anywhere}
+@media (max-width:600px){.erp-kpis{grid-template-columns:1fr 1fr}.erp-kpis .val{font-size:1.2rem}.erp-3{grid-template-columns:1fr 1fr}.erp-saldos{grid-template-columns:1fr 1fr}.erp-barras{gap:2px;padding:8px}}
+/* Solo lectura: se ocultan los botones que cambian datos (el servidor igual los rechaza) */
+body[data-rol="lectura"] :is([data-abono],[data-ent],[data-vp],[data-ben-usar],[data-ben-quitar],[data-ped],[data-borrar],[data-dlg],#v-nueva,.inv-acc,.prod-acc){display:none!important}
+body[data-rol="lectura"] .venta .vend select,body[data-rol="lectura"] .ven-precio{pointer-events:none}

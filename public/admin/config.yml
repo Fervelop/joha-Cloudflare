@@ -781,6 +781,22 @@ collections:
             default: ["Interrapidísimo", "Servientrega", "Coordinadora", "Envía", "Domicilio"]
             hint: "Aparecen como opciones al marcar una pieza como «Enviado». También se puede escribir otra en el momento."
             field: { name: nombre, label: Nombre, widget: string }
+          - name: medios_pago
+            label: "Medios de pago (Gestión → abonos, gastos y caja)"
+            label_singular: medio de pago
+            widget: list
+            required: false
+            default: ["Efectivo", "Nequi", "Daviplata", "Transferencia"]
+            hint: "Por dónde entra o sale la plata. Gestión → Dinero muestra el saldo de cada uno."
+            field: { name: nombre, label: Nombre, widget: string }
+          - name: categorias_gasto
+            label: "Categorías de gastos (Gestión → Dinero)"
+            label_singular: categoría
+            widget: list
+            required: false
+            default: ["Envíos y domicilios", "Empaques y bolsas", "Publicidad y redes", "Comisiones bancarias", "Transporte", "Servicios (internet y teléfono)", "Otros"]
+            hint: "Cómo se agrupan los gastos en el estado de resultados (Gestión → Reportes)."
+            field: { name: nombre, label: Nombre, widget: string }
           - name: pagos
             label: "Formas de pago (mensaje de cotización)"
             label_singular: forma de pago

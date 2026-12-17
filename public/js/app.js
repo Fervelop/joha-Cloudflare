@@ -2035,10 +2035,21 @@ function aplicarFicha(todos, visibles, textos) {
   }
   $("ficha-foto").addEventListener("click", () => abrir(p));
   if (MOSTRAR_PRECIOS && !p.retirada) { $("ficha-precio").classList.add("precio"); $("ficha-precio").innerHTML = htmlPrecio(p); }
+  // datos para Google: precio en pesos y disponibilidad de la pieza (oferta del producto)
+  try {
+    const ld = document.getElementById("ld-pieza"), x = precioDe(p);
+    if (ld && x && x.ahora > 0) {
+      const d = JSON.parse(ld.textContent);
+      d.offers = { "@type": "Offer", url: location.origin + location.pathname, priceCurrency: "COP", price: String(Math.round(x.ahora)),
+        availability: "https://schema.org/" + (p.retirada ? "Discontinued" : p.agotado ? "OutOfStock" : "InStock"),
+        itemCondition: "https://schema.org/NewCondition", seller: { "@type": "Organization", name: "JOHA" } };
+      ld.textContent = JSON.stringify(d);
+    }
+  } catch (e) {}
   const boton = (html, clase, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = clase; b.innerHTML = html; b.addEventListener("click", fn); acc.appendChild(b); };
   if (p.retirada) {
     $("ficha").classList.add("retirada");
-    estado.innerHTML = "<strong>Esta pieza ya encontró dueña</strong> y no se volverá a traer. Estas se le parecen:"; estado.hidden = false;
+    estado.innerHTML = "<strong>Esta pieza ya se vendió</strong> y no se volverá a traer. Estas se le parecen:"; estado.hidden = false;
     $("ficha-pare-t").textContent = "Piezas parecidas disponibles";
   } else if (p.agotado) {
     estado.textContent = "Agotada por ahora."; estado.hidden = false;

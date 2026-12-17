@@ -36,5 +36,20 @@
     "Coordinadora",
     "Envía",
     "Domicilio"
+  ],
+  "medios_pago": [
+    "Efectivo",
+    "Nequi",
+    "Daviplata",
+    "Transferencia"
+  ],
+  "categorias_gasto": [
+    "Envíos y domicilios",
+    "Empaques y bolsas",
+    "Publicidad y redes",
+    "Comisiones bancarias",
+    "Transporte",
+    "Servicios (internet y teléfono)",
+    "Otros"
   ]
 }

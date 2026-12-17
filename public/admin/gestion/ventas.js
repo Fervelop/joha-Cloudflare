@@ -14,6 +14,15 @@
     return l.length ? l : ["JOHA", "FER"];
   };
   const tienda = () => vendedores()[0];
+  // medios de pago (Ajustes → Medios de pago); Dinero muestra el saldo de cada uno
+  const medios = () => {
+    const l = Array.isArray(C.E.ajustes && C.E.ajustes.medios_pago) ? C.E.ajustes.medios_pago.map(v => String(typeof v === "string" ? v : (v && v.nombre) || "").trim()).filter(Boolean) : [];
+    return l.length ? l : ["Efectivo", "Nequi", "Daviplata", "Transferencia"];
+  };
+  const opMedios = (sel) => medios().map(m => `<option${m === sel ? " selected" : ""}>${esc(m)}</option>`).join("");
+  // rol de quien usa Gestión (Equipo): el vendedor solo ve y registra lo suyo, sin costos
+  const yo = () => (C.E.datos && C.E.datos.yo) || { rol: "admin" };
+  const esVend = () => yo().rol === "vendedor";
   const transportadoras = () => {
     const l = Array.isArray(C.E.ajustes && C.E.ajustes.transportadoras) ? C.E.ajustes.transportadoras.map(v => String(typeof v === "string" ? v : (v && v.nombre) || "").trim()).filter(Boolean) : [];
     return l.length ? l : ["Interrapidísimo", "Servientrega", "Coordinadora", "Envía", "Domicilio"];
@@ -99,7 +108,7 @@
 
     v.innerHTML = `
       <div class="cab"><div><h1>Ventas</h1><p>Cada venta con sus piezas, quién la vendió, lo que ya se pagó y lo que el vendedor ya entregó. Cambiar aquí no genera publicaciones del sitio.</p></div>
-        <button type="button" class="btn-pri" id="v-nueva">+ Registrar venta</button></div>
+        ${yo().rol === "lectura" ? "" : '<button type="button" class="btn-pri" id="v-nueva">+ Registrar venta</button>'}</div>
       <div class="barra ven-barra">
         <select id="v-periodo" aria-label="Periodo">${meses.map(m => `<option value="${m}"${m === S.periodo ? " selected" : ""}>${m === hoy ? "Este mes" : nombreMes(m)}</option>`).join("")}<option value="todo"${S.periodo === "todo" ? " selected" : ""}>Todo</option></select>
         <select id="v-vend" aria-label="Vendedor"><option value="">Todos los vendedores</option>${lv.map(n => `<option${norm(n) === norm(S.vendedor) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
@@ -108,7 +117,7 @@
       </div>
       <div class="ven-kpis">
         <div class="kpi"><span class="et">Vendido · ${S.periodo === "todo" ? "todo" : S.periodo === hoy ? "este mes" : nombreMes(S.periodo)}</span><span class="val">${P(vendido)}</span><small>${enPeriodo.length} ${enPeriodo.length === 1 ? "venta" : "ventas"}</small></div>
-        <div class="kpi"><span class="et">Ganancia</span><span class="val">${P(ganancia)}</span><small>${sinCosto ? "Algunas piezas no tienen costo registrado" : "Precio vendido menos costo"}</small></div>
+        <div class="kpi"${esVend() ? " hidden" : ""}><span class="et">Ganancia</span><span class="val">${P(ganancia)}</span><small>${sinCosto ? "Algunas piezas no tienen costo registrado" : "Precio vendido menos costo"}</small></div>
         <div class="kpi${porCobrar ? " aviso" : ""}"><span class="et">Por cobrar a clientes</span><span class="val">${P(porCobrar)}</span><small>${nCobrar} ${nCobrar === 1 ? "venta con saldo" : "ventas con saldo"}</small></div>
         <div class="kpi${nViejas ? " alerta" : piezasFaltan ? " aviso" : ""}"><span class="et">Por entregar a clientes</span><span class="val">${sinEntregar.length} ${sinEntregar.length === 1 ? "venta" : "ventas"}</span>
           <small>${piezasFaltan ? `${piezasFaltan} ${piezasFaltan === 1 ? "pieza" : "piezas"}: ${porEstado.map(([e, c]) => `${c} ${{ pendiente: c === 1 ? "pendiente" : "pendientes", lista: c === 1 ? "lista" : "listas", enviado: c === 1 ? "enviada" : "enviadas" }[e]}`).join(" · ")}` : "Todo entregado"}${nViejas ? `<br><b class="rojo">${nViejas} con más de ${DIAS_AVISO} días</b>` : ""}</small></div>
@@ -212,13 +221,13 @@
     return `<article class="venta${k.ent.vieja ? " vieja" : ""}" data-v="${p.id}">
       <header><div><b class="ref">${esc(p.ref)}</b> <span class="org">${p.origen === "manual" ? "Venta directa" : "Pedido de la página"}</span>
         <div class="dato">${esc(dia(fechaDe(p)))} · ${esc(p.nombre || "Sin nombre")}${p.celular ? ` · ${esc(p.celular)}` : ""}</div></div>
-        <label class="vend">Vendió <select data-vendedor="${p.id}">${opts}</select></label></header>
+        ${esVend() || yo().rol === "lectura" ? `<span class="vend">Vendió <b>${esc(k.vend)}</b></span>` : `<label class="vend">Vendió <select data-vendedor="${p.id}">${opts}</select></label>`}</header>
       <ul class="ven-items">${p.items.map(i => `<li><span class="n">${i.cant} × ${esc(i.nombre)}</span>
         <button type="button" class="ven-precio" data-vp="${p.id}" data-slug="${esc(i.slug)}" data-nom="${esc(i.nombre)}" data-val="${i.precio || 0}" title="Cambiar el valor vendido">${P(i.precio || 0)} c/u<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
         <span class="st">${P((i.precio || 0) * i.cant)}</span>
         <button type="button" class="ent-chip e-${estEnt(i)}" data-ent="${p.id}" data-iid="${i.iid}" title="Cambiar la entrega de esta pieza">${chipEnt(i)}</button></li>`).join("")}</ul>
       ${bloqueBeneficio(p, k)}
-      <div class="ven-tot">${k.descuento ? `<span>Subtotal ${P(k.bruto)}</span>` : ""}<span>Total <b>${P(k.total)}</b></span><span>Ganancia <b>${P(k.ganancia)}</b>${k.sinCosto ? ' <small title="Hay piezas sin costo registrado">*</small>' : ""}</span></div>
+      <div class="ven-tot">${k.descuento ? `<span>Subtotal ${P(k.bruto)}</span>` : ""}<span>Total <b>${P(k.total)}</b></span>${esVend() ? "" : `<span>Ganancia <b>${P(k.ganancia)}</b>${k.sinCosto ? ' <small title="Hay piezas sin costo registrado">*</small>' : ""}</span>`}</div>
       <div class="ven-pagos">
         ${bloqueEntrega(p, k)}
         <div class="pago"><span class="et">Pago del cliente</span>
@@ -230,8 +239,8 @@
           <small>Entregó ${P(k.entregado)} de ${P(k.cobrado)} cobrado</small>
           ${k.porEntregar ? `<button type="button" class="btn-min" data-abono="${p.id}" data-tipo="entrega" data-sug="${k.porEntregar}">+ Entrega</button>` : ""}</div>`}
       </div>
-      ${(p.abonos || []).length ? `<details class="ven-hist"><summary>Historial de pagos (${p.abonos.length})</summary><ul>${p.abonos.map(a => `<li><span>${esc(dia(a.fecha))}</span><span>${a.tipo === "cobro" ? "Pago de la clienta" : `Entrega de ${esc(k.vend)}`}</span><b>${P(a.valor)}</b><span class="nota">${esc(a.nota)}</span>
-        <button type="button" class="x" data-borrar-abono="${a.id}" data-v="${p.id}" aria-label="Borrar este pago">×</button></li>`).join("")}</ul></details>` : ""}
+      ${(p.abonos || []).length ? `<details class="ven-hist"><summary>Historial de pagos (${p.abonos.length})</summary><ul>${p.abonos.map(a => `<li><span>${esc(dia(a.fecha))}</span><span>${a.tipo === "cobro" ? "Pago de la clienta" : `Entrega de ${esc(k.vend)}`}</span><b>${P(a.valor)}</b><span class="nota">${esc([a.medio, a.nota].filter(Boolean).join(" · "))}</span>
+        ${yo().rol === "lectura" ? "<span></span>" : `<button type="button" class="x" data-borrar-abono="${a.id}" data-v="${p.id}" aria-label="Borrar este pago">×</button>`}</li>`).join("")}</ul></details>` : ""}
     </article>`;
   }
 
@@ -249,14 +258,15 @@
       d.className = "dlg ven-dlg";
       d.innerHTML = `<form method="dialog"><h2>${esc(titulo)}</h2><p class="sub">${esc(sub)}</p>
         <div class="campo"><label for="vv-val">Valor</label><input id="vv-val" type="text" ${JohaPesos.ATTR} value="${JohaPesos.fmt(valor || "")}" placeholder="0" required></div>
-        ${nota ? `<div class="campo"><label for="vv-nota">Nota (opcional)</label><input id="vv-nota" maxlength="140" placeholder="Ej.: Nequi, efectivo…"></div>` : ""}
+        ${nota ? `<div class="campo"><label for="vv-medio">Medio de pago</label><select id="vv-medio">${opMedios()}</select></div>
+        <div class="campo"><label for="vv-nota">Nota (opcional)</label><input id="vv-nota" maxlength="140" placeholder="Ej.: comprobante 1234"></div>` : ""}
         <div class="dlg-pie"><button type="button" class="btn-sec" id="vv-no">Cancelar</button><button type="submit" class="btn-pri" value="ok">Guardar</button></div></form>`;
       document.body.appendChild(d);
       d.querySelector("#vv-no").addEventListener("click", () => d.close("no"));
       d.addEventListener("close", () => {
-        const val = JohaPesos.leer(d.querySelector("#vv-val").value), n = nota ? d.querySelector("#vv-nota").value.trim() : "";
+        const val = JohaPesos.leer(d.querySelector("#vv-val").value), n = nota ? d.querySelector("#vv-nota").value.trim() : "", m = nota ? d.querySelector("#vv-medio").value : "";
         d.remove();
-        res(d.returnValue === "ok" && val != null ? { valor: Math.round(val), nota: n } : null);
+        res(d.returnValue === "ok" && val != null ? { valor: Math.round(val), nota: n, medio: m } : null);
       });
       d.showModal();
       d.querySelector("#vv-val").select();
@@ -273,7 +283,7 @@
       S.q = q.value; C.E.pag.ventas = 1; clearTimeout(pintar.t);
       pintar.t = setTimeout(() => { pintar(); const n = C.vista.querySelector("#v-buscar"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250);
     });
-    v.querySelector("#v-nueva").addEventListener("click", nueva);
+    const bn = v.querySelector("#v-nueva"); if (bn) bn.addEventListener("click", nueva);
     v.querySelectorAll("[data-vendedor]").forEach(s => s.addEventListener("change", () => hacer({ accion: "vendedor", id: +s.dataset.vendedor, vendedor: s.value }, `Vendedor cambiado a ${s.value}.`)));
     v.querySelectorAll("[data-vp]").forEach(b => b.addEventListener("click", async () => {
       const r = await pedirValor("Valor vendido", `${b.dataset.nom} · precio por unidad`, +b.dataset.val);
@@ -282,7 +292,7 @@
     v.querySelectorAll("[data-abono]").forEach(b => b.addEventListener("click", async () => {
       const cobro = b.dataset.tipo === "cobro";
       const r = await pedirValor(cobro ? "Abono recibido" : "Entrega del vendedor", cobro ? `Falta por pagar ${C.pesos(+b.dataset.sug)}` : `Falta por entregar ${C.pesos(+b.dataset.sug)}`, +b.dataset.sug, true);
-      if (r && r.valor > 0) hacer({ accion: "abono", id: +b.dataset.abono, tipo: b.dataset.tipo, valor: r.valor, nota: r.nota }, cobro ? "Abono registrado." : "Entrega registrada.");
+      if (r && r.valor > 0) hacer({ accion: "abono", id: +b.dataset.abono, tipo: b.dataset.tipo, valor: r.valor, nota: r.nota, medio: r.medio }, cobro ? "Abono registrado." : "Entrega registrada.");
     }));
     const venta = id => ventas().find(x => x.id === id);
     v.querySelectorAll("[data-ben-usar]").forEach(b => b.addEventListener("click", async () => {
@@ -335,7 +345,7 @@
       <p class="sub">Para ventas por WhatsApp, en persona o por Instagram. Descuenta las existencias del inventario.</p>
       <datalist id="vn-piezas">${opciones(false)}</datalist>
       <div class="vn-fila">
-        <div class="campo"><label for="vn-vend">Vendió</label><select id="vn-vend">${lv.map(n => `<option>${esc(n)}</option>`).join("")}</select></div>
+        <div class="campo"><label for="vn-vend">Vendió</label><select id="vn-vend"${esVend() ? " disabled" : ""}>${(esVend() ? [yo().vendedor] : lv).map(n => `<option>${esc(n)}</option>`).join("")}</select></div>
         <div class="campo"><label for="vn-fecha">Fecha</label><input id="vn-fecha" type="date" value="${new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10)}"></div>
       </div>
       <div class="vn-fila">
@@ -351,6 +361,7 @@
         <label class="chk"><input type="radio" name="vn-pago" value="todo" checked> Todo</label>
         <label class="chk"><input type="radio" name="vn-pago" value="parcial"> Un abono de <input id="vn-abono" type="text" ${JohaPesos.ATTR} placeholder="0" class="corto"></label>
         <label class="chk"><input type="radio" name="vn-pago" value="nada"> Nada todavía</label>
+        <div class="campo" id="vn-medio-c"><label for="vn-medio">Medio de pago</label><select id="vn-medio">${opMedios()}</select></div>
       </fieldset>
       <div class="campo"><label for="vn-ent">Entrega de las piezas</label><select id="vn-ent"><option value="pendiente">Pendiente</option><option value="lista">Lista para entregar</option><option value="entregado">Entregadas en el momento</option></select></div>
       <label class="chk" id="vn-entrego-l" hidden><input type="checkbox" id="vn-entrego"> El vendedor ya entregó el dinero a ${esc(lv[0])}</label>
@@ -411,6 +422,8 @@
     d.querySelector("#vn-mas").addEventListener("click", fila);
     const chkAg = d.querySelector("#vn-agotadas");
     if (chkAg) chkAg.addEventListener("change", () => { d.querySelector("#vn-piezas").innerHTML = opciones(chkAg.checked); });
+    const medioC = d.querySelector("#vn-medio-c");
+    d.querySelectorAll('[name="vn-pago"]').forEach(r => r.addEventListener("change", () => { medioC.hidden = r.value === "nada" && r.checked; }));
     const vend = d.querySelector("#vn-vend");
     const entregoL = d.querySelector("#vn-entrego-l");
     vend.addEventListener("change", () => { entregoL.hidden = norm(vend.value) === norm(lv[0]); });
@@ -426,7 +439,7 @@
       const entrega = !entregoL.hidden && d.querySelector("#vn-entrego").checked ? cobro : 0;
       const btn = d.querySelector("#vn-ok"); btn.disabled = true; btn.textContent = "Registrando…";
       try {
-        const r = await C.api("venta", { accion: "nueva", vendedor: vend.value, fecha: d.querySelector("#vn-fecha").value, nombre: d.querySelector("#vn-nombre").value, celular: d.querySelector("#vn-cel").value, items: it, cobro, entrega, estadoEntrega: d.querySelector("#vn-ent").value, beneficio: benSel() ? benSel().id : null });
+        const r = await C.api("venta", { accion: "nueva", vendedor: vend.value, fecha: d.querySelector("#vn-fecha").value, nombre: d.querySelector("#vn-nombre").value, celular: d.querySelector("#vn-cel").value, items: it, cobro, entrega, medio: d.querySelector("#vn-medio").value, estadoEntrega: d.querySelector("#vn-ent").value, beneficio: benSel() ? benSel().id : null });
         d.close("ok"); d.remove();
         C.toast(r.aviso ? r.aviso : `Venta ${r.ref || ""} registrada. Inventario actualizado.`, !!r.aviso);
         if (Fid()) Fid().cargar();

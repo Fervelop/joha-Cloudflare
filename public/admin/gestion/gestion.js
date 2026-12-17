@@ -87,6 +87,7 @@
       E.productos = new Map((cat.productos || []).map(p => [p.id, p]));
       E.tipos = Object.fromEntries((tipos.tipos || []).map(t => [t.slug, t.nombre]));
       E.datos = datos;
+      aplicarRol(datos.yo);
       E.inv = new Map(datos.inventario.map(i => [i.slug, i]));
       E.tot = new Map(datos.totales.map(t => [t.slug, t]));
       E.avisos = new Map((datos.avisos || []).map(a => [a.slug, a.n]));
@@ -95,6 +96,7 @@
       // aviso de cuentas por activar y menciones por revisar (pestaña Clientas), una vez por carga del panel
       if (window.JohaFid && !E.fidPedido) { E.fidPedido = true; window.JohaFid.cargar({ E, vista: $("vista"), toast, cargar, api, paginar, pesos }).catch(() => {}); }
     } catch (e) {
+      if (e.status === 403 && /equipo/i.test(e.message)) return acceso("Sin acceso a Gestión", e.message, true);
       if (e.status === 401) return acceso("Inicia sesión", "Para ver pedidos e inventario, entra primero al panel con tu cuenta de GitHub y vuelve aquí.");
       if (e.status === 503) return acceso("Falta la base de datos", "Conecta la base de datos D1 en Cloudflare con el nombre «DB» y vuelve a publicar. Los pasos están en el README.", true);
       acceso("No se pudo cargar", e.message, true);
@@ -102,6 +104,20 @@
   }
   function acceso(titulo, texto, sinBoton) {
     $("vista").innerHTML = `<div class="acceso"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p>${sinBoton ? "" : '<a class="btn-pri" href="/admin/">Ir al panel</a>'}</div>`;
+  }
+
+  /* ---------- rol (Gestión → Equipo): qué pestañas ve cada persona ---------- */
+  const PESTANAS = {
+    admin: null,   // todas
+    vendedor: ["ventas", "pedidos", "clientas"],
+    inventario: ["inventario", "sugerencias", "movimientos", "carga", "compras"],
+    lectura: ["resumen", "pedidos", "ventas", "clientas", "inventario", "sugerencias", "movimientos", "compras", "dinero", "reportes"]
+  };
+  function aplicarRol(yo) {
+    const rol = (yo && yo.rol) || "admin", ok = PESTANAS[rol];
+    document.querySelectorAll("#tabs button[data-v]").forEach(b => { b.hidden = !!ok && !ok.includes(b.dataset.v); });
+    if (ok && !ok.includes(E.vista)) E.vista = ok[0];
+    document.body.dataset.rol = rol;
   }
 
   /* ---------- cálculos ---------- */
@@ -157,7 +173,7 @@
     $("n-pedidos").textContent = nuevas; $("n-pedidos").hidden = !nuevas;
     $("n-sug").textContent = sug.length; $("n-sug").hidden = !sug.length;
     document.querySelectorAll("#tabs button").forEach(b => { if (b.dataset.v === E.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, ventas: vVentas, clientas: vClientas }[E.vista] || vResumen)(sug);
+    ({ resumen: vResumen, pedidos: vPedidos, inventario: vInventario, sugerencias: vSugerencias, movimientos: vMovimientos, carga: vCarga, ventas: vVentas, clientas: vClientas, dinero: vErp, compras: vErp, reportes: vErp, equipo: vErp }[E.vista] || vResumen)(sug);
     etiquetasTablas();
   }
 
@@ -338,6 +354,10 @@
   function vClientas() {
     if (!window.JohaFid) return acceso("No disponible", "No se pudo cargar el apartado de clientas.", true);
     window.JohaFid.vista({ E, vista: $("vista"), toast, cargar, api, paginar, pesos });
+  }
+  function vErp() {
+    if (!window.JohaERP) return acceso("No disponible", "No se pudo cargar este apartado.", true);
+    window.JohaERP.vista({ E, vista: $("vista"), toast, cargar, api, paginar, pesos, fecha, etiquetas: etiquetasTablas }, E.vista);
   }
   function vVentas() {
     if (!window.JohaVentas) return acceso("No disponible", "No se pudo cargar el apartado de ventas.", true);
