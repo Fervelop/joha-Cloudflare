@@ -457,7 +457,7 @@
         else toast({ vendida: "Venta registrada. Inventario actualizado.", cancelada: "Pedido cancelado.", nueva: "Pedido reabierto." }[p.dataset.est]);
         if (p.dataset.est === "vendida" && window.JohaFid && E.fid) window.JohaFid.cargar().catch(() => {});
       } else {
-        if (!confirm("¿Eliminar este pedido y los datos de la clienta? No se puede deshacer.")) { btn.disabled = false; return; }
+        if (!confirm("¿Eliminar este pedido y los datos de contacto? No se puede deshacer.")) { btn.disabled = false; return; }
         await api("pedido-borrar", { id: +b.dataset.borrar });
         toast("Pedido eliminado.");
       }

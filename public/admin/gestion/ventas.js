@@ -98,19 +98,19 @@
     const lv = vendedores();
 
     v.innerHTML = `
-      <div class="cab"><div><h1>Ventas</h1><p>Cada venta con sus piezas, quién la vendió, lo que ha pagado la clienta y lo que el vendedor ya entregó. Cambiar aquí no genera publicaciones del sitio.</p></div>
+      <div class="cab"><div><h1>Ventas</h1><p>Cada venta con sus piezas, quién la vendió, lo que ya se pagó y lo que el vendedor ya entregó. Cambiar aquí no genera publicaciones del sitio.</p></div>
         <button type="button" class="btn-pri" id="v-nueva">+ Registrar venta</button></div>
       <div class="barra ven-barra">
         <select id="v-periodo" aria-label="Periodo">${meses.map(m => `<option value="${m}"${m === S.periodo ? " selected" : ""}>${m === hoy ? "Este mes" : nombreMes(m)}</option>`).join("")}<option value="todo"${S.periodo === "todo" ? " selected" : ""}>Todo</option></select>
         <select id="v-vend" aria-label="Vendedor"><option value="">Todos los vendedores</option>${lv.map(n => `<option${norm(n) === norm(S.vendedor) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
-        <div class="filtros" role="group" aria-label="Filtros">${[["todas", "Todas"], ["saldo", "Con saldo"], ["pagadas", "Pagadas"], ["piezas", "Por entregar a clientas"], ["entregar", "Dinero por entregar"]].map(([k, t]) => `<button type="button" class="chip" data-vf="${k}" aria-pressed="${S.estado === k}">${t}</button>`).join("")}</div>
+        <div class="filtros" role="group" aria-label="Filtros">${[["todas", "Todas"], ["saldo", "Con saldo"], ["pagadas", "Pagadas"], ["piezas", "Por entregar a clientes"], ["entregar", "Dinero por entregar"]].map(([k, t]) => `<button type="button" class="chip" data-vf="${k}" aria-pressed="${S.estado === k}">${t}</button>`).join("")}</div>
         <input class="buscar" id="v-buscar" type="search" placeholder="Buscar cliente, pieza o código" value="${esc(S.q)}" aria-label="Buscar venta">
       </div>
       <div class="ven-kpis">
         <div class="kpi"><span class="et">Vendido · ${S.periodo === "todo" ? "todo" : S.periodo === hoy ? "este mes" : nombreMes(S.periodo)}</span><span class="val">${P(vendido)}</span><small>${enPeriodo.length} ${enPeriodo.length === 1 ? "venta" : "ventas"}</small></div>
         <div class="kpi"><span class="et">Ganancia</span><span class="val">${P(ganancia)}</span><small>${sinCosto ? "Algunas piezas no tienen costo registrado" : "Precio vendido menos costo"}</small></div>
-        <div class="kpi${porCobrar ? " aviso" : ""}"><span class="et">Por cobrar a clientas</span><span class="val">${P(porCobrar)}</span><small>${nCobrar} ${nCobrar === 1 ? "venta con saldo" : "ventas con saldo"}</small></div>
-        <div class="kpi${nViejas ? " alerta" : piezasFaltan ? " aviso" : ""}"><span class="et">Por entregar a clientas</span><span class="val">${sinEntregar.length} ${sinEntregar.length === 1 ? "venta" : "ventas"}</span>
+        <div class="kpi${porCobrar ? " aviso" : ""}"><span class="et">Por cobrar a clientes</span><span class="val">${P(porCobrar)}</span><small>${nCobrar} ${nCobrar === 1 ? "venta con saldo" : "ventas con saldo"}</small></div>
+        <div class="kpi${nViejas ? " alerta" : piezasFaltan ? " aviso" : ""}"><span class="et">Por entregar a clientes</span><span class="val">${sinEntregar.length} ${sinEntregar.length === 1 ? "venta" : "ventas"}</span>
           <small>${piezasFaltan ? `${piezasFaltan} ${piezasFaltan === 1 ? "pieza" : "piezas"}: ${porEstado.map(([e, c]) => `${c} ${{ pendiente: c === 1 ? "pendiente" : "pendientes", lista: c === 1 ? "lista" : "listas", enviado: c === 1 ? "enviada" : "enviadas" }[e]}`).join(" · ")}` : "Todo entregado"}${nViejas ? `<br><b class="rojo">${nViejas} con más de ${DIAS_AVISO} días</b>` : ""}</small></div>
         <div class="kpi${entregar.size ? " aviso" : ""}"><span class="et">Dinero por entregar a ${esc(tienda())}</span>${entregar.size ? [...entregar].map(([n, val]) => `<span class="fila-kpi"><b>${esc(n)}</b> ${P(val)}</span>`).join("") : `<span class="val">${P(0)}</span>`}<small>Lo que cada vendedor cobró y aún no entrega</small></div>
       </div>
@@ -131,7 +131,7 @@
     const badge = !e.faltan ? `<span class="badge ok">Entregado</span>`
       : `<span class="badge ${e.vieja ? "mal" : "pend"}">${e.n.entregado ? `Faltan ${e.faltan} de ${e.piezas}` : e.piezas === 1 ? ENT[estEnt(p.items[0])] : `${e.faltan} por entregar`}</span>`;
     const wa = enviados.length && p.celular ? `<a class="btn-min wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(p.celular)}?text=${encodeURIComponent(msgGuia(p, enviados))}">Enviar guía por WhatsApp</a>` : "";
-    return `<div class="pago entrega${e.vieja ? " vieja" : ""}"><span class="et">Entrega a la clienta</span>${badge}
+    return `<div class="pago entrega${e.vieja ? " vieja" : ""}"><span class="et">Entrega de las piezas</span>${badge}
       ${e.faltan && e.dias ? `<small class="${e.vieja ? "rojo" : ""}">Hace ${e.dias} ${e.dias === 1 ? "día" : "días"} sin entregar</small>` : ""}
       ${p.items.length > 1 ? `<button type="button" class="btn-min" data-ent-todas="${p.id}">Marcar todas como…</button>` : ""}${wa}</div>`;
   }
@@ -200,7 +200,7 @@
     const pide = p.beneficio_pedido && bs.find(b => b.id === p.beneficio_pedido);
     const wa = /^3\d{9}$/.test(cl.celular) ? `<a class="btn-min wa" href="${esc(Fid().waEstado(cl))}" target="_blank" rel="noopener">Enviar sellos por WhatsApp</a>` : "";
     if (!bs.length) return `<div class="ven-ben"><span class="fid-mini">✦ ${cl.sellos}/${f.reglas.sellosTarjeta} sellos${cl.estado === "activa" ? " · tiene cuenta" : ""}</span>${wa}</div>`;
-    return `<div class="ven-ben${pide ? " pide" : ""}">✨ <span>${pide ? "<b>La clienta pidió usar un beneficio</b>" : `<b>${bs.length} ${bs.length === 1 ? "beneficio disponible" : "beneficios disponibles"}</b>`}</span>
+    return `<div class="ven-ben${pide ? " pide" : ""}">✨ <span>${pide ? "<b>Pidió usar un beneficio en su cotización</b>" : `<b>${bs.length} ${bs.length === 1 ? "beneficio disponible" : "beneficios disponibles"}</b>`}</span>
       <select data-ben-sel="${p.id}" aria-label="Beneficio a usar">${bs.map(b => `<option value="${b.id}"${pide && pide.id === b.id ? " selected" : ""}>${esc(b.titulo)} · −${C.pesos(Fid().valor(b, k.bruto))}</option>`).join("")}</select>
       <button type="button" class="btn-min pri" data-ben-usar="${p.id}">Aplicar</button>${wa}</div>`;
   }
@@ -221,7 +221,7 @@
       <div class="ven-tot">${k.descuento ? `<span>Subtotal ${P(k.bruto)}</span>` : ""}<span>Total <b>${P(k.total)}</b></span><span>Ganancia <b>${P(k.ganancia)}</b>${k.sinCosto ? ' <small title="Hay piezas sin costo registrado">*</small>' : ""}</span></div>
       <div class="ven-pagos">
         ${bloqueEntrega(p, k)}
-        <div class="pago"><span class="et">Clienta</span>
+        <div class="pago"><span class="et">Pago del cliente</span>
           ${k.saldo ? `<span class="badge pend">Saldo ${P(k.saldo)}</span>` : `<span class="badge ok">Pagado</span>`}
           <span class="barra-pago" aria-hidden="true"><i style="width:${pct}%"></i></span><small>Pagó ${P(k.cobrado)} de ${P(k.total)}</small>
           ${k.saldo ? `<button type="button" class="btn-min" data-abono="${p.id}" data-tipo="cobro" data-sug="${k.saldo}">+ Abono</button>` : ""}</div>
@@ -281,7 +281,7 @@
     }));
     v.querySelectorAll("[data-abono]").forEach(b => b.addEventListener("click", async () => {
       const cobro = b.dataset.tipo === "cobro";
-      const r = await pedirValor(cobro ? "Abono de la clienta" : "Entrega del vendedor", cobro ? `Falta por pagar ${C.pesos(+b.dataset.sug)}` : `Falta por entregar ${C.pesos(+b.dataset.sug)}`, +b.dataset.sug, true);
+      const r = await pedirValor(cobro ? "Abono recibido" : "Entrega del vendedor", cobro ? `Falta por pagar ${C.pesos(+b.dataset.sug)}` : `Falta por entregar ${C.pesos(+b.dataset.sug)}`, +b.dataset.sug, true);
       if (r && r.valor > 0) hacer({ accion: "abono", id: +b.dataset.abono, tipo: b.dataset.tipo, valor: r.valor, nota: r.nota }, cobro ? "Abono registrado." : "Entrega registrada.");
     }));
     const venta = id => ventas().find(x => x.id === id);
@@ -294,7 +294,7 @@
       catch (x) { C.toast(x.message, true); b.disabled = false; }
     }));
     v.querySelectorAll("[data-ben-quitar]").forEach(b => b.addEventListener("click", async () => {
-      if (!confirm("¿Quitar el beneficio de esta venta? Vuelve a quedar disponible para la clienta.")) return;
+      if (!confirm("¿Quitar el beneficio de esta venta? Vuelve a quedar disponible en su cuenta.")) return;
       try { await Fid().quitar(+b.dataset.benQuitar); C.toast("Beneficio quitado."); await Fid().cargar(); await C.cargar(); }
       catch (x) { C.toast(x.message, true); }
     }));
@@ -342,12 +342,12 @@
         <div class="campo"><label for="vn-nombre">Cliente (opcional)</label><input id="vn-nombre" maxlength="80"></div>
         <div class="campo"><label for="vn-cel">Celular (opcional)</label><input id="vn-cel" inputmode="tel" maxlength="20"></div>
       </div>
-      <div class="campo vn-ben" id="vn-ben-box" hidden><label for="vn-ben">Beneficio de la clienta (uno por compra)</label><select id="vn-ben"></select></div>
+      <div class="campo vn-ben" id="vn-ben-box" hidden><label for="vn-ben">Beneficio a usar (uno por compra)</label><select id="vn-ben"></select></div>
       <div class="vn-items" id="vn-items"></div>
       <p class="vn-lista">${nDisp} ${nDisp === 1 ? "pieza disponible" : "piezas disponibles"}${nAgot ? `<label class="chk"><input type="checkbox" id="vn-agotadas"> Mostrar también las ${nAgot} agotadas</label>` : ""}</p>
       <button type="button" class="btn-min" id="vn-mas">+ Otra pieza</button>
       <p class="vn-total">Total: <b id="vn-total">$0</b></p>
-      <fieldset class="vn-pago"><legend>¿Cuánto pagó la clienta?</legend>
+      <fieldset class="vn-pago"><legend>¿Cuánto se pagó?</legend>
         <label class="chk"><input type="radio" name="vn-pago" value="todo" checked> Todo</label>
         <label class="chk"><input type="radio" name="vn-pago" value="parcial"> Un abono de <input id="vn-abono" type="text" ${JohaPesos.ATTR} placeholder="0" class="corto"></label>
         <label class="chk"><input type="radio" name="vn-pago" value="nada"> Nada todavía</label>

@@ -1714,7 +1714,7 @@ function aplicarGaleria(gal, ig) {
   const ul = $("galeria-grid");
   fotos.forEach(f => {
     const li = document.createElement("li");
-    li.innerHTML = `<figure style="margin:0"><img src="${esc(imgUrl(f.foto, 700))}" alt="${esc(f.texto || "Clienta luciendo una pieza JOHA")}" loading="lazy" decoding="async">${f.texto ? `<figcaption>${esc(f.texto)}</figcaption>` : ""}</figure>`;
+    li.innerHTML = `<figure style="margin:0"><img src="${esc(imgUrl(f.foto, 700))}" alt="${esc(f.texto || "Cliente luciendo una pieza JOHA")}" loading="lazy" decoding="async">${f.texto ? `<figcaption>${esc(f.texto)}</figcaption>` : ""}</figure>`;
     ul.appendChild(li);
   });
   if (ig) { $("galeria-ig").href = ig; $("galeria-ig").hidden = false; }

@@ -114,15 +114,16 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - **Reglas** (en `lib/fidelidad.js`, objeto `REGLAS`):
   - Sello: cada compra **pagada** desde $40.000 (valor ya con descuento). Con 5 sellos: 30 % en la próxima compra
     (máx. $30.000); si esa compra pasa de $200.000: 20 % (máx. $40.000).
-  - Recomendación: la persona nueva llega con el código de una clienta (enlace `/?ref=CODIGO`, campo en la cotización
+  - Recomendación: la persona nueva llega con el código de un cliente (enlace `/?ref=CODIGO`, campo en la cotización
     o al crear su cuenta) y tiene 5 %; quien la recomendó recibe 15 % cuando la compra de la nueva queda pagada.
     Solo cuenta si la nueva nunca había comprado con ese celular, y una sola vez.
-  - Redes: publicación con la pieza = $5.000 de saldo; historia = 5 %. La clienta lo reporta en «Soy cliente»
-    (usuario + enlace o captura; captura obligatoria si la cuenta es privada) y se aprueba en Gestión → Clientas.
+  - Redes: publicación con la pieza = $5.000 de saldo; historia = 5 %. El cliente lo reporta en «Soy cliente»
+    (usuario + enlace o captura; captura obligatoria si la cuenta es privada) y se aprueba en Gestión → Clientes.
   - Un beneficio por compra; todos vencen a los 60 días.
-- **«Soy cliente»** (`/cliente/`, enlace en el menú y en el pie): la clienta escribe su celular; si no tiene cuenta,
+- **Política de datos y privacidad** en `/privacidad/` (Ley 1581 de 2012), enlazada en el pie de todas las páginas, en la cotización y en «Soy cliente». Revísenla con su abogado o contador.
+- **«Soy cliente»** (`/cliente/`, enlace en el menú y en el pie): el cliente escribe su celular; si no tiene cuenta,
   da nombres, apellidos (en campos separados), ciudad e Instagram. La cuenta queda **por activar** hasta que JOHA le envía por WhatsApp, desde
-  Gestión → Clientas, un enlace de un solo uso (48 h) para crear su contraseña. «Olvidé mi contraseña» deja un aviso
+  Gestión → Clientes, un enlace de un solo uso (48 h) para crear su contraseña. «Olvidé mi contraseña» deja un aviso
   en Gestión y se responde igual, con un enlace nuevo. Ve sus sellos, beneficios, código para recomendar, compras
   y el estado de sus menciones. La tarjeta de sellos usa la rosa de JOHA: los sellos ganados se «estampan» uno por uno con brillo, el siguiente late suave y, al completar los 5, la tarjeta resplandece con destellos (sin animación si el teléfono pide reducir movimiento). Si tiene la sesión abierta, en la cotización elige el beneficio a usar.
 - **Seguridad:** consultas preparadas (sin inyección SQL), contraseñas con PBKDF2-SHA256 y sal, sesión de 7 días en
@@ -130,11 +131,11 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
   malas por hora y número), control de origen, política de contenido estricta y página fuera de buscadores.
   Opcional: verificación anti-robots de Cloudflare (Turnstile) con las variables `TURNSTILE_SITE_KEY` y
   `TURNSTILE_SECRET` en Cloudflare Pages → Settings → Variables.
-- **Gestión → Clientas:** cuentas por activar / contraseñas por recuperar (botón que abre WhatsApp con el enlace),
-  menciones por revisar (ver captura, aprobar o rechazar), ficha de cada clienta (sellos, beneficios, código,
+- **Gestión → Clientes:** cuentas por activar / contraseñas por recuperar (botón que abre WhatsApp con el enlace),
+  menciones por revisar (ver captura, aprobar o rechazar), ficha de cada cliente (sellos, beneficios, código,
   recomendaciones), enviar su estado por WhatsApp, editar o bloquear la cuenta y anular beneficios.
 - **En Ventas:** cada venta muestra los beneficios disponibles de esa clienta (por celular) para aplicarlos;
-  el descuento baja el total y la ganancia. Si la clienta eligió un beneficio en su cotización, se aplica solo al
+  el descuento baja el total y la ganancia. Si el cliente eligió un beneficio en su cotización, se aplica solo al
   marcarla vendida. «Registrar venta» también permite elegir el beneficio.
 
 ### Ventas (Gestión → Ventas)
@@ -143,13 +144,13 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - **Vendedor** en cada venta (lista editable en **Página → Ajustes generales → Vendedores**; hoy JOHA y FER).
   El primero de la lista es la tienda: sus ventas no tienen dinero «por entregar».
 - **Precio por pieza editable** (botón con el valor «c/u»), por si se vendió más barato o más caro.
-- **Pago de la clienta con abonos:** Pagado / Saldo, barra de avance, «+ Abono» e historial (se puede borrar un abono).
+- **Pago de el cliente con abonos:** Pagado / Saldo, barra de avance, «+ Abono» e historial (se puede borrar un abono).
 - **Entrega del vendedor a JOHA:** lo que el vendedor cobró y aún no entrega, con «+ Entrega».
 - Resúmenes: total vendido y ganancia del período, por cobrar a clientas, por entregar por vendedor
   y ventas por vendedor. Filtros por mes, vendedor, Con saldo / Pagadas / Por entregar y búsqueda.
 - En «Registrar venta» la lista muestra solo las piezas **disponibles** (con existencias, o sin controlar y no agotadas),
   con cuántas quedan; la casilla «Mostrar también las agotadas» las incluye. Avisa si se venden más de las que hay.
-- **Entrega de cada pieza a la clienta:** Pendiente → Lista para entregar → Enviado (transportadora y guía) → Entregado
+- **Entrega de cada pieza a el cliente:** Pendiente → Lista para entregar → Enviado (transportadora y guía) → Entregado
   (fecha, quién y nota). Botón «Marcar todas como…», «Enviar guía por WhatsApp» con el mensaje listo, filtro
   «Por entregar a clientas», resumen de cuántas faltan y aviso en rojo para las que llevan más de 3 días sin entregar.
   Transportadoras editables en **Página → Ajustes generales → Transportadoras**. Al registrar una venta se elige si
@@ -219,7 +220,7 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - Se adapta a Mujer, Hombre y Premium, modo claro y oscuro, y respeta «reducir movimiento».
 
 ### Así se ven puestas
-- Sección de fotos de clientas o modelos, editable en **Página → Así se ven puestas** (hasta 12 fotos,
+- Sección de fotos de clientes o modelos, editable en **Página → Así se ven puestas** (hasta 12 fotos,
   con texto opcional). Aparece sola cuando hay al menos una foto. Usar solo fotos con permiso.
 
 ### Experiencia de compra
@@ -256,7 +257,7 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
   foto quedó fuera de la pantalla, sale del botón) y también se ve con la vista ampliada abierta. Mientras carga el catálogo se ven
   tarjetas que brillan suavemente.
 - **Recordatorio de la cotización:** si hay piezas en «Mi cotización», la bolsa late y brilla cada ~25 segundos
-  (solo con la página a la vista, sin ventanas abiertas y si la clienta no está tocando nada). Una vez por visita,
+  (solo con la página a la vista, sin ventanas abiertas y si el cliente no está tocando nada). Una vez por visita,
   pasados 40 segundos, aparece además la burbuja «Tu cotización te espera · N piezas», que abre la cotización.
 - **«Así llega tu pedido»** (Secciones del inicio): fotos del empaque (hasta 3), texto y detalles cortos.
   Viene apagada: actívala con «¿Mostrar?» cuando tengas las fotos.
@@ -305,9 +306,9 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - **Pedidos:** al enviar «Mi cotización» se piden nombre, celular y ciudad (con autorización de datos) y
   la cotización queda registrada en **Gestión → Pedidos** con un código (por ejemplo `JH-7K2MD`) que
   también va en el mensaje de WhatsApp. Estados: Nueva → Vendida / Cancelada.
-- **Mensajes de WhatsApp con estilo JOHA:** la clienta envía su cotización con encabezado, código de pedido,
+- **Mensajes de WhatsApp con estilo JOHA:** el cliente envía su cotización con encabezado, código de pedido,
   cada pieza con su emoji y precio, total en COP, nota y regalo. En cada pedido de Gestión, el botón verde
-  **«Enviar cotización por WhatsApp»** abre el chat de la clienta con la respuesta lista: saludo con su
+  **«Enviar cotización por WhatsApp»** abre el chat de el cliente con la respuesta lista: saludo con su
   primer nombre, piezas y precios del inventario, TOTAL, formas de pago y entrega.
   Las formas de pago (medio y número/llave), el texto después de los pagos y el texto de entrega se editan en
   **Página → Ajustes generales**.
@@ -319,7 +320,7 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
   días al ritmo de ventas de los últimos 30, o hay más pedidas que en stock.
 - **Resumen:** cotizaciones por atender, ventas y ganancia estimada de 30 días, valor del inventario.
 - **Seguridad:** «Gestión» exige la misma sesión de GitHub del panel (cuenta con permiso de escritura en
-  el repositorio); costos, precios y datos de clientas nunca se envían a la página pública. El registro
+  el repositorio); costos, precios y datos de clientes nunca se envían a la página pública. El registro
   de pedidos valida las piezas contra el catálogo, limita envíos por hora y solo acepta el propio sitio.
 - **Datos personales:** se guardan nombre, celular y ciudad de quien cotiza. Conviene publicar una
   política de tratamiento de datos (Ley 1581 de 2012) y revisar el texto de autorización. Los pedidos
@@ -340,7 +341,7 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - **«Regalos que brillan»** se arma al azar en cada visita con las piezas disponibles (las marcadas como regalo,
   en portada o nuevas salen más seguido, pero no son las únicas). El botón **«Ver otras»** muestra otra selección.
 - **Ventana de bienvenida** configurable (por ahora: precios de lanzamiento). Con «Al entrar a la página» sale
-  cuando la clienta llega desde fuera (Instagram, Google, un enlace o escribiendo la dirección); no vuelve a salir
+  cuando el cliente llega desde fuera (Instagram, Google, un enlace o escribiendo la dirección); no vuelve a salir
   al regresar al inicio desde el catálogo, con «atrás» ni al recargar. Si sale del sitio y vuelve a entrar, sale de nuevo.
 - **Siempre en modo oscuro** (no hay botón de claro/oscuro; una elección vieja de modo claro se borra sola).
 - Diseño adaptable a celular, tablet y computador; respeta la preferencia de «reducir movimiento».
@@ -444,15 +445,15 @@ Para dar acceso a otra persona: GitHub → Fervelop/JOHA → Settings → Collab
 **Ventas**
 - **Combos o sets sugeridos**: armar desde el panel combinaciones (aretes + collar) que se añaden a la cotización con un toque.
 - **Más temporadas**: reutilizar «Temporada» para Amor y Amistad o Día de la Madre con su propia paleta.
-- **Datos de la clienta** (nombre y ciudad, opcionales) incluidos en el mensaje de la cotización.
+- **Datos de el cliente** (nombre y ciudad, opcionales) incluidos en el mensaje de la cotización.
 
-**Conocer a las clientas**
+**Conocer a los clientes**
 - **Medición de visitas** con una herramienta sin cookies (por ejemplo GoatCounter): de dónde llegan y qué piezas se cotizan más. Revisar si se necesita aviso de privacidad (Ley 1581).
 - **Registro de cotizaciones** en el panel (piezas y fecha) para ver lo más pedido (por ejemplo con una función de Cloudflare).
 
 **Confianza y comunidad**
-- **Opiniones de clientas** reales, con su permiso, editables desde el panel.
-- **Galería de Instagram** o sección «Así las lucen» con fotos de clientas (con permiso).
+- **Opiniones de clientes** reales, con su permiso, editables desde el panel.
+- **Galería de Instagram** o sección «Así las lucen» con fotos de clientes (con permiso).
 
 **Experiencia**
 - **Versión en inglés**, si se proyecta vender fuera de Colombia.

@@ -63,6 +63,11 @@ a{color:inherit}
 .theme svg{width:19px;height:19px;transition:transform .35s var(--ease-out)}
 .theme .sun{display:none}
 .cli-btn{text-decoration:none}
+.pie-fin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
+.pie-legal{display:flex;flex-wrap:wrap;gap:6px 16px}
+.pie-legal a{color:var(--ink-soft);font-size:.85rem;text-underline-offset:3px}
+.pie-legal a:hover{color:var(--dorado)}
+.datos .acepta a{color:inherit;text-decoration:underline}
 .datos select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 @media (hover:hover) and (pointer:fine){.theme:hover{border-color:var(--dorado);color:var(--dorado)}}
 .theme:active svg{transform:rotate(-25deg) scale(.9)}
@@ -1456,7 +1461,8 @@ html:has(dialog[open]){overflow:hidden}
       <p class="pie-dato" id="pie-entrega"></p>
     </div>
   </div>
-  <div class="wrap pie-fin"><small>© <span id="yr"></span> JOHA · Accesorios y joyería femenina</small></div>
+  <div class="wrap pie-fin"><small>© <span id="yr"></span> JOHA · Accesorios y joyería</small>
+    <nav class="pie-legal" aria-label="Información legal"><a href="/privacidad/">Política de datos y privacidad</a><a href="/cliente/">Soy cliente</a></nav></div>
 </footer>
 
 <dialog id="visor" class="visor" aria-label="Foto en pantalla completa">
@@ -1558,7 +1564,7 @@ html:has(dialog[open]){overflow:hidden}
           <textarea id="regalo-msg" maxlength="200" placeholder="Ej.: Feliz Navidad, mamá. Te quiero mucho."></textarea>
         </div>
         <label class="acepta"><input type="checkbox" id="cli-acepta" required>
-          <span>Autorizo a JOHA a usar estos datos para gestionar mi pedido y contactarme por WhatsApp.</span></label>
+          <span>Autorizo a JOHA a usar estos datos para gestionar mi pedido y contactarme por WhatsApp, según su <a href="/privacidad/" target="_blank" rel="noopener">política de datos y privacidad</a>.</span></label>
         <p class="datos-error" id="cli-error" role="alert" hidden></p>
       </form>
     </div>

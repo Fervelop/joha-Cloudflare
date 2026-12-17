@@ -47,9 +47,9 @@
 
   function vistaInicio(msg) {
     pintar(`<div class="intro">
-        <span class="script">Bienvenida</span>
+        <span class="script">Te damos la bienvenida</span>
         <h1>Soy cliente</h1>
-        <p class="sub">Mira tus sellos, tus beneficios y tu código para recomendar a tus amigas.</p>
+        <p class="sub">Mira tus sellos, tus beneficios y tu código para recomendar JOHA a quien quieras.</p>
         <div class="mini-tarjeta" aria-hidden="true">${medallas(2, 5, true)}</div>
       </div>
       ${msg ? `<p class="ok">${esc(msg)}</p>` : ""}
@@ -88,7 +88,7 @@
         <label for="ciu">Ciudad</label><input id="ciu" autocomplete="address-level2" maxlength="60" required>
         <label for="ig">Usuario de Instagram <small>(opcional)</small></label><input id="ig" maxlength="40" placeholder="@tu.usuario" autocapitalize="none">
         <label for="cod">¿Te recomendó alguien? Su código <small>(opcional)</small></label><input id="cod" maxlength="20" placeholder="JOHA-…" value="${esc(ref)}" autocapitalize="characters">
-        <label class="chk"><input type="checkbox" id="acepta"> <span>Autorizo a JOHA a tratar mis datos para el programa de beneficios y a contactarme por WhatsApp. <a href="#privacidad" class="ver-priv">Ver política</a></span></label>
+        <label class="chk"><input type="checkbox" id="acepta"> <span>Autorizo a JOHA a tratar mis datos para el programa de beneficios y a contactarme por WhatsApp. <a href="/privacidad/" target="_blank" rel="noopener">Ver la política de datos</a></span></label>
         <div class="ts"></div>
         <p class="error" role="alert" hidden></p>
         <button class="btn" type="submit">Crear mi cuenta</button>
@@ -206,7 +206,7 @@
     R = R || { selloMinimo: 40000, referidaNueva: 5, referidora: 15, historia: 5, post: 5000, diasVence: 60, sellos: { pct: 30, tope: 30000, grande: 200000, pctGrande: 20, topeGrande: 40000 } };
     return `<section class="reglas"><h2>Así funcionan tus beneficios</h2><ul>
       <li><b>Tarjeta de sellos:</b> cada compra desde ${pesos(R.selloMinimo)} suma un sello. Con 5 sellos tienes <b>${R.sellos.pct} %</b> en tu próxima compra (máximo ${pesos(R.sellos.tope)}; si la compra pasa de ${pesos(R.sellos.grande)}, ${R.sellos.pctGrande} % hasta ${pesos(R.sellos.topeGrande)}).</li>
-      <li><b>Recomienda a una amiga:</b> ella tiene <b>${R.referidaNueva} %</b> en su primera compra y tú <b>${R.referidora} %</b> cuando ella compre.</li>
+      <li><b>Recomienda JOHA:</b> la persona que recomiendes tiene <b>${R.referidaNueva} %</b> en su primera compra y tú <b>${R.referidora} %</b> cuando compre.</li>
       <li><b>Etiquétanos:</b> una publicación con tu pieza JOHA te da <b>${pesos(R.post)}</b> de saldo; una historia, <b>${R.historia} %</b>.</li>
       <li>Usas un beneficio por compra y cada uno dura ${R.diasVence} días.</li></ul></section>`;
   }
@@ -245,9 +245,9 @@
           : `<p class="vacio">Aún no tienes beneficios disponibles.</p>`}
         ${otros.length ? `<details><summary>Beneficios anteriores</summary><ul class="bens viejos">${otros.map(b => `<li class="ben"><b>${esc(b.titulo)}</b><span>${esc(est[b.estado] || b.estado)}</span></li>`).join("")}</ul></details>` : ""}
       </section>
-      <section><h2>Recomienda a tus amigas</h2>
+      <section><h2>Recomienda JOHA</h2>
         <p>Tu código: <b class="codigo">${esc(d.codigo)}</b></p>
-        <p class="nota">Tu amiga tiene ${d.reglas.referidaNueva} % en su primera compra y tú ${d.reglas.referidora} % cuando ella compre.${d.referidas.total ? ` Has recomendado a ${d.referidas.total} ${d.referidas.total === 1 ? "persona" : "personas"}; ${d.referidas.compraron} ya ${d.referidas.compraron === 1 ? "compró" : "compraron"}.` : ""}</p>
+        <p class="nota">Quien use tu código tiene ${d.reglas.referidaNueva} % en su primera compra y tú ${d.reglas.referidora} % cuando compre.${d.referidas.total ? ` Has recomendado a ${d.referidas.total} ${d.referidas.total === 1 ? "persona" : "personas"}; ${d.referidas.compraron} ya ${d.referidas.compraron === 1 ? "compró" : "compraron"}.` : ""}</p>
         <div class="acc"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(compartir)}" target="_blank" rel="noopener">Compartir por WhatsApp</a><button type="button" class="btn sec" id="copiar">Copiar enlace</button></div>
       </section>
       <section><h2>¿Nos etiquetaste en redes?</h2>
@@ -328,8 +328,6 @@
     return true;
   }
   addEventListener("hashchange", enlaceEnHash);
-  document.getElementById("ver-privacidad").addEventListener("click", e => { e.preventDefault(); document.getElementById("privacidad").showModal(); });
-  app.addEventListener("click", e => { if (e.target.closest(".ver-priv")) { e.preventDefault(); document.getElementById("privacidad").showModal(); } });
   (async () => {
     try { const a = await (await fetch("/data/ajustes.json")).json(); if (/^57\d{10}$/.test(a.whatsapp || "")) WA = a.whatsapp; } catch (e) {}
     try { TS = (await api("config")).turnstile || ""; } catch (e) {}
