@@ -7,5 +7,6 @@
   "tipo": "aretes",
   "galeria": [],
   "premium": true,
-  "image": "/images/productos/aretes-flor-dorada.webp"
+  "image": "/images/productos/aretes-flor-dorada.webp",
+  "inactivo": true
 }

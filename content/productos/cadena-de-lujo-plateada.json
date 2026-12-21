@@ -5,5 +5,6 @@
   "orden": 100,
   "nombre": "Cadena de lujo plateada",
   "tipo": "cadenas",
-  "image": "/images/productos/tarjeta-de-lujo-con-cadena-cubana-plateada.webp"
+  "image": "/images/productos/tarjeta-de-lujo-con-cadena-cubana-plateada.webp",
+  "inactivo": true
 }

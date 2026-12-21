@@ -9,5 +9,6 @@
   "tipo": "pulseras",
   "galeria": [],
   "image": "/images/productos/pulsera-plata-con-charm.webp",
-  "fecha": "2026-12-03"
+  "fecha": "2026-12-03",
+  "inactivo": true
 }

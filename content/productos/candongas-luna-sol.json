@@ -10,5 +10,5 @@
   "regalo": true,
   "orden": 100,
   "fecha": "2026-12-03",
-  "inactivo": false
+  "inactivo": true
 }

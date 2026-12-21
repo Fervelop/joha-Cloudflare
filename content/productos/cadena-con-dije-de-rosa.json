@@ -5,5 +5,6 @@
   "nombre": "Cadena con dije de rosa",
   "tipo": "cadenas",
   "image": "/images/productos/colgante-floral-dorado-joha-sobre-fondo-rosa.webp",
-  "para": "mujer"
+  "para": "mujer",
+  "inactivo": true
 }
