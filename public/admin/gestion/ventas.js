@@ -89,20 +89,53 @@
     const porVend = new Map();
     enPeriodo.forEach(x => { const r = porVend.get(x.k.vend) || { n: 0, total: 0 }; r.n++; r.total += x.k.total; porVend.set(x.k.vend, r); });
     // pendientes: de todas las ventas (las deudas no dependen del mes)
-    const porCobrar = todas.reduce((s, x) => s + x.k.saldo, 0);
-    const nCobrar = todas.filter(x => x.k.saldo > 0).length;
     const sinEntregar = todas.filter(x => x.k.ent.faltan > 0);
     const piezasFaltan = sinEntregar.reduce((s, x) => s + x.k.ent.faltan, 0);
     const nViejas = sinEntregar.filter(x => x.k.ent.vieja).length;
     const porEstado = ["pendiente", "lista", "enviado"].map(e => [e, todas.reduce((s, x) => s + x.k.ent.n[e], 0)]).filter(([, c]) => c);
-    const entregar = new Map();
-    todas.forEach(x => { if (x.k.porEntregar) entregar.set(x.k.vend, (entregar.get(x.k.vend) || 0) + x.k.porEntregar); });
 
+    // tablero: qué falta en cada venta. Lo pendiente se cuenta en TODAS las fechas (una deuda no depende del mes);
+    // «Completadas» y «Todas» son del periodo elegido. Respeta el vendedor elegido.
+    const delVend = x => !S.vendedor || norm(x.k.vend) === norm(S.vendedor);
+    const FILTRO = {
+      pend: x => x.k.saldo > 0 || x.k.ent.faltan > 0 || x.k.porEntregar > 0,
+      piezas: x => x.k.ent.faltan > 0,
+      saldo: x => x.k.saldo > 0,
+      entregar: x => x.k.porEntregar > 0,
+      completas: x => !x.k.saldo && !x.k.ent.faltan && !x.k.porEntregar,
+      todas: () => true
+    };
+    const PEND = ["pend", "piezas", "saldo", "entregar"];
+    if (!FILTRO[S.estado]) S.estado = "todas";
+    const baseT = todas.filter(delVend), baseP = enPeriodo.filter(delVend);
+    const cuenta = k => (PEND.includes(k) ? baseT : baseP).filter(FILTRO[k]);
+    const T = Object.fromEntries(Object.keys(FILTRO).map(k => [k, cuenta(k)]));
     const q = norm(S.q);
-    const lista = enPeriodo.filter(x =>
-      (!S.vendedor || norm(x.k.vend) === norm(S.vendedor)) &&
-      (S.estado === "todas" || (S.estado === "saldo" && x.k.saldo > 0) || (S.estado === "pagadas" && !x.k.saldo) || (S.estado === "entregar" && x.k.porEntregar > 0) || (S.estado === "piezas" && x.k.ent.faltan > 0)) &&
-      (!q || norm([x.p.ref, x.p.nombre, x.p.celular, ...x.p.items.map(i => i.nombre)].join(" ")).includes(q)));
+    const lista = T[S.estado].filter(x => !q || norm([x.p.ref, x.p.nombre, x.p.celular, ...x.p.items.map(i => i.nombre)].join(" ")).includes(q));
+    // lo pendiente: primero lo más antiguo
+    if (PEND.includes(S.estado)) lista.sort((a, b) => fechaDe(a.p).localeCompare(fechaDe(b.p)));
+    const etPer = S.periodo === "todo" ? "Todas las fechas" : S.periodo === hoy ? "Este mes" : nombreMes(S.periodo);
+    const nV = n => `${n} ${n === 1 ? "venta" : "ventas"}`;
+    const piezasT = T.piezas.reduce((s, x) => s + x.k.ent.faltan, 0), viejasT = T.piezas.filter(x => x.k.ent.vieja).length;
+    const recibir = new Map(); T.entregar.forEach(x => recibir.set(x.k.vend, (recibir.get(x.k.vend) || 0) + x.k.porEntregar));
+    const ICO = {
+      pend: '<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>',
+      piezas: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+      saldo: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+      entregar: '<path d="M4 12h12"/><path d="M12 6l6 6-6 6"/><path d="M20 5v14"/>',
+      completas: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/>',
+      todas: '<path d="M4 6h16M4 12h16M4 18h16"/>'
+    };
+    const tile = (k, titulo, num, det, tono) => `<button type="button" class="vt${tono ? " " + tono : ""}" data-vf="${k}" aria-pressed="${S.estado === k}">
+        <svg class="vt-i" aria-hidden="true" viewBox="0 0 24 24">${ICO[k]}</svg><span class="vt-t">${titulo}</span><span class="vt-n">${num}</span><small>${det}</small></button>`;
+    const tablero = `<div class="ven-tablero" role="group" aria-label="Estado de las ventas">
+      ${tile("pend", "Pendientes", T.pend.length, T.pend.length ? "Falta entregar, cobrar o recibir algo" : "Nada pendiente", T.pend.length ? "aviso" : "ok")}
+      ${tile("piezas", "Por entregar al cliente", T.piezas.length, piezasT ? `${piezasT} ${piezasT === 1 ? "pieza" : "piezas"}${viejasT ? ` · <b class="rojo">${viejasT} con más de ${DIAS_AVISO} días</b>` : ""}` : "Todo entregado", viejasT ? "alerta" : T.piezas.length ? "aviso" : "ok")}
+      ${tile("saldo", "Por cobrar al cliente", T.saldo.length, T.saldo.length ? P(T.saldo.reduce((s, x) => s + x.k.saldo, 0)) + " en total" : "Todo pagado", T.saldo.length ? "aviso" : "ok")}
+      ${tile("entregar", esVend() ? `Por entregar a ${esc(tienda())}` : "Por recibir de vendedores", T.entregar.length, recibir.size ? [...recibir].map(([n, val]) => `${esVend() ? "" : esc(n) + " "}${P(val)}`).join(" · ") : "Nada por recibir", T.entregar.length ? "aviso" : "ok")}
+      ${tile("completas", "Completadas 100 %", T.completas.length, `Pagadas, entregadas y con el dinero recibido · ${etPer.toLowerCase()}`, "")}
+      ${tile("todas", "Todas", T.todas.length, etPer, "")}
+    </div>`;
     const pg = C.paginar("ventas", lista);
     const lv = vendedores();
 
@@ -112,23 +145,29 @@
       <div class="barra ven-barra">
         <select id="v-periodo" aria-label="Periodo">${meses.map(m => `<option value="${m}"${m === S.periodo ? " selected" : ""}>${m === hoy ? "Este mes" : nombreMes(m)}</option>`).join("")}<option value="todo"${S.periodo === "todo" ? " selected" : ""}>Todo</option></select>
         <select id="v-vend" aria-label="Vendedor"><option value="">Todos los vendedores</option>${lv.map(n => `<option${norm(n) === norm(S.vendedor) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
-        <div class="filtros" role="group" aria-label="Filtros">${[["todas", "Todas"], ["saldo", "Con saldo"], ["pagadas", "Pagadas"], ["piezas", "Por entregar a clientes"], ["entregar", "Dinero por entregar"]].map(([k, t]) => `<button type="button" class="chip" data-vf="${k}" aria-pressed="${S.estado === k}">${t}</button>`).join("")}</div>
         <input class="buscar" id="v-buscar" type="search" placeholder="Buscar cliente, pieza o código" value="${esc(S.q)}" aria-label="Buscar venta">
       </div>
+      ${tablero}
       <div class="ven-kpis">
         <div class="kpi"><span class="et">Vendido · ${S.periodo === "todo" ? "todo" : S.periodo === hoy ? "este mes" : nombreMes(S.periodo)}</span><span class="val">${P(vendido)}</span><small>${enPeriodo.length} ${enPeriodo.length === 1 ? "venta" : "ventas"}</small></div>
         <div class="kpi"${esVend() ? " hidden" : ""}><span class="et">Ganancia</span><span class="val">${P(ganancia)}</span><small>${sinCosto ? "Algunas piezas no tienen costo registrado" : "Precio vendido menos costo"}</small></div>
-        <div class="kpi${porCobrar ? " aviso" : ""}"><span class="et">Por cobrar a clientes</span><span class="val">${P(porCobrar)}</span><small>${nCobrar} ${nCobrar === 1 ? "venta con saldo" : "ventas con saldo"}</small></div>
-        <div class="kpi${nViejas ? " alerta" : piezasFaltan ? " aviso" : ""}"><span class="et">Por entregar a clientes</span><span class="val">${sinEntregar.length} ${sinEntregar.length === 1 ? "venta" : "ventas"}</span>
-          <small>${piezasFaltan ? `${piezasFaltan} ${piezasFaltan === 1 ? "pieza" : "piezas"}: ${porEstado.map(([e, c]) => `${c} ${{ pendiente: c === 1 ? "pendiente" : "pendientes", lista: c === 1 ? "lista" : "listas", enviado: c === 1 ? "enviada" : "enviadas" }[e]}`).join(" · ")}` : "Todo entregado"}${nViejas ? `<br><b class="rojo">${nViejas} con más de ${DIAS_AVISO} días</b>` : ""}</small></div>
-        <div class="kpi${entregar.size ? " aviso" : ""}"><span class="et">Dinero por entregar a ${esc(tienda())}</span>${entregar.size ? [...entregar].map(([n, val]) => `<span class="fila-kpi"><b>${esc(n)}</b> ${P(val)}</span>`).join("") : `<span class="val">${P(0)}</span>`}<small>Lo que cada vendedor cobró y aún no entrega</small></div>
       </div>
       ${porVend.size ? `<div class="ven-porvend"><span class="et">Ventas por vendedor</span>${[...porVend].sort((a, b) => b[1].total - a[1].total).map(([n, r]) => `<span class="pv"><b>${esc(n)}</b> ${P(r.total)} <small>(${r.n})</small></span>`).join("")}</div>` : ""}
+      ${PEND.includes(S.estado) ? `<p class="ven-nota">Mostrando lo pendiente de <b>todas las fechas</b>, primero lo más antiguo.${S.periodo !== "todo" ? " El mes elegido arriba solo cambia «Vendido», «Completadas» y «Todas»." : ""}</p>` : ""}
       ${lista.length ? `<div class="ventas">${pg.items.map(x => tarjeta(x.p, x.k, lv)).join("")}</div>${pg.nav}`
-        : `<p class="vacio">${todas.length ? "No hay ventas con este filtro." : "Aún no hay ventas. Se crean al marcar un pedido como «Vendida» o con «Registrar venta»."}</p>`}`;
+        : `<p class="vacio">${todas.length ? (S.estado === "pend" ? "¡Todo al día! No hay nada pendiente." : "No hay ventas con este filtro.") : "Aún no hay ventas. Se crean al marcar un pedido como «Vendida» o con «Registrar venta»."}</p>`}`;
     enlazar();
   }
 
+  // resumen de qué falta en la venta (o que está completa)
+  function estadoVenta(k) {
+    const f = [];
+    if (k.ent.faltan) f.push(`<span class="ve-f${k.ent.vieja ? " mal" : ""}">Entregar ${k.ent.faltan} ${k.ent.faltan === 1 ? "pieza" : "piezas"}</span>`);
+    if (k.saldo) f.push(`<span class="ve-f">Cobrar ${C.pesos(k.saldo)}</span>`);
+    if (k.porEntregar) f.push(`<span class="ve-f">Recibir ${C.pesos(k.porEntregar)} de ${esc(k.vend)}</span>`);
+    return f.length ? `<div class="ven-estado"><span class="ve-t">Falta:</span>${f.join("")}</div>`
+      : `<div class="ven-estado completa"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Completada al 100 %</div>`;
+  }
   function chipEnt(i) {
     const e = estEnt(i);
     const extra = e === "enviado" ? [i.transportadora, i.guia ? "guía " + i.guia : ""].filter(Boolean).join(" · ")
@@ -222,6 +261,7 @@
       <header><div><b class="ref">${esc(p.ref)}</b> <span class="org">${p.origen === "manual" ? "Venta directa" : "Pedido de la página"}</span>
         <div class="dato">${esc(dia(fechaDe(p)))} · ${esc(p.nombre || "Sin nombre")}${p.celular ? ` · ${esc(p.celular)}` : ""}</div></div>
         ${esVend() || yo().rol === "lectura" ? `<span class="vend">Vendió <b>${esc(k.vend)}</b></span>` : `<label class="vend">Vendió <select data-vendedor="${p.id}">${opts}</select></label>`}</header>
+      ${estadoVenta(k)}
       <ul class="ven-items">${p.items.map(i => `<li><span class="n">${i.cant} × ${esc(i.nombre)}</span>
         <button type="button" class="ven-precio" data-vp="${p.id}" data-slug="${esc(i.slug)}" data-nom="${esc(i.nombre)}" data-val="${i.precio || 0}" title="Cambiar el valor vendido">${P(i.precio || 0)} c/u<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
         <span class="st">${P((i.precio || 0) * i.cant)}</span>

@@ -79,6 +79,8 @@ collections:
       Cada pieza es una ficha. Busca por nombre con «Buscar todas» (arriba a la izquierda), usa «Filtrar por» para ver agotadas
       o las de la portada, «Agrupar por» para verlas por tipo, y el ícono de cuadrícula para ver las fotos en miniatura.
       Para que un cambio salga en la página: Publicar → Publicar ahora. Se ve en uno o dos minutos.
+      El precio, el costo y las existencias no van aquí: para crear una pieza con todo de una vez usa
+      Gestión → Inventario → «+ Nueva pieza» (o Carga rápida para varias).
     folder: content/productos
     format: json
     extension: json

@@ -60,6 +60,8 @@ details summary{cursor:pointer;color:var(--suave);margin-top:10px}
 .dlg::backdrop{background:rgba(10,4,7,.7)}
 .priv-texto{font-size:.95rem;color:var(--suave)}
 .ts{margin-top:10px;min-height:0}
+.ts:empty{margin:0}
+.ts-aviso{margin:0;padding:10px 12px;border-radius:12px;background:rgba(214,69,69,.12);color:#f3b6b6;font-size:.9rem}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 .et-cap{font-weight:500;font-size:.95rem;margin-top:8px}.et-cap small{font-weight:300;color:var(--suave)}
 .subir{margin-top:4px;align-self:flex-start;min-height:44px;font-weight:500}

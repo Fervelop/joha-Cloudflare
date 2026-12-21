@@ -139,8 +139,17 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - **Seguridad:** consultas preparadas (sin inyección SQL), contraseñas con PBKDF2-SHA256 y sal, sesión de 7 días en
   cookie HttpOnly/Secure/SameSite=Strict, enlaces y sesiones guardados solo como hash, límite de intentos (5 claves
   malas por hora y número), control de origen, política de contenido estricta y página fuera de buscadores.
-  Opcional: verificación anti-robots de Cloudflare (Turnstile) con las variables `TURNSTILE_SITE_KEY` y
-  `TURNSTILE_SECRET` en Cloudflare Pages → Settings → Variables.
+- **Anti-robots (Cloudflare Turnstile, gratis):** protege crear cuenta, entrar con contraseña, «olvidé mi contraseña»
+  y crear contraseña. Casi siempre es invisible; solo pide un clic si Cloudflare duda. Cada comprobante sirve una vez
+  y se renueva solo tras un intento fallido. Se activa únicamente cuando están **las dos** variables (si falta una, la
+  página funciona como antes, sin verificación). Para activarlo:
+  1. Cloudflare → **Turnstile** → **Add widget**: nombre «JOHA Soy cliente», dominio `joha-jw.pages.dev` (y tu dominio
+     propio si lo conectas), modo **Managed**. Copia la *Site Key* y la *Secret Key*.
+  2. Cloudflare → Workers & Pages → el proyecto → **Settings → Variables and Secrets** (Production):
+     `TURNSTILE_SITE_KEY` = la Site Key (tipo texto) y `TURNSTILE_SECRET` = la Secret Key (tipo **Secret**).
+  3. Vuelve a publicar (un `git push` o «Retry deployment»): las variables aplican desde la siguiente publicación.
+  4. Prueba en `/cliente/` en una ventana de incógnito. Si algo falla, borra `TURNSTILE_SECRET` y vuelve a publicar.
+  La clave secreta nunca va en el código ni en el repositorio. `TURNSTILE_VERIFY_URL` es solo para pruebas locales.
 - **Gestión → Clientes:** cuentas por activar / contraseñas por recuperar (botón que abre WhatsApp con el enlace),
   menciones por revisar (ver captura, aprobar o rechazar), ficha de cada cliente (sellos, beneficios, código,
   recomendaciones), enviar su estado por WhatsApp, editar o bloquear la cuenta y anular beneficios.
@@ -169,6 +178,25 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
 - Nada de esto genera publicaciones del sitio (vive en la base de datos).
 - Los valores en pesos (ventas, abonos, precios, costos) se escriben como en Colombia, con o sin puntos
   (`25.000` o `25000`), aceptan cualquier valor y se muestran con puntos de miles al escribir.
+
+### Ventas: tablero de estados
+- Arriba de Ventas hay seis recuadros que también son filtros: **Pendientes** (falta algo), **Por entregar al cliente**,
+  **Por cobrar al cliente**, **Por recibir de vendedores**, **Completadas 100 %** (pagada, entregada y con el dinero
+  recibido) y **Todas**. Lo pendiente se cuenta en todas las fechas y se ordena del más antiguo al más nuevo; el mes
+  elegido solo cambia «Vendido», «Completadas» y «Todas». Cada venta muestra qué le falta o «Completada al 100 %».
+
+### Nueva pieza (una sola, con precio y costo)
+- Gestión → Inventario → **+ Nueva pieza** (o «+ Una sola pieza» en Carga rápida): foto principal, más fotos, foto sin
+  fondo, nombre, tipo, para quién, material, existencias, costo, precio y aviso de mínimo, todo en un formulario.
+  Publica la ficha y deja el inventario listo. En Carga rápida, si una fila trae precio o costo debe traer el stock
+  (aunque sea 0), porque el precio vive en el inventario.
+
+### Catálogo en vivo
+- La página revisa existencias y precios cada minuto (solo con la pestaña a la vista), al volver a la pestaña y al
+  abrir la cotización, sin recargar. Si una pieza se agota se marca «Agotado» en el catálogo, las vitrinas y la vista
+  abierta, y se quita de la cotización con un aviso; si vuelve o cambia de precio, también se actualiza.
+  Los cambios hechos en Gestión (existencias y precios) se ven en menos de un minuto; los de Contenido (fichas),
+  cuando termine la publicación.
 
 ### Gestión tipo ERP: Equipo, Compras, Dinero y Reportes
 - **Equipo** (solo administradores): cada persona entra con **su propia cuenta de GitHub** (debe tener acceso al repositorio) y tiene un rol:

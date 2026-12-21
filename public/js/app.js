@@ -209,13 +209,13 @@ const Cargador = (() => {
 })();
 
 /* Inventario público: piezas sin existencias y precios (si no responde a tiempo, se ignora). */
-async function sinExistencias() {
-  const vacio = { agotados: new Set(), retiradas: new Set(), precios: {} };
+async function sinExistencias(fresco) {
+  const vacio = { agotados: new Set(), retiradas: new Set(), precios: {}, ok: false };
   try {
-    const r = await fetch("/api/stock", { signal: AbortSignal.timeout(2500) });
+    const r = await fetch("/api/stock", fresco ? { cache: "no-store", signal: AbortSignal.timeout(8000) } : { signal: AbortSignal.timeout(2500) });
     if (!r.ok) return vacio;
     const d = await r.json();
-    return { agotados: new Set(Array.isArray(d.agotados) ? d.agotados : []), retiradas: new Set(Array.isArray(d.retiradas) ? d.retiradas : []), precios: d.precios && typeof d.precios === "object" ? d.precios : {} };
+    return { ok: true, agotados: new Set(Array.isArray(d.agotados) ? d.agotados : []), retiradas: new Set(Array.isArray(d.retiradas) ? d.retiradas : []), precios: d.precios && typeof d.precios === "object" ? d.precios : {} };
   } catch (e) { return vacio; }
 }
 
@@ -624,7 +624,8 @@ const Carrito = (() => {
 
   function cambiar(nombre, d, animar) {
     const p = porNombre.get(nombre);
-    if (!p || p.agotado) return;
+    if (!p) return;
+    if (p.agotado) { if (d > 0) aviso(`«${nombre}» se acaba de agotar. Te avisamos cuando vuelva si nos escribes.`); return; }
     let it = items.find(i => i.nombre === nombre);
     if (!it && d > 0) { it = { nombre, cant: 0 }; items.push(it); }
     if (!it) return;
@@ -951,6 +952,7 @@ const Carrito = (() => {
   }
 
   function abrirCajon() {
+    dispatchEvent(new Event("joha:revisar"));   // antes de enviar, existencias y precios al día
     const d = $("cart");
     if (lb.open) lb.close();
     d.showModal();
@@ -965,7 +967,15 @@ const Carrito = (() => {
     else { d.addEventListener("transitionend", fin); setTimeout(fin, 500); }
   }
 
-  return { iniciar, pintar, aviso, activo: () => activo };
+  // piezas que se agotaron mientras estaban en la cotización: salen de ella (devuelve sus nombres)
+  function quitarAgotadas() {
+    const fuera = items.filter(i => { const p = porNombre.get(i.nombre); return !p || p.agotado; }).map(i => i.nombre);
+    if (fuera.length) { items = items.filter(i => !fuera.includes(i.nombre)); guardar(); }
+    pintar(false);
+    return fuera;
+  }
+
+  return { iniciar, pintar, aviso, quitarAgotadas, activo: () => activo };
 })();
 
 /* ---------- catálogo: Mujer | Hombre, filtros por tipo y páginas de 12 ---------- */
@@ -1033,6 +1043,7 @@ function itemCatalogo(p) {
   const li = document.createElement("li");
   li.className = "item" + (p.agotado ? " agotado" : "");
   li.dataset.c = p.tipo;
+  li.dataset.id = p.id;
   li.innerHTML = `<button type="button" class="open" aria-label="Ver ${esc(p.nombre)}${p.agotado ? ", agotado" : ""}">
     <div class="tarjeta">${p.agotado ? '<span class="badge">Agotado</span>' : esNuevo(p) ? '<span class="badge nuevo">Nuevo</span>' : ""}${p.premium ? `<span class="badge-prem${p.material === "plata" ? " plata" : ""}">${esc(etiquetaPremium(p))}</span>` : ""}${ph(p.foto, p.nombre + ", JOHA", 700, true)}${(p.fotos || []).length > 1 ? `<span class="mas-fotos">${p.fotos.length} fotos</span>` : ""}</div>
     <h3>${esc(p.nombre)}</h3><span class="cat">${esc(subtitulo(p))}</span>${MOSTRAR_PRECIOS ? `<p class="precio">${htmlPrecio(p)}</p>` : ""}</button>`;
@@ -2106,6 +2117,69 @@ function aplicarFicha(todos, visibles, textos) {
   if (lista.length) { const ul = $("ficha-grid"); lista.forEach(x => ul.appendChild(itemCatalogo(x))); $("ficha-pare").hidden = false; }
 }
 
+/* ---------- en vivo: existencias y precios al día sin recargar la página ----------
+   Cada minuto (solo con la página a la vista), al volver a la pestaña y al abrir la cotización se revisan
+   el inventario (/api/stock) y las fichas publicadas (/data/productos.json). Si una pieza se agota,
+   vuelve o cambia de precio, se actualizan el catálogo, las vitrinas, la vista abierta y la cotización. */
+const EnVivo = (() => {
+  let todos = [], ultimo = 0, ocupado = false;
+  const CADA = 60000;
+  function iniciar(lista) {
+    todos = lista; ultimo = Date.now();
+    setInterval(() => { if (!document.hidden) revisar(); }, CADA);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) revisar(15000); });
+    addEventListener("focus", () => revisar(15000));
+    addEventListener("joha:revisar", () => revisar(8000));
+  }
+  async function revisar(minimo) {
+    if (ocupado || !todos.length || (minimo && Date.now() - ultimo < minimo)) return;
+    ocupado = true; ultimo = Date.now();
+    try {
+      const [st, datos] = await Promise.all([
+        sinExistencias(true),
+        fetch("/data/productos.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      ]);
+      if (!st.ok) return;
+      const cms = datos && Array.isArray(datos.productos) ? new Map(datos.productos.filter(x => x && x.id).map(x => [x.id, x])) : null;
+      const cambiadas = [];
+      todos.forEach(p => {
+        // si la ficha ya no está publicada (se desactivó o se borró), se trata como agotada
+        if (cms) { const c = cms.get(p.id); p._agCms = !c || !!c.agotado || !!c.descontinuada; }
+        const ag = p._agCms || !!p.retirada || st.agotados.has(p.id) || st.retiradas.has(p.id);
+        const pr = st.precios[p.id], conPr = Array.isArray(pr) && pr[0] > 0;
+        const precio = conPr ? pr[0] : p._precioBase, antes = conPr ? (pr[1] == null ? null : Number(pr[1])) : p._antesBase;
+        if (ag !== !!p.agotado || precio !== p.precio || antes !== p.precio_antes) {
+          p.agotado = ag; p.precio = precio; p.precio_antes = antes; cambiadas.push(p);
+        }
+      });
+      if (cambiadas.length) refrescar(cambiadas);
+    } catch (e) {} finally { ocupado = false; }
+  }
+  function refrescar(cambiadas) {
+    const porId = new Map(cambiadas.map(p => [p.id, p]));
+    if (Catalogo.todos.length) pintarCatalogo(0, "nada");
+    // vitrinas, regalos, parecidas…: se cambia solo la tarjeta de la pieza
+    document.querySelectorAll("li.item[data-id]").forEach(li => {
+      const p = porId.get(li.dataset.id);
+      if (!p || li.closest("#grid")) return;
+      const n = itemCatalogo(p);
+      n.className = li.className.replace(/\bagotado\b/g, "").replace(/\s+/g, " ").trim() + (p.agotado ? " agotado" : "");
+      li.replaceWith(n);
+    });
+    if (lb.open && lbPieza && porId.has(lbPieza.id)) abrir(lbPieza);
+    if (Carrito.activo()) {
+      const fuera = Carrito.quitarAgotadas();
+      if (fuera.length) Carrito.aviso(fuera.length === 1 ? `«${fuera[0]}» se acaba de agotar y la quitamos de tu cotización.` : `${fuera.length} piezas se acaban de agotar y las quitamos de tu cotización: ${fuera.join(", ")}.`);
+    }
+    // página de una pieza: su botón y su estado cambian, así que se ofrece actualizar
+    if (PIEZA_PAGINA && porId.has(PIEZA_PAGINA)) {
+      const p = porId.get(PIEZA_PAGINA);
+      Carrito.aviso(p.agotado ? "Esta pieza se acaba de agotar." : "Esta pieza se actualizó.", "Ver ahora", () => location.reload());
+    }
+  }
+  return { iniciar, revisar };
+})();
+
 /* ---------- arranque ---------- */
 (async () => {
   document.querySelectorAll(".wa").forEach(el => el.href = waLink(el.dataset.msg));
@@ -2138,6 +2212,8 @@ function aplicarFicha(todos, visibles, textos) {
     .filter(p => p && p.nombre && p.foto && CAT[p.tipo]);
   // el inventario del panel marca «Agotado» las piezas que llegaron a cero
   todos.forEach(p => {
+    // lo que dice la ficha (sin el inventario): sirve para comparar en las revisiones «en vivo»
+    p._agCms = !!p.agotado || !!p.descontinuada; p._precioBase = p.precio; p._antesBase = p.precio_antes;
     if (stock.agotados.has(p.id)) p.agotado = true;
     // retirada: «No se vuelve a traer» o agotada más tiempo del indicado en Ajustes (la decide el servidor)
     if (p.descontinuada || stock.retiradas.has(p.id)) { p.retirada = true; p.agotado = true; }
@@ -2168,4 +2244,5 @@ function aplicarFicha(todos, visibles, textos) {
   aplicarEstilo((ajustes || {}).estilo);   // al final: así la animación de entrada ve todo el contenido
   abrirPiezaDeEnlace();
   Cargador.terminar();
+  EnVivo.iniciar(todos);
 })();

@@ -28,16 +28,30 @@
       window.joha_ts = ok;
       const s = document.createElement("script");
       s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=joha_ts&render=explicit";
-      s.async = true; document.head.appendChild(s);
+      s.async = true; s.onerror = () => ok(false); document.head.appendChild(s);
     });
     return tsListo;
   }
+  // Devuelve obtener(): espera el comprobante (normalmente invisible: solo pide un clic si Cloudflare duda)
+  // y obtener.reset(): cada comprobante sirve una sola vez, así que se renueva después de cada intento.
   async function widget(cont) {
-    if (!TS || !cont) return () => "";
-    await cargarTurnstile();
+    const nada = Object.assign(async () => "", { reset() {} });
+    if (!TS || !cont) return nada;
+    const cargo = await Promise.race([cargarTurnstile(), new Promise(r => setTimeout(() => r(false), 12000))]);
+    if (cargo === false || !window.turnstile) {
+      cont.innerHTML = '<p class="ts-aviso">No cargó la verificación anti-robots. Revisa tu conexión o desactiva el bloqueador de anuncios para esta página y recárgala.</p>';
+      return nada;
+    }
     let token = "";
-    window.turnstile.render(cont, { sitekey: TS, theme: "dark", language: "es", callback: t => { token = t; } });
-    return () => token;
+    const esperando = [];
+    const listo = t => { token = t || ""; if (token) esperando.splice(0).forEach(f => f(token)); };
+    const id = window.turnstile.render(cont, {
+      sitekey: TS, theme: "dark", language: "es", appearance: "interaction-only",
+      callback: listo, "expired-callback": () => { token = ""; }, "error-callback": () => { token = ""; }
+    });
+    const obtener = () => token ? Promise.resolve(token) : new Promise(r => { esperando.push(r); setTimeout(() => r(""), 20000); });
+    obtener.reset = () => { token = ""; try { window.turnstile.reset(id); } catch (e) {} };
+    return obtener;
   }
 
   /* ---------- vistas ---------- */
@@ -103,9 +117,9 @@
       if (!f.acepta.checked) return error(f, "Marca la autorización de datos para continuar.");
       ocupar(f, true);
       try {
-        const r = await api("registro", { celular: estado.celular, nombre: f.nom.value, apellidos: f.ape.value, ciudad: f.ciu.value, instagram: f.ig.value, codigo: f.cod.value, acepta: true, cf: (await cf)() });
+        const r = await api("registro", { celular: estado.celular, nombre: f.nom.value, apellidos: f.ape.value, ciudad: f.ciu.value, instagram: f.ig.value, codigo: f.cod.value, acepta: true, cf: await (await cf)() });
         if (r.paso === "clave") vistaClave(); else vistaPendiente(true);
-      } catch (x) { ocupar(f, false); error(f, x.message); }
+      } catch (x) { (await cf).reset(); ocupar(f, false); error(f, x.message); }
     });
   }
 
@@ -139,8 +153,8 @@
       e.preventDefault();
       if (!f.cl.value) return error(f, "Escribe tu contraseña.");
       ocupar(f, true);
-      try { await api("clave", { celular: estado.celular, clave: f.cl.value, cf: (await cf)() }); f.cl.value = ""; panel(); }
-      catch (x) { ocupar(f, false); f.cl.value = ""; error(f, x.message); f.cl.focus(); }
+      try { await api("clave", { celular: estado.celular, clave: f.cl.value, cf: await (await cf)() }); f.cl.value = ""; panel(); }
+      catch (x) { (await cf).reset(); ocupar(f, false); f.cl.value = ""; error(f, x.message); f.cl.focus(); }
     });
   }
 
@@ -154,8 +168,8 @@
     const cf = widget(f.querySelector(".ts"));
     f.addEventListener("submit", async e => {
       e.preventDefault(); ocupar(f, true);
-      try { const r = await api("olvide", { celular: estado.celular, cf: (await cf)() }); vistaInicio(r.mensaje); }
-      catch (x) { ocupar(f, false); error(f, x.message); }
+      try { const r = await api("olvide", { celular: estado.celular, cf: await (await cf)() }); vistaInicio(r.mensaje); }
+      catch (x) { (await cf).reset(); ocupar(f, false); error(f, x.message); }
     });
   }
 
@@ -189,8 +203,8 @@
       e.preventDefault();
       if (!req()) return error(f, "Revisa los requisitos de la contraseña.");
       ocupar(f, true);
-      try { await api("crear-clave", { token, clave: f.c1.value, clave2: f.c2.value, cf: (await cf)() }); panel(); }
-      catch (x) { ocupar(f, false); error(f, x.message); }
+      try { await api("crear-clave", { token, clave: f.c1.value, clave2: f.c2.value, cf: await (await cf)() }); panel(); }
+      catch (x) { (await cf).reset(); ocupar(f, false); error(f, x.message); }
     });
   }
 

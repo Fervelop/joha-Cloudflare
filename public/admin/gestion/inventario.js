@@ -269,10 +269,12 @@
   }
   const hayFiltro = () => Object.values(S.f).some(Boolean);
   const cabecera = () => `<div class="cab"><div><h1>Inventario</h1><p>Todas tus piezas, activas e inactivas. El color dice cómo están las existencias. Toca una pieza para editarla (datos y fotos) y pulsa «Publicar cambios» para subir todo junto. Precio, compras y conteos se guardan al instante.</p></div>
-      <button type="button" class="btn-sec" id="i-recargar2">Actualizar</button></div>`;
+      <div class="acc-fila">${["admin", "inventario"].includes(((C.E.datos || {}).yo || { rol: "admin" }).rol) ? '<button type="button" class="btn-pri" id="i-nueva">+ Nueva pieza</button>' : ""}<button type="button" class="btn-sec" id="i-recargar2">Actualizar</button></div></div>`;
 
   function enlazar() {
     const v = C.vista, rp = () => { C.E.pag.inv = 1; pintar(); };
+    const nv = v.querySelector("#i-nueva");
+    if (nv) nv.addEventListener("click", () => window.JohaCarga ? window.JohaCarga.nuevaPieza({ E: C.E, api: C.api, toast: C.toast, cargar: C.cargar, token: C.token }) : C.toast("No se pudo abrir el formulario.", true));
     [v.querySelector("#i-recargar"), v.querySelector("#i-recargar2")].forEach(b => b && b.addEventListener("click", () => {
       if (S.cambios.size && !confirm("Tienes cambios sin publicar. ¿Descartarlos y volver a cargar?")) return;
       limpiarCambios(); C.cargar().catch(() => {}); leer();

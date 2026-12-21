@@ -253,6 +253,8 @@
       if (r.nombre.trim().length < 2) e.push("escribe el nombre");
       if (!tiposOk.has(r.tipo)) e.push("elige el tipo");
       ["stock", "costo", "precio", "minimo"].forEach(k => { if (r[k] === "x") e.push(`${k} no es un número`); });
+      // el precio y el costo viven en el inventario: sin existencias no hay dónde guardarlos
+      if (r.stock === "" && ((r.costo !== "" && r.costo !== "x") || (r.precio !== "" && r.precio !== "x"))) e.push("pon el stock (aunque sea 0) para guardar el precio y el costo");
       r.error = e.join(" · ");
       if (e.length) ok = false;
     });
@@ -343,7 +345,7 @@
         <p>Sube varias piezas de una vez: arrastra las fotos o importa un Excel, completa la tabla y publica todo junto. Se crean las fichas, las fotos optimizadas y su inventario en una sola publicación.</p>
         <p><b>Varias fotos de una pieza:</b> usa «+ Fotos» en su fila, o nombra los archivos <i>aretes-flor.jpg</i>, <i>aretes-flor-2.jpg</i>, <i>aretes-flor-3.jpg</i>… y arrástralos juntos: la primera es la principal y las demás quedan como fotos extra (hasta ${MAX_EXTRAS}).</p>
         <p><b>Foto sin fondo para la portada (opcional):</b> usa «+ Sin fondo» en su fila, o nómbrala <i>aretes-flor-sin-fondo.png</i>. Solo sale en las joyas del inicio, no en el catálogo ni en la página de la pieza.</p></div>
-        <a class="btn-sec" href="/admin/gestion/plantilla-productos.xlsx" download>Descargar plantilla de Excel</a></div>
+        <div class="acc-fila"><button type="button" class="btn-pri" id="carga-una">+ Una sola pieza</button><a class="btn-sec" href="/admin/gestion/plantilla-productos.xlsx" download>Descargar plantilla de Excel</a></div></div>
 
       <section class="carga-lote" aria-labelledby="lote-t">
         <h2 id="lote-t">Valores para todo el lote</h2>
@@ -484,6 +486,7 @@
       const b = v.querySelector("#publicar"); if (b) b.textContent = textoPublicar();
     }));
     // piezas inactivas
+    const una = v.querySelector("#carga-una"); if (una) una.addEventListener("click", () => nuevaPieza());
     const rec = v.querySelector("#borr-recargar"); if (rec) rec.addEventListener("click", cargarBorradores);
     v.querySelectorAll("[data-borr]").forEach(ch => ch.addEventListener("change", () => {
       if (ch.checked) borr.sel.add(ch.dataset.borr); else borr.sel.delete(ch.dataset.borr);
@@ -591,5 +594,126 @@
     }
   }
 
-  window.JohaCarga = { vista(ctx) { C = ctx; pintar(); if (borr.estado === "nada" || borr.estado === "error") cargarBorradores(); }, pendientes: () => filas.length };
+  /* ---------- una sola pieza: foto, datos, existencias, costo y precio en un solo formulario ---------- */
+  function nuevaPieza(ctx) {
+    if (ctx) C = Object.assign({}, C || {}, ctx);
+    if (ocupado) return;
+    const d = document.createElement("dialog");
+    d.className = "dlg ven-dlg una-dlg";
+    const op = (l, v) => l.map(([k, t]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(t)}</option>`).join("");
+    d.innerHTML = `<form method="dialog" novalidate><h2>Nueva pieza</h2>
+      <p class="sub">Se publica con su foto y queda en el inventario con sus existencias, costo y precio. Se ve en la página en uno o dos minutos.</p>
+      <div class="una-fotos">
+        <label class="una-foto" id="u-ph"><input type="file" id="u-foto" accept="image/jpeg,image/png,image/webp"><span>+ Foto principal</span><img alt="" hidden></label>
+        <div class="una-mas"><label class="btn-min"><input type="file" id="u-extras" accept="image/jpeg,image/png,image/webp" multiple hidden>+ Más fotos (hasta ${MAX_EXTRAS})</label>
+          <label class="btn-min"><input type="file" id="u-sf" accept="image/png,image/webp" hidden>+ Sin fondo para la portada</label>
+          <div class="una-mini" id="u-minis"></div></div>
+      </div>
+      <div class="campo"><label for="u-nom">Nombre de la pieza</label><input id="u-nom" maxlength="60" placeholder="Ej.: Aretes flor de cristal"></div>
+      <div class="vn-fila erp-3">
+        <div class="campo"><label for="u-tipo">Tipo</label><select id="u-tipo"><option value="">Elegir…</option>${op(tipos(), lote.tipo)}</select></div>
+        <div class="campo"><label for="u-para">Para quién</label><select id="u-para">${op(PARA, lote.para)}</select></div>
+        <div class="campo"><label for="u-mat">Material</label><select id="u-mat">${op(MAT, lote.material)}</select></div>
+      </div>
+      <div class="vn-fila erp-3">
+        <div class="campo"><label for="u-stock">Existencias</label><input id="u-stock" type="number" inputmode="numeric" min="0" step="1" value="1"></div>
+        <div class="campo"><label for="u-costo">Costo c/u</label><input id="u-costo" type="text" ${JohaPesos.ATTR} placeholder="$"></div>
+        <div class="campo"><label for="u-precio">Precio de venta</label><input id="u-precio" type="text" ${JohaPesos.ATTR} placeholder="$"></div>
+      </div>
+      <p class="una-margen" id="u-margen" hidden></p>
+      <div class="vn-fila">
+        <div class="campo"><label for="u-min">Avisar cuando queden (opcional)</label><input id="u-min" type="number" inputmode="numeric" min="0" step="1" placeholder="Ej.: 1"></div>
+        <div class="campo una-chk"><label class="chk"><input type="checkbox" id="u-act" checked> Se ve en la página</label><label class="chk"><input type="checkbox" id="u-reg"> Regalo de temporada</label></div>
+      </div>
+      <p class="vn-error" hidden></p><p class="una-paso" aria-live="polite" hidden></p>
+      <div class="dlg-pie"><button type="button" class="btn-sec" data-no>Cancelar</button><button type="submit" class="btn-pri">Publicar pieza</button></div></form>`;
+    document.body.appendChild(d);
+    const $u = q => d.querySelector(q);
+    const f = { foto: null, extras: [], sf: null };
+    const urls = [];
+    const url = file => { const u = URL.createObjectURL(file); urls.push(u); return u; };
+    const minis = () => { $u("#u-minis").innerHTML = [...f.extras.map(x => `<img src="${url(x)}" alt="">`), f.sf ? `<span class="sf"><img src="${url(f.sf)}" alt=""><small>sin fondo</small></span>` : ""].join(""); };
+    const valida = file => file && /^image\/(jpeg|png|webp)$/i.test(file.type);
+    $u("#u-foto").addEventListener("change", e => {
+      const file = e.target.files[0]; if (!file) return;
+      if (!valida(file)) { C.toast("Usa una foto JPG, PNG o WebP (las HEIC del iPhone, expórtalas como JPG).", true); return; }
+      f.foto = file; const im = $u("#u-ph img"); im.src = url(file); im.hidden = false; $u("#u-ph").classList.add("con");
+      if (!$u("#u-nom").value) $u("#u-nom").value = nombreSugerido(file.name);
+    });
+    $u("#u-extras").addEventListener("change", e => { [...e.target.files].filter(valida).forEach(x => { if (f.extras.length < MAX_EXTRAS) f.extras.push(x); }); e.target.value = ""; minis(); });
+    $u("#u-sf").addEventListener("change", e => { const x = e.target.files[0]; if (valida(x)) { f.sf = x; minis(); } e.target.value = ""; });
+    const margen = () => {
+      const c = JohaPesos.leer($u("#u-costo").value), p = JohaPesos.leer($u("#u-precio").value), m = $u("#u-margen");
+      m.hidden = !(c > 0 && p > 0);
+      if (!m.hidden) m.innerHTML = p > c ? `Ganancia por pieza: <b>$${JohaPesos.fmt(p - c)}</b> (${Math.round((p - c) / p * 100)} % del precio)` : `<b class="rojo">El precio es menor o igual al costo.</b>`;
+    };
+    $u("#u-costo").addEventListener("input", margen); $u("#u-precio").addEventListener("input", margen);
+    const cerrar = () => { urls.forEach(u => URL.revokeObjectURL(u)); d.close(); };
+    $u("[data-no]").addEventListener("click", () => { if (!ocupado) cerrar(); });
+    d.addEventListener("cancel", e => { if (ocupado) e.preventDefault(); });
+    d.addEventListener("close", () => d.remove());
+    const err = t => { const e = $u(".vn-error"); e.textContent = t; e.hidden = !t; };
+    $u("form").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (ocupado) return;
+      const nombre = $u("#u-nom").value.trim(), tipo = $u("#u-tipo").value, stock = $u("#u-stock").value.trim();
+      const costo = JohaPesos.leer($u("#u-costo").value), precio = JohaPesos.leer($u("#u-precio").value), minimo = $u("#u-min").value.trim();
+      if (!f.foto) return err("Sube la foto principal.");
+      if (nombre.length < 2) return err("Escribe el nombre de la pieza.");
+      if (!tipo) return err("Elige el tipo.");
+      if (!/^\d+$/.test(stock)) return err("Escribe cuántas unidades hay (0 si está agotada).");
+      if (minimo && !/^\d+$/.test(minimo)) return err("«Avisar cuando queden» debe ser un número.");
+      err("");
+      const r = nuevaFila({ foto: f.foto, archivo: f.foto.name, extras: f.extras.map(x => ({ foto: x, url: "", archivo: x.name })), sinFondo: f.sf ? { foto: f.sf, url: "", archivo: f.sf.name } : null,
+        nombre, tipo, para: $u("#u-para").value, material: $u("#u-mat").value, stock, costo: costo == null ? "" : String(costo), precio: precio == null ? "" : String(precio),
+        minimo, regalo: $u("#u-reg").checked, activo: $u("#u-act").checked });
+      ocupado = true;
+      d.querySelectorAll("button, input, select").forEach(x => { x.disabled = true; });
+      const paso = t => { const p = $u(".una-paso"); p.textContent = t; p.hidden = false; };
+      let publicado = false;
+      try {
+        await publicarUna(r, paso, () => { publicado = true; });
+        ocupado = false; cerrar();
+        await C.cargar();
+        C.toast(r.activo ? `«${nombre}» publicada con ${stock} ${+stock === 1 ? "unidad" : "unidades"}. Se verá en la página en uno o dos minutos.` : `«${nombre}» guardada como inactiva (no se ve en la página).`);
+      } catch (x) {
+        ocupado = false;
+        if (publicado) { cerrar(); await C.cargar().catch(() => {}); C.toast("La pieza se publicó, pero no se guardaron sus existencias y precio. Complétalos en Inventario.", true); return; }
+        d.querySelectorAll("button, input, select").forEach(y => { y.disabled = false; });
+        $u(".una-paso").hidden = true;
+        err("No se publicó nada. " + (x.status === 401 || x.status === 403 ? "Tu sesión venció: vuelve a entrar al panel." : x.message));
+      }
+    });
+    d.showModal();
+  }
+  async function publicarUna(r, paso, alPublicar) {
+    paso("Revisando el catálogo…");
+    let existentes = new Set();
+    try { existentes = new Set((await gh("/contents/content/productos?ref=main")).map(f => f.name.replace(/\.json$/, ""))); } catch (e) { if (e.status !== 404) throw e; }
+    const b0 = slugify(r.nombre) || "pieza"; let slug = b0, k = 2;
+    while (existentes.has(slug)) slug = `${b0}-${k++}`;
+    r.slug = slug;
+    const arbol = [];
+    const subir = async (archivo, ruta) => {
+      const b = await gh("/git/blobs", { method: "POST", body: JSON.stringify({ content: await aBase64(await optimizar(archivo)), encoding: "base64" }) });
+      arbol.push({ path: "public" + ruta, mode: "100644", type: "blob", sha: b.sha });
+      return ruta;
+    };
+    paso("Optimizando y subiendo las fotos…");
+    const foto = await subir(r.foto, `/images/productos/${slug}.webp`);
+    const galeria = [];
+    for (let i = 0; i < r.extras.length; i++) galeria.push({ foto: await subir(r.extras[i].foto, `/images/productos/${slug}-foto-${i + 2}.webp`) });
+    const ficha = { nombre: r.nombre, tipo: r.tipo, para: r.para, material: r.material, image: foto, galeria, inactivo: !r.activo,
+      agotado: false, destacado: false, regalo: !!r.regalo, orden: 100, fecha: hoyISO() };
+    if (r.sinFondo) ficha.foto_portada = await subir(r.sinFondo.foto, `/images/productos/${slug}-sin-fondo.webp`);
+    arbol.push({ path: `content/productos/${slug}.json`, mode: "100644", type: "blob", content: JSON.stringify(ficha, null, 2) + "\n" });
+    paso("Publicando…");
+    await commit(arbol, `Nueva pieza «${r.nombre}»${r.activo ? "" : " (inactiva)"}`);
+    alPublicar();
+    paso("Guardando existencias, costo y precio…");
+    await C.api("movimiento", { slug, tipo: +r.stock > 0 ? "compra" : "ajuste", cant: r.stock, costo: r.costo, precio: r.precio, minimo: r.minimo, nota: "Nueva pieza" });
+  }
+
+  window.JohaCarga = {
+    nuevaPieza, vista(ctx) { C = ctx; pintar(); if (borr.estado === "nada" || borr.estado === "error") cargarBorradores(); }, pendientes: () => filas.length };
 })();

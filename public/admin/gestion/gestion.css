@@ -666,3 +666,50 @@ tr.con-error td{background:#fff6f5}
 /* Solo lectura: se ocultan los botones que cambian datos (el servidor igual los rechaza) */
 body[data-rol="lectura"] :is([data-abono],[data-ent],[data-vp],[data-ben-usar],[data-ben-quitar],[data-ped],[data-borrar],[data-dlg],#v-nueva,.inv-acc,.prod-acc){display:none!important}
 body[data-rol="lectura"] .venta .vend select,body[data-rol="lectura"] .ven-precio{pointer-events:none}
+
+/* ---------- Ventas: tablero de estados ---------- */
+.ven-tablero{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:4px 0 16px}
+.vt{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;align-items:center;text-align:left;font:inherit;color:var(--tinta);
+  background:#fff;border:1.5px solid var(--borde);border-radius:18px;padding:14px 16px;cursor:pointer;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
+.vt:hover{border-color:var(--vino);transform:translateY(-1px)}
+.vt:focus-visible{outline:3px solid var(--dorado);outline-offset:2px}
+.vt-i{grid-row:1/3;width:30px;height:30px;padding:6px;border-radius:10px;background:var(--sup);fill:none;stroke:var(--vino);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vt-t{font-size:.86rem;font-weight:600;color:var(--suave);line-height:1.2}
+.vt-n{font-family:var(--serif,inherit);font-size:1.7rem;font-weight:700;line-height:1.1;color:var(--vino)}
+.vt small{grid-column:1/-1;margin-top:6px;color:var(--suave);font-size:.82rem;line-height:1.35}
+.vt.aviso .vt-i{background:var(--alertaf);stroke:var(--alerta)}
+.vt.aviso .vt-n{color:var(--alerta)}
+.vt.alerta{border-color:#e9a39a}
+.vt.alerta .vt-i{background:#fdecea;stroke:#b03a2e}
+.vt.alerta .vt-n{color:#b03a2e}
+.vt.ok .vt-i{background:var(--okf);stroke:var(--ok)}
+.vt.ok .vt-n{color:var(--ok)}
+.vt[aria-pressed="true"]{border-color:var(--vino);box-shadow:0 0 0 2px var(--vino) inset,0 8px 22px -14px rgba(90,20,40,.45);background:var(--sup)}
+.ven-nota{color:var(--suave);font-size:.9rem;margin:-6px 0 12px}
+.ven-estado{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px;font-size:.86rem}
+.ven-estado .ve-t{font-weight:700;color:var(--alerta)}
+.ven-estado .ve-f{background:var(--alertaf);color:var(--alerta);border-radius:999px;padding:3px 10px;font-weight:600}
+.ven-estado .ve-f.mal{background:#fdecea;color:#b03a2e}
+.ven-estado.completa{color:var(--ok);font-weight:700;gap:4px}
+.ven-estado.completa svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:600px){.ven-tablero{grid-template-columns:1fr 1fr;gap:8px}.vt{padding:12px}.vt-n{font-size:1.45rem}.vt-i{width:26px;height:26px;padding:5px}}
+
+/* ---------- Nueva pieza (una sola) ---------- */
+.una-dlg{max-width:620px}
+.una-fotos{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start;margin:4px 0 14px}
+.una-foto{position:relative;display:grid;place-items:center;aspect-ratio:4/5;border:2px dashed var(--borde);border-radius:16px;background:var(--sup);cursor:pointer;overflow:hidden;color:var(--vino);font-weight:600;text-align:center;padding:8px}
+.una-foto:hover,.una-foto:focus-within{border-color:var(--vino)}
+.una-foto input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.una-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.una-foto.con span{display:none}
+.una-mas{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.una-mas .btn-min{cursor:pointer;white-space:normal;text-align:left;max-width:100%}
+.una-mini{display:flex;flex-wrap:wrap;gap:6px}
+.una-mini img{width:54px;height:66px;object-fit:cover;border-radius:10px;border:1px solid var(--borde)}
+.una-mini .sf{display:flex;flex-direction:column;align-items:center;font-size:.72rem;color:var(--suave)}
+.una-mini .sf img{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0/12px 12px;object-fit:contain}
+.una-margen{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:var(--okf);color:var(--ok);font-size:.9rem}
+.una-chk{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.una-paso{color:var(--vino);font-weight:600;margin:6px 0 0}
+@media (max-width:600px){.una-fotos{grid-template-columns:120px 1fr}}
+@media (max-width:600px){.ven-kpis{grid-template-columns:1fr 1fr}.ven-kpis .val{font-size:1.25rem}}
