@@ -191,6 +191,17 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
   Publica la ficha y deja el inventario listo. En Carga rápida, si una fila trae precio o costo debe traer el stock
   (aunque sea 0), porque el precio vive en el inventario.
 
+### Panel que se actualiza solo
+- Cada minuto (solo con Gestión a la vista) y al volver a la pestaña, el panel pide una «firma» diminuta de cambios
+  (`/api/admin/firma`: el último número de cada tabla). Solo si cambió algo — otra persona del equipo, un pedido o un
+  cliente desde la página — vuelve a cargar los datos y avisa («Llegó 1 pedido nuevo»). Nunca recarga con un
+  formulario abierto, mientras se escribe ni con cambios sin publicar en Inventario o Carga rápida: espera a que termines.
+
+### Tarjeta de sellos en la cotización
+- La cotización que se envía desde Gestión → Pedidos incluye la tarjeta de sellos: si la compra llega al mínimo
+  (40.000) dice que gana 1 sello al confirmar el pago; si no, recuerda el mínimo y cuánto le falta. Si el cliente
+  está en el programa, dice cuántos sellos lleva, y siempre enlaza a «Soy cliente».
+
 ### Catálogo en vivo
 - La página revisa existencias y precios cada minuto (solo con la pestaña a la vista), al volver a la pestaña y al
   abrir la cotización, sin recargar. Si una pieza se agota se marca «Agotado» en el catálogo, las vitrinas y la vista

@@ -259,6 +259,17 @@
       return `${emojiPieza(i.nombre)} ${i.cant} × ${i.nombre} — ${precio ? pesosWa(precio * i.cant) : "por confirmar"}`;
     });
     const raya = "━━━━━━━━━━━━━━━━━━";
+    // tarjeta de sellos del programa «Soy cliente»: 1 sello por compra pagada desde el mínimo
+    const R = (E.fid && E.fid.reglas) || { selloMinimo: 40000, sellosTarjeta: 5 };
+    const cl = window.JohaFid && E.fid ? window.JohaFid.clientaDe(p.celular) : null;
+    const neto = Math.max(0, total - (p.descuento || 0));
+    const lleva = cl ? `\nHoy llevas *${cl.sellos} de ${R.sellosTarjeta}* sellos.` : "";
+    const sellos = faltan && neto < R.selloMinimo
+      ? `🌹 *TARJETA DE SELLOS JOHA*\nPor compras desde ${pesosWa(R.selloMinimo)} ganas *1 sello* al confirmar tu pago. Al completar *${R.sellosTarjeta} sellos* recibes un *descuento especial* en tu siguiente compra.${lleva}`
+      : neto >= R.selloMinimo
+        ? `🌹 *TARJETA DE SELLOS JOHA*\nCon esta compra ganas *1 sello* ✦ cuando confirmemos tu pago. Al completar *${R.sellosTarjeta} sellos* recibes un *descuento especial* en tu siguiente compra.${lleva}`
+        : `🌹 *TARJETA DE SELLOS JOHA*\nRecuerda: por compras desde ${pesosWa(R.selloMinimo)} ganas *1 sello*${neto ? ` (a esta compra le faltan ${pesosWa(R.selloMinimo - neto)})` : ""}. Al completar *${R.sellosTarjeta} sellos* recibes un *descuento especial* en tu siguiente compra.${lleva}`;
+    const verSellos = `Mira tus sellos y beneficios en ${location.origin}/cliente/`;
     return [
       "🌸✨ *JOHA – COTIZACIÓN DE TU PEDIDO* ✨🌸",
       "",
@@ -278,6 +289,9 @@
       "",
       ...pagos.flatMap((x, n) => [`*${n + 1}. ${String(x.medio).trim()}*`, `${iconoPago(x.medio)} ${String(x.dato).trim()}`, ""]),
       pagoTxt,
+      "",
+      sellos,
+      verSellos,
       "",
       "📦 *ENTREGA*",
       entrega,
@@ -454,6 +468,54 @@
     if (E.vista === "inventario" && b.dataset.v !== "inventario" && window.JohaInventario && window.JohaInventario.pendientes() && !confirm("Tienes cambios sin publicar en Inventario. Se conservan mientras no cierres la página. ¿Cambiar de pestaña?")) return;
     E.vista = b.dataset.v; pintar(); window.scrollTo(0, 0); });
   $("recargar").addEventListener("click", () => cargar().then(() => E.datos && toast("Actualizado")));
+
+  /* ---------- se actualiza solo, sin gastar el plan gratis ----------
+     Cada minuto (solo con el panel a la vista) y al volver a la pestaña se pide una «firma» diminuta
+     de cambios. Solo si alguien cambió algo (otra persona del equipo, un pedido o un cliente desde la página)
+     se vuelven a cargar los datos, y nunca con un formulario abierto o mientras se escribe. */
+  let revisando = false, ultimaRev = Date.now(), pendiente = false;
+  const enEdicion = () => {
+    if (document.querySelector("dialog[open]")) return true;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "search" && $("vista").contains(a)) return true;
+    if (E.vista === "carga" && window.JohaCarga && window.JohaCarga.pendientes()) return true;
+    if (E.vista === "inventario" && window.JohaInventario && window.JohaInventario.pendientes()) return true;
+    return false;
+  };
+  async function revisarCambios(minimo) {
+    if (revisando || document.hidden || !E.datos || !E.datos.firma) return;
+    if (minimo && Date.now() - ultimaRev < minimo) return;
+    revisando = true; ultimaRev = Date.now();
+    try {
+      if (!pendiente) {
+        const r = await api("firma");
+        if (r && r.firma && r.firma !== E.datos.firma) pendiente = r.firma;
+      }
+      if (pendiente && pendiente === E.datos.firma) pendiente = false;   // ya se cargó por otro lado
+      if (pendiente && !enEdicion()) await recargarSolo(pendiente);
+    } catch (e) { /* sin conexión: se intenta en la próxima revisión */ }
+    finally { revisando = false; }
+  }
+  async function recargarSolo(nueva) {
+    const parte = (f, k) => (String(f || "").split(".").find(x => x[0] === k) || "");
+    const antes = E.datos.firma, idsAntes = new Set(E.datos.pedidos.map(p => p.id)), y = scrollY;
+    // ¿cambió algo de clientes (cuentas, solicitudes, menciones, beneficios)? entonces también esa parte
+    const fid = ["c", "s", "m", "b"].some(k => parte(antes, k) !== parte(nueva, k));
+    await cargar();
+    pendiente = false;
+    scrollTo(0, y);
+    if (fid && window.JohaFid && E.fid) {
+      await window.JohaFid.cargar().catch(() => {});
+      if (E.vista === "clientas") pintar();
+    }
+    const nuevos = E.datos.pedidos.filter(p => !idsAntes.has(p.id) && p.estado === "nueva").length;
+    toast(nuevos ? `${nuevos === 1 ? "Llegó 1 pedido nuevo" : `Llegaron ${nuevos} pedidos nuevos`} 🌷` : "Se actualizó con los últimos cambios.");
+  }
+  setInterval(() => revisarCambios(), 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarCambios(15000); });
+  addEventListener("focus", () => revisarCambios(15000));
+  // si quedó un cambio esperando porque había un formulario abierto, se aplica al cerrarlo
+  document.addEventListener("close", () => { if (pendiente) setTimeout(() => revisarCambios(), 400); }, true);
   $("vista").addEventListener("change", e => {
     const sel = e.target.closest("[data-porpag]"); if (!sel) return;
     E.porPag = +sel.value || 20; E.pag = {};
