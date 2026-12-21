@@ -6,5 +6,6 @@
   "agotado": false,
   "destacado": true,
   "orden": 130,
-  "para": "mujer"
+  "para": "mujer",
+  "inactivo": true
 }
