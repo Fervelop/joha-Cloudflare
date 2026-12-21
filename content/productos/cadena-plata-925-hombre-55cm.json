@@ -9,7 +9,7 @@
       "foto": "/images/productos/cadena-plata-925-hombre-55cm-foto-2.webp"
     }
   ],
-  "inactivo": false,
+  "inactivo": true,
   "agotado": false,
   "destacado": false,
   "regalo": false,
