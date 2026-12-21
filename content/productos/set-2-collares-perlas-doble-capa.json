@@ -1,15 +1,15 @@
 {
-  "nombre": "SET 2 COLLARES PERLAS DOBLE CAPA",
+  "nombre": "COLLAR PERLAS GRANDE",
   "tipo": "collares",
   "para": "mujer",
   "material": "rodio",
-  "image": "/images/productos/set-2-collares-perlas-doble-capa.webp",
+  "image": "/images/productos/set-2-collares-perlas-doble-capa-foto-mxxcmdpl0.webp",
   "galeria": [
     {
-      "foto": "/images/productos/set-2-collares-perlas-doble-capa-foto-2.webp"
+      "foto": "/images/productos/set-2-collares-perlas-doble-capa-foto-mxxcmdte1.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,
