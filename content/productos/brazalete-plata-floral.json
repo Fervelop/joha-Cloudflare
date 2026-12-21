@@ -1,5 +1,5 @@
 {
-  "nombre": "BRAZALETE PLATA FLORAL",
+  "nombre": "BRAZALETE PLATA 925 FLORAL",
   "tipo": "pulseras",
   "para": "mujer",
   "material": "plata",
@@ -9,7 +9,7 @@
       "foto": "/images/productos/brazalete-plata-floral-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,

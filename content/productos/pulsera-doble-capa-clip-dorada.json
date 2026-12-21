@@ -1,5 +1,5 @@
 {
-  "nombre": "PULSERA DOBLE CAPA CLIP DORADA",
+  "nombre": "PULSERA DOBLE CAPA CLIP PLATEADA",
   "tipo": "pulseras",
   "para": "hombre",
   "material": "rodio",
@@ -9,7 +9,7 @@
       "foto": "/images/productos/pulsera-doble-capa-clip-dorada-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,

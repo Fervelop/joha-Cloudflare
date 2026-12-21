@@ -9,7 +9,7 @@
       "foto": "/images/productos/set-2-cadenas-cruz-doradas-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,

@@ -1,15 +1,15 @@
 {
-  "nombre": "CADENA PLATA 925 DORADA 45CM",
+  "nombre": "CADENA PLATA 925 BAÑO EN 18K DORADA 45CM",
   "tipo": "cadenas",
   "para": "mujer",
-  "material": "plata",
+  "material": "oro",
   "image": "/images/productos/cadena-plata-925-dorada-45cm.webp",
   "galeria": [
     {
       "foto": "/images/productos/cadena-plata-925-dorada-45cm-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,

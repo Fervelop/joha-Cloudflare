@@ -9,7 +9,7 @@
       "foto": "/images/productos/aretes-corazon-rojo-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,

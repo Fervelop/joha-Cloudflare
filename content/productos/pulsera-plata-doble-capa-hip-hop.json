@@ -9,7 +9,7 @@
       "foto": "/images/productos/pulsera-plata-doble-capa-hip-hop-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,

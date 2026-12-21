@@ -9,7 +9,7 @@
       "foto": "/images/productos/candongas-grandes-doradas-18k-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,
