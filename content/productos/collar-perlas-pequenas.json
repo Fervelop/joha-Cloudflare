@@ -1,0 +1,19 @@
+{
+  "para": "mujer",
+  "agotado": false,
+  "material": "rodio",
+  "destacado": false,
+  "nombre": "Collar perlas pequeñas",
+  "orden": 100,
+  "regalo": false,
+  "descontinuada": false,
+  "tipo": "collares",
+  "inactivo": false,
+  "galeria": [
+    {
+      "foto": "/images/productos/collar-de-perlas-pequenas-joha.webp"
+    }
+  ],
+  "image": "/images/productos/collar-de-perlas-pequenas.webp",
+  "fecha": "2026-12-21"
+}
