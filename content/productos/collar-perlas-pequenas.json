@@ -7,7 +7,7 @@
   "orden": 100,
   "regalo": false,
   "tipo": "collares",
-  "inactivo": false,
+  "inactivo": true,
   "galeria": [
     {
       "foto": "/images/productos/collar-de-perlas-pequenas-joha.webp"
