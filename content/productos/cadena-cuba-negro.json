@@ -1,0 +1,14 @@
+{
+  "nombre": "Cadena cuba negro",
+  "tipo": "cadenas",
+  "para": "hombre",
+  "material": "rodio",
+  "image": "/images/productos/cadena-cuba-negro.webp",
+  "galeria": [],
+  "inactivo": false,
+  "agotado": false,
+  "destacado": false,
+  "regalo": false,
+  "orden": 100,
+  "fecha": "2026-12-22"
+}
