@@ -1,15 +1,15 @@
 {
-  "nombre": "SET 2 CADENAS CUBANAS NEGRAS",
+  "nombre": "CADENAS CUBANA DE DIAMANTE NEGRO",
   "tipo": "cadenas",
   "para": "hombre",
   "material": "rodio",
-  "image": "/images/productos/set-2-cadenas-cubanas-negras.webp",
+  "image": "/images/productos/set-2-cadenas-cubanas-negras-foto-mxzeh7180.webp",
   "galeria": [
     {
-      "foto": "/images/productos/set-2-cadenas-cubanas-negras-foto-2.webp"
+      "foto": "/images/productos/set-2-cadenas-cubanas-negras-foto-mxzehg681.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,
