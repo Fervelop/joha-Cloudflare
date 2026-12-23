@@ -9,7 +9,7 @@
       "foto": "/images/productos/set-cadena-y-aretes-gota-circonita-foto-2.webp"
     }
   ],
-  "inactivo": false,
+  "inactivo": true,
   "agotado": false,
   "destacado": false,
   "regalo": false,

@@ -9,7 +9,7 @@
       "foto": "/images/productos/set-cadena-y-pulsera-imperial-negra-foto-2.webp"
     }
   ],
-  "inactivo": false,
+  "inactivo": true,
   "agotado": false,
   "destacado": false,
   "regalo": false,

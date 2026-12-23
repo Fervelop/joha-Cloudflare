@@ -9,7 +9,7 @@
       "foto": "/images/productos/pulsera-figaro-plata-925-foto-2.webp"
     }
   ],
-  "inactivo": false,
+  "inactivo": true,
   "agotado": false,
   "destacado": false,
   "regalo": false,

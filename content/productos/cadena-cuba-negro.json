@@ -5,7 +5,7 @@
   "material": "rodio",
   "image": "/images/productos/cadena-cuba-negro.webp",
   "galeria": [],
-  "inactivo": false,
+  "inactivo": true,
   "agotado": false,
   "destacado": false,
   "regalo": false,
