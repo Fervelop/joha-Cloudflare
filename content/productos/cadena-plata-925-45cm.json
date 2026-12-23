@@ -9,7 +9,7 @@
       "foto": "/images/productos/cadena-plata-925-45cm-foto-2.webp"
     }
   ],
-  "inactivo": true,
+  "inactivo": false,
   "agotado": false,
   "destacado": false,
   "regalo": false,

@@ -7,7 +7,7 @@
   "orden": 100,
   "regalo": false,
   "tipo": "cadenas",
-  "inactivo": true,
+  "inactivo": false,
   "galeria": [
     {
       "foto": "/images/productos/cadena-plata-corte-diamante-foto-2.webp"
