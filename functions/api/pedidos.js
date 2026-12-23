@@ -1,6 +1,6 @@
 /* Público: registra una cotización enviada desde «Mi cotización».
    No es una venta: queda como «nueva» hasta que se confirme en el panel. */
-import { json, hayDB, esquema, ahora, texto, entero, sha256, catalogo } from "../../lib/db.js";
+import { json, hayDB, esquema, ahora, texto, entero, sha256, catalogo, idValido } from "../../lib/db.js";
 import { sesion, normCel } from "../../lib/fidelidad.js";
 
 const MAX_ITEMS = 40, MAX_CANT = 5, MAX_POR_HORA = 8, MAX_POR_DIA = 20, MAX_TOTAL_HORA = 120;
@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
     const codigo = texto(cuerpo.codigo, 20).toUpperCase().replace(/\s+/g, "");
     const codigoRef = /^JOHA-[A-Z0-9]{2,12}$/.test(codigo) ? codigo : "";
     let beneficio = null;
-    const bid = entero(cuerpo.beneficio, 1, 1e12);
+    const bid = idValido(cuerpo.beneficio);   // vacío o null = sin beneficio (no el n.º 1)
     if (bid) {
       const s = await sesion(env, request);
       const b = s && await env.DB.prepare("SELECT id FROM beneficios WHERE id = ? AND clienta_id = ? AND estado = 'disponible' AND vence > ?").bind(bid, s.id, ahora()).first();

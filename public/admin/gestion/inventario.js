@@ -51,7 +51,8 @@
   const msgError = e => e.status === 401 || e.status === 403 ? "tu sesión venció, vuelve a entrar al panel." : e.message;
 
   async function leer() {
-    S.estado = "cargando"; S.error = ""; pintar();
+    S.estado = "cargando"; S.error = "";
+    if (C.E.vista === "inventario") pintar();
     try {
       const [o, n] = C.E.datos.repo.split("/");
       const r = await fetch("https://api.github.com/graphql", {
@@ -634,6 +635,13 @@
 
   window.JohaInventario = {
     vista(ctx) { C = ctx; pintar(); if (S.estado === "nada" || S.estado === "error") leer(); },
-    pendientes: () => S.cambios.size
+    pendientes: () => S.cambios.size,
+    // para Excel: todas las fichas (con los cambios sin publicar) y dejar cambios de ficha en cola
+    async fichas(ctx) {
+      if (!C) C = ctx;
+      if (S.estado !== "listo") await leer();
+      return S.estado === "listo" ? S.lista.map(x => ({ slug: x.slug, ficha: actual(x) })) : null;
+    },
+    encolar(slug, parche) { if (!buscar(slug)) return false; cambiar(slug, parche); return S.cambios.has(slug); }
   };
 })();

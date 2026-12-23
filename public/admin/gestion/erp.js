@@ -541,5 +541,5 @@
     if (r && await hacer({ accion: "usuario", ...r }, editando ? "Cambios guardados." : "Persona agregada al equipo.")) C.cargar();
   }
 
-  window.JohaERP = { vista, recargar: () => traer(true) };
+  window.JohaERP = { vista, recargar: ctx => { if (!C && ctx) C = ctx; return traer(true); } };
 })();

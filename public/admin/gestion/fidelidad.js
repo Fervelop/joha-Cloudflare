@@ -159,7 +159,8 @@
           ${bs.length ? `<ul class="fid-bens">${bs.map(b => `<li><b>${esc(b.titulo)}</b><span>${esc(b.que)}</span><small class="${diasPara(b.vence) <= 7 ? "rojo" : ""}">vence el ${dia(b.vence)}</small><button type="button" class="link" data-anular="${b.id}">Anular</button></li>`).join("")}</ul>` : ""}
           <div class="acc-fila">${/^3\d{9}$/.test(c.celular) ? `<a class="btn-min wa" href="${esc(waEstado(c))}" target="_blank" rel="noopener">Enviar estado por WhatsApp</a>` : ""}
             ${["pendiente", "activa"].includes(c.estado) ? `<button type="button" class="btn-min" data-enlace="${c.id}">${c.estado === "activa" ? "Enlace de nueva contraseña" : "Enviar enlace de activación"}</button>` : ""}
-            <button type="button" class="btn-min" data-editar="${c.id}">Editar</button></div></li>`;
+            <button type="button" class="btn-min" data-editar="${c.id}">Editar</button>
+            ${((C.E.datos && C.E.datos.yo) || { rol: "admin" }).rol !== "lectura" ? `<button type="button" class="btn-min pri" data-vender="${c.id}">Registrar venta</button>` : ""}</div></li>`;
       }).join("")}</ul>${pg.nav}` : `<p class="vacio">${f.clientas.length ? "Ningún cliente coincide." : "Aún no hay clientas: aparecen solas con las ventas y con las cuentas de «Soy cliente»."}</p>`}
       <section class="bloque fid-reglas"><h2>Reglas del programa</h2><ul>
         <li>Sello: cada compra pagada desde ${C.pesos(R.selloMinimo)} (ya con descuento). Con ${R.sellosTarjeta}: ${R.sellos.pct} % (máx. ${C.pesos(R.sellos.tope)}); si la compra pasa de ${C.pesos(R.sellos.grande)}: ${R.sellos.pctGrande} % (máx. ${C.pesos(R.sellos.topeGrande)}).</li>
@@ -177,6 +178,10 @@
     v.querySelectorAll("[data-aprobar]").forEach(b => b.addEventListener("click", () => revisar(f.menciones.find(m => m.id === +b.dataset.aprobar), true)));
     v.querySelectorAll("[data-rechazar]").forEach(b => b.addEventListener("click", () => revisar(f.menciones.find(m => m.id === +b.dataset.rechazar), false)));
     v.querySelectorAll("[data-anular]").forEach(b => b.addEventListener("click", () => { if (confirm("¿Anular este beneficio? Ya no se podrá usar.")) accion({ accion: "beneficio-anular", id: +b.dataset.anular }, "Beneficio anulado."); }));
+    v.querySelectorAll("[data-vender]").forEach(b => b.addEventListener("click", () => {
+      const c = f.clientas.find(x => x.id === +b.dataset.vender);
+      if (c && window.JohaVentas) window.JohaVentas.nuevaPara({ nombre: nomCompleto(c), celular: c.celular });
+    }));
     v.querySelectorAll("[data-editar]").forEach(b => b.addEventListener("click", () => editar(f.clientas.find(c => c.id === +b.dataset.editar))));
     v.querySelectorAll("[data-ff]").forEach(b => b.addEventListener("click", () => { S.filtro = b.dataset.ff; C.E.pag.fid = 1; pintar(); }));
     const q = v.querySelector("#f-q");

@@ -360,7 +360,7 @@ tr.con-error td{background:#fff6f5}
   .ven-items li{grid-template-columns:1fr auto;}
   .ven-items .n{grid-column:1/-1}
   .vn-fila{grid-template-columns:1fr}
-  .vn-item{grid-template-columns:1fr 60px 96px auto}
+  .vn-item{grid-template-columns:70px 1fr auto}.vn-item .vn-p{grid-column:1/-1}
 }
 
 /* ---------- Uso del plan gratis (Resumen) ---------- */
@@ -387,6 +387,7 @@ tr.con-error td{background:#fff6f5}
 @media (max-width:800px){.uso-grid{grid-template-columns:1fr}}
 /* con 9 pestañas: más compactas en pantallas medianas, y en dos filas antes de cortarse */
 @media (max-width:1440px){.tabs button{padding:9px 11px;font-size:.95rem}}
+@media (max-width:1380px) and (min-width:901px){.tabs{gap:2px}.tabs button{padding:9px 8px;font-size:.93rem}}
 @media (max-width:1380px) and (min-width:901px){
   .top{flex-wrap:wrap;row-gap:8px}
   .tabs{order:3;flex-basis:100%;flex-wrap:wrap;overflow:visible}
@@ -713,3 +714,68 @@ body[data-rol="lectura"] .venta .vend select,body[data-rol="lectura"] .ven-preci
 .una-paso{color:var(--vino);font-weight:600;margin:6px 0 0}
 @media (max-width:600px){.una-fotos{grid-template-columns:120px 1fr}}
 @media (max-width:600px){.ven-kpis{grid-template-columns:1fr 1fr}.ven-kpis .val{font-size:1.25rem}}
+
+/* ---------- Excel ---------- */
+.xl-pasos{align-items:start}
+.xl-paso{position:relative;padding-top:6px}
+.xl-paso h2{margin-left:44px}
+.xl-n{position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--vino);color:#fff;display:grid;place-items:center;font-weight:700}
+.xl-hojas{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px}
+.xl-nota{color:var(--suave);font-size:.85rem;margin:10px 0 0}
+.xl-zona{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:130px;padding:18px;border:2px dashed var(--borde);border-radius:18px;background:#fff;cursor:pointer;text-align:center;color:var(--vino);transition:border-color .15s,background .15s}
+.xl-zona:hover,.xl-zona:focus-within,.xl-zona.encima{border-color:var(--vino);background:var(--sup)}
+.xl-zona.ocupada{opacity:.7;cursor:progress}
+.xl-zona input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.xl-zona small{color:var(--suave)}
+.xl-reglas{margin:12px 0 0;padding-left:18px;color:var(--suave);font-size:.88rem;line-height:1.55}
+.xl-rev{margin-top:20px}
+.xl-rev-cab{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+.xl-rev-cab h2{margin:0}
+.xl-ok{background:var(--okf);color:var(--ok);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.xl-error{background:#fdecea;color:#8f2a20;border-radius:14px;padding:12px 16px;margin:18px 0 0;line-height:1.5}
+.xl-avisos{margin:0 0 12px;padding-left:18px;color:var(--alerta);font-size:.9rem}
+.xl-err-t{color:#b03a2e;margin:0 0 8px}
+.xl-tabla td{vertical-align:top}
+.xl-tabla td:first-child{width:34px;text-align:center}
+.xl-tabla input[type=checkbox]{width:18px;height:18px;accent-color:var(--vino)}
+.xl-antes{color:var(--suave);text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}
+.xl-desp{font-weight:600;color:var(--vino)}
+.xl-vacio{font-style:italic;color:var(--suave);font-weight:400;text-decoration:none}
+.xl-msg{display:block;font-weight:400;color:#b03a2e;font-size:.82rem}
+.xl-tabla tr.mal td{background:#fff6f5}
+.xl-tabla tr.hecho td{opacity:.55}
+.xl-tag{background:var(--sup);border:1px solid var(--borde);border-radius:999px;padding:1px 7px;font-size:.72rem;color:var(--suave);font-weight:600}
+
+/* ---------- Registrar venta: clientes ---------- */
+.vn-cli{position:relative}
+.vn-cli label small{font-weight:400;color:var(--suave)}
+.vn-sug{position:absolute;left:0;right:0;top:100%;z-index:5;margin:-6px 0 0;padding:6px;list-style:none;background:#fff;border:1px solid var(--borde);border-radius:14px;box-shadow:0 14px 30px -18px rgba(70,20,35,.45);max-height:290px;overflow:auto}
+.vn-sug li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:9px 12px;border-radius:10px;cursor:pointer}
+.vn-sug li b{color:var(--tinta)}
+.vn-sug li span{color:var(--suave);font-size:.9rem;font-variant-numeric:tabular-nums}
+.vn-sug li small{font-size:.78rem;font-weight:600;color:var(--vino);background:var(--sup);border-radius:999px;padding:1px 8px}
+.vn-sug li small.debe{color:var(--alerta);background:var(--alertaf)}
+.vn-sug li:hover,.vn-sug li[aria-selected="true"]{background:var(--sup)}
+.vn-sug li[aria-selected="true"]{outline:2px solid var(--vino);outline-offset:-2px}
+.vn-ficha{margin:-4px 0 14px;padding:12px 14px;border-radius:14px;background:var(--sup);border:1px solid var(--borde);font-size:.9rem}
+.vf-fila{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.vf-sellos{display:inline-flex;align-items:center;gap:4px;color:var(--suave)}
+.vf-sellos i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dorado);display:inline-block}
+.vf-sellos i.si{background:var(--dorado)}
+.vf-sellos b{color:var(--vino);margin-left:4px}
+.vf-ben{color:var(--ok);font-weight:600}
+.vf-debe{color:var(--alerta);background:var(--alertaf);border-radius:999px;padding:2px 10px;font-weight:600}
+.vf-ok{color:var(--ok);font-weight:600}
+.vf-gris{color:var(--suave);margin:0}
+.vf-nuevo{margin:0;color:var(--vino)}
+.vf-compras{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.vf-compras li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline}
+.vf-compras li span:first-child{color:var(--suave);font-size:.84rem;white-space:nowrap}
+.vf-pz{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.vf-mas{color:var(--suave)}
+
+/* ---------- Movimientos ---------- */
+.mov-barra{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.mov-barra select,.mov-barra input{border:1px solid var(--borde);border-radius:12px;padding:10px 12px;background:#fff;font:inherit}
+.mov-barra input{flex:1;min-width:200px}
+.mov-tabla td:first-child,.mov-tabla td:last-child{white-space:nowrap}

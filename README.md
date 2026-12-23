@@ -191,6 +191,24 @@ Una sola pestaña con **todas las piezas, activas e inactivas** (reemplaza a la 
   Publica la ficha y deja el inventario listo. En Carga rápida, si una fila trae precio o costo debe traer el stock
   (aunque sea 0), porque el precio vive en el inventario.
 
+### Excel (Gestión → Excel)
+- **Descargar**: un .xlsx con Instrucciones, Inventario, Clientes, Ventas (una fila por pieza vendida), Gastos y Compras.
+  Las columnas con encabezado vinotinto se pueden corregir (con listas desplegables donde aplica); las grises son para
+  consultar. Funciona igual en Google Sheets (Archivo → Importar; al terminar, Archivo → Descargar → .xlsx).
+- **Subir** (solo administradores): el panel compara el archivo con los datos actuales y muestra cada cambio
+  (antes → después); se eligen cuáles aplicar. Solo corrige registros que ya existen (por su ID): no crea ni borra.
+  El servidor vuelve a validar todo y, si un dato no es válido, no aplica nada. Cada importación queda en Equipo →
+  Registro de cambios. Existencias: el cambio queda como conteo («Corrección desde Excel»). Pieza, Tipo y Activa se
+  dejan listos en Inventario para «Publicar cambios».
+- No se conectó Google Sheets directamente a propósito: haría falta guardar una llave de acceso a los datos fuera de
+  Cloudflare y las ediciones en la hoja se saltarían los roles del equipo.
+
+### Registrar venta: clientes
+- Al escribir el nombre o el celular salen los clientes que coinciden (de Clientes y de ventas y pedidos anteriores);
+  al elegir uno se completan los dos datos. Con el celular completo se completa el nombre, y viceversa si el nombre es único.
+- Ficha rápida: sellos, beneficios disponibles, si debe plata o piezas sin entregar y sus últimas 3 compras.
+- Un cliente nuevo (nombre + celular) queda guardado en Clientes. Desde la ficha de un cliente: «Registrar venta».
+
 ### Panel que se actualiza solo
 - Cada minuto (solo con Gestión a la vista) y al volver a la pestaña, el panel pide una «firma» diminuta de cambios
   (`/api/admin/firma`: el último número de cada tabla). Solo si cambió algo — otra persona del equipo, un pedido o un

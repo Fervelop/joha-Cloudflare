@@ -362,12 +362,15 @@
   }
 
   /* ---------- registrar una venta hecha fuera de la página ---------- */
-  function nueva() {
+  function nueva(pref) {
     const E = C.E, lv = vendedores();
     // piezas: las publicadas y las que están en el inventario (también las inactivas, si hay existencias)
     const piezas = new Map();
     E.productos.forEach((p, slug) => piezas.set(slug, p.nombre));
-    E.inv.forEach((i, slug) => { if (!piezas.has(slug)) piezas.set(slug, slug.replace(/-/g, " ")); });
+    // piezas inactivas con existencias: el nombre con que se vendieron antes, o el código legible
+    const vendidaComo = new Map(); E.datos.pedidos.forEach(x => x.items.forEach(i => { const ya = vendidaComo.get(i.slug); if (i.nombre && (!ya || (!/[A-ZÁÉÍÓÚÑ]/.test(ya) && /[A-ZÁÉÍÓÚÑ]/.test(i.nombre)))) vendidaComo.set(i.slug, i.nombre); }));
+    const legible = slug => { const t = slug.replace(/-/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
+    E.inv.forEach((i, slug) => { if (!piezas.has(slug)) piezas.set(slug, vendidaComo.get(slug) || legible(slug)); });
     const porNombre = new Map([...piezas].map(([s, n]) => [norm(n), s]));
     /* disponible: con existencias en el inventario, o sin controlar y no marcada agotada;
        las retiradas del catálogo y las agotadas solo salen si se pide «Mostrar agotadas» */
@@ -384,14 +387,12 @@
     d.innerHTML = `<form method="dialog" novalidate><h2>Registrar venta</h2>
       <p class="sub">Para ventas por WhatsApp, en persona o por Instagram. Descuenta las existencias del inventario.</p>
       <datalist id="vn-piezas">${opciones(false)}</datalist>
-      <div class="vn-fila">
-        <div class="campo"><label for="vn-vend">Vendió</label><select id="vn-vend"${esVend() ? " disabled" : ""}>${(esVend() ? [yo().vendedor] : lv).map(n => `<option>${esc(n)}</option>`).join("")}</select></div>
-        <div class="campo"><label for="vn-fecha">Fecha</label><input id="vn-fecha" type="date" value="${new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10)}"></div>
+      <div class="vn-fila vn-cli">
+        <div class="campo"><label for="vn-nombre">Cliente <small>(opcional)</small></label><input id="vn-nombre" maxlength="80" autocomplete="off" placeholder="Escribe el nombre…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="vn-sug"></div>
+        <div class="campo"><label for="vn-cel">Celular <small>(opcional)</small></label><input id="vn-cel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="…o el celular" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="vn-sug"></div>
+        <ul class="vn-sug" id="vn-sug" role="listbox" aria-label="Clientes que coinciden" hidden></ul>
       </div>
-      <div class="vn-fila">
-        <div class="campo"><label for="vn-nombre">Cliente (opcional)</label><input id="vn-nombre" maxlength="80"></div>
-        <div class="campo"><label for="vn-cel">Celular (opcional)</label><input id="vn-cel" inputmode="tel" maxlength="20"></div>
-      </div>
+      <div class="vn-ficha" id="vn-ficha" aria-live="polite" hidden></div>
       <div class="campo vn-ben" id="vn-ben-box" hidden><label for="vn-ben">Beneficio a usar (uno por compra)</label><select id="vn-ben"></select></div>
       <div class="vn-items" id="vn-items"></div>
       <p class="vn-lista">${nDisp} ${nDisp === 1 ? "pieza disponible" : "piezas disponibles"}${nAgot ? `<label class="chk"><input type="checkbox" id="vn-agotadas"> Mostrar también las ${nAgot} agotadas</label>` : ""}</p>
@@ -404,6 +405,10 @@
         <div class="campo" id="vn-medio-c"><label for="vn-medio">Medio de pago</label><select id="vn-medio">${opMedios()}</select></div>
       </fieldset>
       <div class="campo"><label for="vn-ent">Entrega de las piezas</label><select id="vn-ent"><option value="pendiente">Pendiente</option><option value="lista">Lista para entregar</option><option value="entregado">Entregadas en el momento</option></select></div>
+      <div class="vn-fila">
+        <div class="campo"><label for="vn-vend">Vendió</label><select id="vn-vend"${esVend() ? " disabled" : ""}>${(esVend() ? [yo().vendedor] : lv).map(n => `<option>${esc(n)}</option>`).join("")}</select></div>
+        <div class="campo"><label for="vn-fecha">Fecha</label><input id="vn-fecha" type="date" value="${new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10)}"></div>
+      </div>
       <label class="chk" id="vn-entrego-l" hidden><input type="checkbox" id="vn-entrego"> El vendedor ya entregó el dinero a ${esc(lv[0])}</label>
       <p class="vn-error" id="vn-error" hidden></p>
       <div class="dlg-pie"><button type="button" class="btn-sec" id="vn-no">Cancelar</button><button type="submit" class="btn-pri" value="ok" id="vn-ok">Registrar venta</button></div></form>`;
@@ -455,8 +460,89 @@
       d.querySelector("#vn-ben-box").hidden = !bensCel.length;
       if (cl && !d.querySelector("#vn-nombre").value) d.querySelector("#vn-nombre").value = [cl.nombre, cl.apellidos].filter(Boolean).join(" ");
       total();
+      if (typeof verFicha === "function") verFicha();
     };
-    d.querySelector("#vn-cel").addEventListener("input", verBens);
+    /* ---------- clientes: sugerencias por nombre o celular y ficha rápida ---------- */
+    const cel10 = v => { let x = String(v || "").replace(/\D/g, ""); if (x.length > 10 && x.startsWith("57")) x = x.slice(2); return x.slice(-10); };
+    const fmtCel = c => c.length === 10 ? `${c.slice(0, 3)} ${c.slice(3, 6)} ${c.slice(6)}` : c;
+    const dir = (() => {
+      const m = new Map();
+      const add = (cel, nombre, ciudad, cl) => {
+        cel = cel10(cel); if (cel.length < 7) return;
+        const x = m.get(cel) || { cel, nombre: "", ciudad: "", n: 0 };
+        if (nombre && (!x.nombre || cl)) x.nombre = String(nombre).trim();
+        if (ciudad && !x.ciudad) x.ciudad = ciudad;
+        if (cl) x.cl = cl; else x.n++;
+        m.set(cel, x);
+      };
+      ((C.E.fid && C.E.fid.clientas) || []).forEach(c => add(c.celular, [c.nombre, c.apellidos].filter(Boolean).join(" "), c.ciudad, c));
+      C.E.datos.pedidos.forEach(p => add(p.celular, p.nombre, p.ciudad));
+      return [...m.values()].filter(x => x.nombre || x.cl);
+    })();
+    const ventasDe = cel => ventas().filter(p => cel10(p.celular) === cel).map(p => ({ p, k: calc(p) })).sort((a, b) => fechaDe(b.p).localeCompare(fechaDe(a.p)));
+    const inNom = d.querySelector("#vn-nombre"), inCel = d.querySelector("#vn-cel"), sug = d.querySelector("#vn-sug"), ficha = d.querySelector("#vn-ficha");
+    let opcionesCli = [], activa = -1, campoAc = null;
+    const buscarCli = (q, porCel) => {
+      const dig = q.replace(/\D/g, ""), t = norm(q).split(" ").filter(Boolean);
+      if (porCel ? dig.length < 3 : !t.length || q.trim().length < 2) return [];
+      return dir.map(x => {
+        let pts = 0;
+        if (porCel) { const i = x.cel.indexOf(dig); if (i < 0) return null; pts = i === 0 ? 3 : 1; }
+        else { const nn = norm(x.nombre), pal = nn.split(" "); if (!t.every(w => nn.includes(w))) return null; pts = t.every(w => pal.some(p => p.startsWith(w))) ? 3 : 1; if (nn.startsWith(t[0])) pts++; }
+        return { x, pts: pts + (x.cl ? 1 : 0) + Math.min(2, x.n / 3) };
+      }).filter(Boolean).sort((a, b) => b.pts - a.pts || a.x.nombre.localeCompare(b.x.nombre, "es")).slice(0, 6).map(y => y.x);
+    };
+    const cerrarSug = () => { sug.hidden = true; activa = -1; [inNom, inCel].forEach(i => { i.setAttribute("aria-expanded", "false"); i.removeAttribute("aria-activedescendant"); }); };
+    const pintarSug = () => {
+      if (!opcionesCli.length) return cerrarSug();
+      sug.innerHTML = opcionesCli.map((x, i) => {
+        const deuda = ventasDe(x.cel).reduce((s, v) => s + v.k.saldo, 0);
+        return `<li role="option" id="vn-op-${i}" data-i="${i}" aria-selected="${i === activa}"><b>${esc(x.nombre || "Sin nombre")}</b><span>${esc(fmtCel(x.cel))}${x.ciudad ? " · " + esc(x.ciudad) : ""}</span>${x.cl ? `<small>${x.cl.sellos || 0}/${(C.E.fid && C.E.fid.reglas && C.E.fid.reglas.sellosTarjeta) || 5} sellos</small>` : ""}${deuda ? `<small class="debe">debe ${C.pesos(deuda)}</small>` : ""}</li>`;
+      }).join("");
+      sug.classList.toggle("bajo-cel", campoAc === inCel);
+      sug.hidden = false;
+      campoAc.setAttribute("aria-expanded", "true");
+      if (activa >= 0) campoAc.setAttribute("aria-activedescendant", "vn-op-" + activa); else campoAc.removeAttribute("aria-activedescendant");
+    };
+    const elegirCli = x => {
+      inNom.value = x.nombre; inCel.value = x.cel;
+      cerrarSug(); verBens(); verFicha();
+      const p = cont.querySelector(".vn-p"); if (p && !p.value) p.focus();
+    };
+    const alEscribir = (input, porCel) => () => { campoAc = input; opcionesCli = buscarCli(input.value, porCel); activa = -1; pintarSug(); };
+    const teclas = e => {
+      if (sug.hidden) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = opcionesCli.length; activa = e.key === "ArrowDown" ? (activa + 1) % n : (activa - 1 + n) % n; pintarSug(); }
+      else if (e.key === "Enter" && activa >= 0) { e.preventDefault(); elegirCli(opcionesCli[activa]); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrarSug(); }
+    };
+    inNom.addEventListener("input", alEscribir(inNom, false));
+    inCel.addEventListener("input", alEscribir(inCel, true));
+    [inNom, inCel].forEach(i => { i.addEventListener("keydown", teclas); i.addEventListener("blur", () => setTimeout(cerrarSug, 120)); });
+    sug.addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); elegirCli(opcionesCli[+li.dataset.i]); } });
+    // si se escribe el nombre exacto de un único cliente, o su celular completo, se completa el otro dato
+    inNom.addEventListener("change", () => { const n = norm(inNom.value); const hits = dir.filter(x => norm(x.nombre) === n); if (hits.length === 1 && !cel10(inCel.value)) { inCel.value = hits[0].cel; verBens(); } verFicha(); });
+    inCel.addEventListener("input", () => { const c = cel10(inCel.value); if (c.length === 10) { const x = dir.find(y => y.cel === c); if (x && !inNom.value.trim()) inNom.value = x.nombre; } verFicha(); });
+    function verFicha() {
+      const cel = cel10(inCel.value);
+      if (cel.length !== 10) { ficha.hidden = true; return; }
+      const x = dir.find(y => y.cel === cel), vs = ventasDe(cel);
+      if (!x && !vs.length) { ficha.hidden = !inNom.value.trim(); ficha.innerHTML = `<p class="vf-nuevo">Cliente nuevo: queda guardado en <b>Clientes</b> y empieza a sumar sellos.</p>`; return; }
+      const R = (C.E.fid && C.E.fid.reglas) || { sellosTarjeta: 5, selloMinimo: 40000 }, cl = x && x.cl;
+      const saldo = vs.reduce((s, v) => s + v.k.saldo, 0), sinEnt = vs.reduce((s, v) => s + v.k.ent.faltan, 0);
+      const sellos = cl ? Math.min(cl.sellos || 0, R.sellosTarjeta) : 0;
+      ficha.innerHTML = `
+        <div class="vf-fila">
+          ${cl ? `<span class="vf-sellos" title="${sellos} de ${R.sellosTarjeta} sellos">${Array.from({ length: R.sellosTarjeta }, (_, i) => `<i class="${i < sellos ? "si" : ""}"></i>`).join("")}<b>${sellos}/${R.sellosTarjeta}</b> sellos</span>` : `<span class="vf-gris">Aún sin sellos</span>`}
+          ${bensCel.length ? `<span class="vf-ben">${bensCel.length === 1 ? "1 beneficio disponible" : `${bensCel.length} beneficios disponibles`} ↓</span>` : ""}
+          ${saldo ? `<span class="vf-debe">Debe ${C.pesos(saldo)}</span>` : ""}${sinEnt ? `<span class="vf-debe">${sinEnt} ${sinEnt === 1 ? "pieza" : "piezas"} sin entregar</span>` : ""}
+          ${!saldo && !sinEnt && vs.length ? `<span class="vf-ok">Al día</span>` : ""}
+        </div>
+        ${vs.length ? `<ul class="vf-compras">${vs.slice(0, 3).map(v => `<li><span>${esc(dia(fechaDe(v.p)))}</span><span class="vf-pz">${esc(v.p.items.map(i => (i.cant > 1 ? i.cant + "× " : "") + i.nombre).join(", "))}</span><b>${C.pesos(v.k.total)}</b></li>`).join("")}</ul>
+          ${vs.length > 3 ? `<small class="vf-mas">${vs.length} compras en total</small>` : ""}` : `<p class="vf-gris">Sin compras registradas todavía.</p>`}`;
+      ficha.hidden = false;
+    }
+    inCel.addEventListener("input", verBens);
     d.querySelector("#vn-ben").addEventListener("change", total);
     fila();
     d.querySelector("#vn-mas").addEventListener("click", fila);
@@ -489,9 +575,21 @@
     });
     d.addEventListener("close", () => { if (d.isConnected) d.remove(); });
     d.showModal();
+    // abierta desde la ficha de un cliente: nombre y celular ya puestos
+    if (pref && (pref.nombre || pref.celular)) {
+      inNom.value = pref.nombre || ""; inCel.value = pref.celular || "";
+      verBens(); verFicha();
+      const pz = cont.querySelector(".vn-p"); if (pz) pz.focus();
+    }
   }
 
   window.JohaVentas = {
+    // «Registrar venta» desde otra pestaña (por ejemplo, la ficha de un cliente)
+    nuevaPara(pref) {
+      const tab = document.querySelector('#tabs [data-v="ventas"]');
+      if (tab) tab.click();
+      setTimeout(() => { if (C) nueva(pref); }, 60);
+    },
     vista(ctx) {
       C = ctx; pintar();
       // sellos y beneficios de las clientas (se cargan una vez y se refrescan al usarlos)
