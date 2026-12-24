@@ -9,7 +9,7 @@
       "foto": "/images/productos/set-5-mariposa-azul-y-perla-foto-2.webp"
     }
   ],
-  "inactivo": false,
+  "inactivo": true,
   "agotado": false,
   "destacado": false,
   "regalo": false,
